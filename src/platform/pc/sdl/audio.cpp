@@ -18,7 +18,7 @@ struct Audio final
     TimeStretch stretch; // fast-forwarded samples, to keep their pitch
     std::vector<s16> stretched;
     bool stretching = false; // stretch holds the last samples
-    u32 volume = 100; // percent
+    u32 gain = 65536;
 };
 
 static Audio audio;
@@ -46,10 +46,10 @@ void sdl_audio_close()
     }
 }
 
-void sdl_audio_set_volume(u32 percent)
+void sdl_audio_set_gain(u32 gain)
 {
-    if (audio.stream != nullptr && percent != audio.volume && SDL_SetAudioStreamGain(audio.stream, (float)percent / 100)) {
-        audio.volume = percent;
+    if (audio.stream != nullptr && gain != audio.gain && SDL_SetAudioStreamGain(audio.stream, (float)gain / 65536)) {
+        audio.gain = gain;
     }
 }
 

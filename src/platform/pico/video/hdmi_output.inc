@@ -65,7 +65,7 @@ static void MITE_NEVER_INLINE __scratch_x("hdmi") encode_audio(IslandSymbols& is
     s32 gain = o.audio_gain;
 #pragma GCC unroll 0
     for (u32 i = 0; i < SAMPLES_PER_PACKET; i++) {
-        u32 sample = (u16)((q.samples[(first + (i & mask)) % AUDIO_QUEUE_SIZE] * gain) >> 8);
+        u32 sample = (u16)((q.samples[(first + (i & mask)) % AUDIO_QUEUE_SIZE] * gain) >> 16);
         // the channel status: copying allowed (bit 2), 48 kHz (bit 25)
         u32 status = (frame == 2 || frame == 25) ? 1 : 0;
         frame = (frame + 1 == IEC_BLOCK_FRAMES) ? 0 : frame + 1;
@@ -315,9 +315,9 @@ u32 audio_underruns()
     return output.audio_underruns;
 }
 
-void audio_output_set_volume(u32 percent)
+void audio_output_set_gain(u32 gain)
 {
-    output.audio_gain = (s32)(percent * 256 / 100);
+    output.audio_gain = (s32)gain;
 }
 #endif
 

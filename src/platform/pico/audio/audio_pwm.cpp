@@ -125,9 +125,9 @@ void MITE_NEVER_INLINE __scratch_x("audio") audio_output_feed()
     q.read.store(read, std::memory_order_release);
 }
 
-void audio_output_set_volume(u32 percent)
+void audio_output_set_gain(u32 gain)
 {
-    audio_output.scale = (s32)(percent * audio_output.period / 100);
+    audio_output.scale = (s32)(((u64)gain * audio_output.period) >> 16);
 }
 
 u32 audio_underruns()

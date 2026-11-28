@@ -60,7 +60,7 @@ u32 audio_queue_rate();
 // Times the audio ran dry while playing, since the output started
 u32 audio_underruns();
 
-// The output's volume, in percent
-void audio_output_set_volume(u32 percent);
+// The output's gain, times 65536 (volume_gain())
+void audio_output_set_gain(u32 gain);
 
 } // namespace mite

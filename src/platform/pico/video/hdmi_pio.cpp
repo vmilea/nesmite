@@ -215,7 +215,7 @@ struct HdmiOutput final
     u32 audio_due; // samples * the frame's lines
     u32 audio_read;
     u32 audio_frame; // in the channel status block
-    volatile s32 audio_gain; // times 256
+    volatile s32 audio_gain; // times 65536
     bool audio_playing; // since the queue last reached the target
     volatile ScanlineMode scanlines; // of the frame shown, for the IRQ (never dimmed on the RP2040)
 };

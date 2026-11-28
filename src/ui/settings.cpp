@@ -132,6 +132,11 @@ MITE_COLD void apply_settings(const Settings& settings)
     emu_set_extra_vblank_lines(settings.overclock_in_vblank ? settings.overclock_lines : 0);
 }
 
+MITE_COLD u32 volume_gain(u32 percent)
+{
+    return percent * percent * 65536 / (MAX_VOLUME * MAX_VOLUME);
+}
+
 MITE_COLD void settings_to_text(const Settings& settings, Writer& out)
 {
     char line[SETTINGS_LINE_CAPACITY];

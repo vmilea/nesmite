@@ -92,7 +92,7 @@ inline constexpr Settings DEFAULT_SETTINGS = {
     .overclock_in_vblank = false,
     .overclock_lines = 0,
 #if MITE_FEATURE_EXTERNAL_AUDIO
-    .volume = 25, // line level, often into headphones
+    .volume = 50, // line level, often into headphones
 #else
     .volume = MAX_VOLUME, // the display has a volume of its own
 #endif
@@ -154,6 +154,9 @@ void set_setting_value(Settings& settings, u32 id, u32 value);
 
 // Sets the emulator's palette, sprite limit and overclock.
 void apply_settings(const Settings& settings);
+
+// A volume's gain, times 65536: squared, as loudness follows the amplitude's logarithm
+u32 volume_gain(u32 percent);
 
 // The settings file: a "key = value" line per setting, named as the fields and their values (e.g.
 // "palette = fbx_smooth", "sprite_limit = true", "volume = 20"), in SettingId's order.

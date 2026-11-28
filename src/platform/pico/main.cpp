@@ -753,7 +753,7 @@ static void run()
     auto run_frame = [&] {
         if (app.live) {
             output_set_extra_lines(app.speed <= 1 ? emu_extra_lines() : 0);
-            audio_output_set_volume(frontend.settings.volume);
+            audio_output_set_gain(volume_gain(frontend.settings.volume));
         }
         if (app.live && app.speed <= 1) {
             // half speed plays a frame's sound over two output frames, an octave lower

@@ -291,7 +291,7 @@ void frontend_end_frame()
     app.fps_logger.update();
     // latched here, where the next frame's audio rate is set
     app.frame_speed = app.key_state[SDL_SCANCODE_SPACE] ? 4 : app.speed;
-    sdl_audio_set_volume(frontend.settings.volume);
+    sdl_audio_set_gain(volume_gain(frontend.settings.volume));
     sdl_audio_drain(app.frame_speed, !app.uncapped && !app.muted);
 
     bool skip = app.skipping_frame;

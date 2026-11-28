@@ -25,7 +25,7 @@ struct I2sOutput final
 {
     u32 read;
     u32 word; // the last one sent, repeated while the queue is dry: the DAC needs its clocks
-    volatile s32 gain; // times 256
+    volatile s32 gain; // times 65536
     u32 underruns; // times the queue ran dry while playing
     bool playing; // since the queue last reached the target
 };
@@ -65,7 +65,7 @@ void MITE_NEVER_INLINE __scratch_x("audio") audio_output_feed()
     a.playing = a.playing || (s32)(written - read) >= audio_target();
     while (!pio_sm_is_tx_fifo_full(PIO_BLOCK, SM)) {
         if (a.playing && read != written) {
-            u32 sample = (u16)((q.samples[read & (AUDIO_QUEUE_SIZE - 1)] * gain) >> 8);
+            u32 sample = (u16)((q.samples[read & (AUDIO_QUEUE_SIZE - 1)] * gain) >> 16);
             read++;
             a.word = sample | (sample << 16);
         } else if (a.playing) {
@@ -78,9 +78,9 @@ void MITE_NEVER_INLINE __scratch_x("audio") audio_output_feed()
     q.read.store(read, std::memory_order_release);
 }
 
-void audio_output_set_volume(u32 percent)
+void audio_output_set_gain(u32 gain)
 {
-    audio_output.gain = (s32)(percent * 256 / 100);
+    audio_output.gain = (s32)gain;
 }
 
 u32 audio_underruns()

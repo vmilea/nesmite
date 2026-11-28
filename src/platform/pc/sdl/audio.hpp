@@ -15,7 +15,7 @@ void sdl_audio_close();
 // playing, the samples go nowhere.
 void sdl_audio_drain(double frame_speed, bool playing);
 
-// In percent
-void sdl_audio_set_volume(u32 percent);
+// Times 65536 (volume_gain())
+void sdl_audio_set_gain(u32 gain);
 
 } // namespace mite
