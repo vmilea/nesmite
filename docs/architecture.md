@@ -250,7 +250,8 @@ The shift registers behave as the "BG Serial In" test shows.
 **Comparing with Mesen.** Expect raster effects a few CPU cycles apart in many frames. Mesen lets an
 NMI through right after a taken branch, where NESdev, and the CPU here, hold it for one more
 instruction. A game that waits for vertical blank in a loop of a load and a branch then starts its
-NMI code 3 cycles apart, and the raster effects that follow move with it.
+NMI code 3 cycles apart, and the raster effects that follow move with it. A local build matches
+Mesen if `br()` (`src/emu/cpu.cpp`) keeps the NMI bits of `cpu.interrupt_flag_history`.
 
 ### Hidden frames
 
