@@ -2242,7 +2242,9 @@ static void ppu_tick_deferred()
 
     if (emu.dot == ppu.scanline_counter_dot) [[unlikely]] {
         mapper->update_scanline_counter();
-        first_relevant_dot_for_tick = 341;
+        if (ppu_tick_handler == ppu_tick_deferred) { // unless moving the counter's dot restored the default tick
+            first_relevant_dot_for_tick = 341;
+        }
         return;
     }
     restore_default_tick();
