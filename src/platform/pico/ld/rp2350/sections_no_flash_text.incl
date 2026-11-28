@@ -1,0 +1,34 @@
+/* The SDK's list of read-only sections for no_flash binaries, with only the code in SRAM0-3 and
+   everything after it from SRAM4-7 on, so core 0's data accesses don't contend with its instruction
+   fetches for the banks. Data that's hardly touched while running (.bss.cold) fills some of the
+   space the code leaves, zeroed by main.cpp. Cold code runs from flash instead (it's listed first
+   to take it from .text). */
+
+/* the mappers' code runs at the end of SRAM0-3 */
+MAPPER_SLOT_END = 0x20040000;
+INCLUDE "section_flash_text.incl"
+INCLUDE "section_no_flash_text.incl"
+SECTIONS
+{
+    /* The code marked to run from RAM (PIO-USB's, TinyUSB's, the SDK's), which the SDK would put with
+       the data */
+    .text_time_critical :
+    {
+        *(.time_critical*)
+    } > RAM
+    .cold_bss (NOLOAD) :
+    {
+        __cold_bss_start__ = .;
+        *(.bss.cold .bss.cold.*)
+        __cold_bss_end__ = .;
+    } > RAM
+    .sram_split (NOLOAD) :
+    {
+        . = ALIGN(0x40000);
+    } > RAM
+    ASSERT(ADDR(.sram_split) + SIZEOF(.sram_split) == ORIGIN(RAM) + 0x40000, "code overflowed SRAM0-3")
+}
+INCLUDE "section_no_flash_rodata.incl"
+INCLUDE "sections_arm_ex.incl"
+INCLUDE "section_binary_info.incl"
+RESIDENT_END = ADDR(.sram_split);

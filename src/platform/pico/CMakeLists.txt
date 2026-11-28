@@ -1,0 +1,276 @@
+# The boards' firmware (see CMakePresets.json): installed in flash, where mite_loader starts it at
+# power-up, or driven over SWD by scripts/device.py to measure and test it.
+
+# The C sources (Pico SDK, TinyUSB, FatFs) don't run in the emulation loop: optimize them for size.
+add_compile_options($<$<AND:$<COMPILE_LANGUAGE:C>,$<NOT:$<CONFIG:Debug>>>:-Os>)
+# No build date in the binary info, so that the same source builds the same image on any day
+add_compile_definitions(PICO_NO_BI_PROGRAM_BUILD_DATE=1)
+
+#
+# Options
+#
+
+# The outputs, by default the board's, if it has one (board.cmake)
+set(MITE_VIDEO_OUTPUT ${MITE_DEFAULT_VIDEO_OUTPUT} CACHE STRING "The firmware's video output: hdmi or composite")
+set_property(CACHE MITE_VIDEO_OUTPUT PROPERTY STRINGS hdmi composite)
+set(MITE_AUDIO_OUTPUT ${MITE_DEFAULT_AUDIO_OUTPUT} CACHE STRING "The firmware's audio output: hdmi (with HDMI video), i2s or pwm")
+set_property(CACHE MITE_AUDIO_OUTPUT PROPERTY STRINGS hdmi i2s pwm)
+set(to_set "")
+if (NOT MITE_VIDEO_OUTPUT MATCHES "^(hdmi|composite)$")
+    list(APPEND to_set "-DMITE_VIDEO_OUTPUT=[hdmi|composite]")
+endif ()
+if (NOT MITE_AUDIO_OUTPUT MATCHES "^(hdmi|i2s|pwm)$")
+    list(APPEND to_set "-DMITE_AUDIO_OUTPUT=[hdmi|i2s|pwm]")
+endif ()
+if (to_set)
+    list(JOIN to_set " " to_set)
+    message(FATAL_ERROR "Please set outputs: ${to_set}")
+endif ()
+if (MITE_AUDIO_OUTPUT STREQUAL "hdmi" AND NOT MITE_VIDEO_OUTPUT STREQUAL "hdmi")
+    message(FATAL_ERROR "MITE_AUDIO_OUTPUT hdmi needs MITE_VIDEO_OUTPUT hdmi")
+endif ()
+if (MITE_HDMI_AUDIO_ONLY AND MITE_VIDEO_OUTPUT STREQUAL "hdmi" AND NOT MITE_AUDIO_OUTPUT STREQUAL "hdmi")
+    message(FATAL_ERROR "HDMI video on this board has only HDMI audio: its I2S and PWM GPIOs are shared with HDMI's (${MITE_BOARD_FILE})")
+endif ()
+# The first of each output's GPIOs in a board's file
+set(hdmi_gpios MITE_HDMI_LANE_GPIOS)
+set(composite_gpios MITE_COMPOSITE_GPIO_BASE)
+set(i2s_gpios MITE_I2S_DATA_GPIO)
+set(pwm_gpios MITE_PWM_AUDIO_GPIO)
+foreach (output IN ITEMS ${MITE_VIDEO_OUTPUT} ${MITE_AUDIO_OUTPUT})
+    if (NOT DEFINED ${${output}_gpios})
+        message(FATAL_ERROR "The ${output} output needs ${${output}_gpios}, which the board's file doesn't set (${MITE_BOARD_FILE})")
+    endif ()
+endforeach ()
+
+# USB gamepads on the PIO-USB port, which takes the chip's last PIO, so that the USB port can power
+# the board. TinyUSB drives one port only.
+option(MITE_PIO_USB "USB gamepads on the board's PIO-USB port instead of its USB port" OFF)
+if (MITE_PIO_USB AND NOT DEFINED MITE_PIO_USB_GPIO)
+    message(FATAL_ERROR "MITE_PIO_USB needs a board with MITE_PIO_USB_GPIO (${MITE_BOARD_FILE})")
+endif ()
+if (MITE_PIO_USB AND PICO_RP2040 AND MITE_VIDEO_OUTPUT STREQUAL "hdmi" AND MITE_AUDIO_OUTPUT STREQUAL "i2s")
+    message(FATAL_ERROR "MITE_PIO_USB takes the RP2040's second PIO, which I2S audio needs with HDMI video")
+endif ()
+
+# HDMI from the RP2350's HSTX if the board wires it to the HSTX's GPIOs (12-19), or else from the PIO.
+# The HSTX can also send 1280x720, which the menu offers.
+set(hdmi_hstx OFF)
+if (MITE_VIDEO_OUTPUT STREQUAL "hdmi" AND NOT PICO_RP2040)
+    set(hdmi_hstx ON)
+    foreach (gpio IN LISTS MITE_HDMI_LANE_GPIOS MITE_HDMI_CLOCK_GPIO)
+        if (gpio LESS 12 OR gpio GREATER 18) # P, then N on the next GPIO
+            set(hdmi_hstx OFF)
+        endif ()
+    endforeach ()
+endif ()
+
+# A debug aid: composite video lights the LED in front of the light gun's lens, as a CRT would
+option(MITE_LIGHT_GUN_LED "Light the board's light gun test LED as a CRT would (composite video)" OFF)
+if (MITE_LIGHT_GUN_LED AND NOT (DEFINED MITE_LIGHT_GUN_TEST_LED_GPIO AND MITE_VIDEO_OUTPUT STREQUAL "composite"))
+    message(FATAL_ERROR "MITE_LIGHT_GUN_LED needs composite video and a board with MITE_LIGHT_GUN_TEST_LED_GPIO")
+endif ()
+
+# For a board wired only to its probe's reset: two resets in a row start BOOTSEL, at the cost of a pause at
+# every start (scripts/usb_flash.py)
+option(MITE_BOOTSEL_VIA_DOUBLE_RESET "Two resets in a row start BOOTSEL" OFF)
+
+if (MITE_VIDEO_OUTPUT STREQUAL "composite")
+    set(video_output composite)
+elseif (hdmi_hstx)
+    set(video_output hdmi_hstx)
+else ()
+    set(video_output hdmi_pio)
+endif ()
+
+mite_board_definitions(board_definitions)
+
+target_compile_definitions(mite_features INTERFACE
+    MITE_FEATURE_CRT_SIMULATION=0
+    MITE_FEATURE_COMPOSITE_VIDEO=$<STREQUAL:${MITE_VIDEO_OUTPUT},composite>
+    MITE_FEATURE_EXTERNAL_AUDIO=$<NOT:$<STREQUAL:${MITE_AUDIO_OUTPUT},hdmi>>
+    # The RP2040's core 1 has no time to encode each line twice, dimmed
+    MITE_FEATURE_DIMMED_SCANLINES=$<NOT:$<BOOL:${PICO_RP2040}>>
+    MITE_FEATURE_HDMI_720P=$<BOOL:${hdmi_hstx}>)
+
+#
+# The firmware
+#
+
+add_executable(mite_pico
+    ../common/audio/time_stretch.cpp
+    ../common/input/gamepad_input.cpp
+    ../common/storage/data_files.cpp
+    ../common/storage/fds.cpp
+    ../common/storage/io.cpp
+    ../common/storage/nes20_db.cpp
+    ../common/storage/rom_folder.cpp
+    ../common/frontend.cpp
+    ../mcu/audio/audio_queue.cpp
+    ../mcu/audio/audio_stream.cpp
+    ../mcu/input/gamepad_hid.cpp
+    ../mcu/input/gamepad_xbox.cpp
+    ../mcu/storage/rom_cache.cpp
+    ../mcu/storage/storage.cpp
+    ../mcu/video/fast_forward.cpp
+    ../mcu/video/output.cpp
+    input/gamepad.cpp
+    input/nes_gamepad.cpp
+    storage/flash.cpp
+    storage/psram.cpp
+    storage/sd_card.cpp
+    video/${video_output}.cpp
+    board.cpp
+    cycle_counter.cpp
+    host_link.cpp
+    main.cpp
+    mapper_code.cpp)
+
+if (NOT video_output STREQUAL "hdmi_hstx")
+    pico_generate_pio_header(mite_pico ${CMAKE_CURRENT_LIST_DIR}/video/${video_output}.pio)
+endif ()
+if (NOT MITE_AUDIO_OUTPUT STREQUAL "hdmi")
+    target_sources(mite_pico PRIVATE audio/audio_${MITE_AUDIO_OUTPUT}.cpp)
+endif ()
+if (MITE_AUDIO_OUTPUT STREQUAL "i2s")
+    pico_generate_pio_header(mite_pico ${CMAKE_CURRENT_LIST_DIR}/audio/audio_i2s.pio)
+endif ()
+
+# FatFs, configured by ffconf.h (mcu/storage/), built as it comes
+set(fatfs_dir ${PROJECT_SOURCE_DIR}/third_party/fatfs)
+target_sources(mite_pico PRIVATE ${fatfs_dir}/ff.c ${fatfs_dir}/ffunicode.c)
+target_include_directories(mite_pico PRIVATE ${fatfs_dir})
+
+# Pico-PIO-USB, adapted (see its README.md), under TinyUSB's driver for it
+if (MITE_PIO_USB)
+    set(pio_usb_dir ${PROJECT_SOURCE_DIR}/third_party/pico_pio_usb)
+    target_sources(mite_pico PRIVATE ${pio_usb_dir}/pio_usb.c ${pio_usb_dir}/pio_usb_host.c ${pio_usb_dir}/usb_crc.c
+        ${PICO_TINYUSB_PATH}/src/portable/raspberrypi/pio_usb/hcd_pio_usb.c)
+    target_include_directories(mite_pico PRIVATE ${pio_usb_dir})
+    pico_generate_pio_header(mite_pico ${pio_usb_dir}/usb_tx.pio)
+    pico_generate_pio_header(mite_pico ${pio_usb_dir}/usb_rx.pio)
+    target_compile_definitions(mite_pico PRIVATE MITE_PIO_USB PIO_USB_USE_TINYUSB)
+endif ()
+
+target_include_directories(mite_pico PRIVATE ../mcu/input ../mcu/storage) # tusb_config.h, ffconf.h
+target_compile_definitions(mite_pico PRIVATE
+    ${board_definitions}
+    $<$<BOOL:${MITE_LIGHT_GUN_LED}>:MITE_LIGHT_GUN_LED>
+    # The SDK's panics format their message (e.g. which DMA channel), with the printf the logs link anyway
+    PICO_PRINTF_ALWAYS_INCLUDED=1
+    # Core 1 needs little stack (384 bytes on the RP2040, 376 on the RP2350 at most), and shares
+    # scratch X with its code and the DMA's data.
+    PICO_CORE1_STACK_SIZE=0x200
+    # Nothing allocates
+    PICO_CXX_DISABLE_ALLOCATION_OVERRIDES=1
+    PICO_HEAP_SIZE=0)
+
+target_link_libraries(mite_pico PRIVATE
+    mite::emu
+    mite::ui
+    mite::base
+    mite::options
+    mite::features
+    mite::warnings
+    hardware_dma
+    hardware_pio
+    hardware_pwm
+    hardware_spi
+    hardware_vreg
+    hardware_xip_cache
+    pico_multicore
+    pico_stdlib
+    tinyusb_host)
+
+# Logs and errors only format integers and strings. Nothing uses floating point either, but the RP2350
+# keeps its float runtime: without it, the SDK compiles everything with -msoft-float, which changes the
+# generated code.
+if (PICO_RP2040)
+    pico_minimize_runtime(mite_pico INCLUDE PRINTF PRINTF_MINIMAL PANIC)
+else ()
+    pico_minimize_runtime(mite_pico INCLUDE PRINTF PRINTF_MINIMAL PANIC FLOAT DOUBLE)
+endif ()
+# No libstdc++: its functions that throw (string_view::substr, array::at) drag in the exception
+# machinery and the demangler, even with -fno-exceptions. This makes them a link error.
+target_link_options(mite_pico PRIVATE -nostdlib++)
+pico_enable_stdio_rtt(mite_pico 1)
+pico_enable_stdio_uart(mite_pico 0)
+pico_enable_stdio_usb(mite_pico 0)
+
+# The banks each part of the firmware uses: on the RP2350, code (and cold data) in SRAM0-3, data and
+# core 0's stack in SRAM4-7; on the RP2040, SRAM0-3 unstriped, a bank for the HDMI output's data and
+# core 0's stack on top. Scratch X spans both scratch banks (SRAM8-9, SRAM4-5) for core 1 and the
+# DMA, its stack on top.
+pico_set_binary_type(mite_pico no_flash)
+if (PICO_RP2040)
+    pico_set_linker_script_var(mite_pico RAM_ORIGIN 0x21000000)
+    pico_set_linker_script_var(mite_pico SCRATCH_Y_ORIGIN 0x20042000)
+else ()
+    pico_set_linker_script_var(mite_pico SCRATCH_Y_ORIGIN 0x20082000)
+endif ()
+pico_set_linker_script_var(mite_pico SCRATCH_X_LENGTH 0x2000)
+pico_set_linker_script_var(mite_pico SCRATCH_Y_LENGTH 0)
+pico_add_linker_script_override_path(mite_pico ${CMAKE_CURRENT_LIST_DIR}/ld/${PICO_CHIP} FILES sections_no_flash_text.incl)
+pico_add_linker_script_override_path(mite_pico ${CMAKE_CURRENT_LIST_DIR}/ld/stack GLOB_FILES)
+pico_add_linker_script_override_path(mite_pico ${CMAKE_CURRENT_LIST_DIR}/ld/code_in_flash FILES section_flash_text.incl)
+
+# Sections per function and variable for the mappers, which the linker picks by name, vtables
+# included. Their code is left out of LTO, as -fdata-sections there would apply to the whole
+# program and disable section anchors. It's not folded with identical code, which may sit in
+# another group.
+set_source_files_properties(${PROJECT_SOURCE_DIR}/src/emu/mapper/mapper.cpp
+    ${PROJECT_SOURCE_DIR}/src/emu/mapper/basic_mapper.cpp TARGET_DIRECTORY mite_emu
+    PROPERTIES COMPILE_OPTIONS "$<$<NOT:$<CONFIG:Debug>>:-fno-lto;-ffunction-sections;-fdata-sections;-fno-ipa-icf>")
+
+# Fails if a mapper function or vtable sits outside the group its name selects (not grouped in
+# Debug), or if core 1's code calls outside scratch X, into core 0's banks
+if (NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+    add_custom_command(TARGET mite_pico POST_BUILD
+        COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tools/pico/check_mapper_groups.py ${CMAKE_OBJDUMP}
+            $<TARGET_FILE:mite_pico> ${CMAKE_CURRENT_LIST_DIR}/ld/code_in_flash/section_flash_text.incl
+        COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tools/pico/check_core1_calls.py ${CMAKE_OBJDUMP}
+            $<TARGET_FILE:mite_pico>
+        VERBATIM)
+endif ()
+
+#
+# The loader
+#
+
+# Starts the firmware installed in flash (image.hpp) at power-up: `device.py install` writes it to the
+# flash's start, with the firmware.
+add_executable(mite_loader ${PROJECT_SOURCE_DIR}/src/base/crc32.cpp loader.cpp)
+target_include_directories(mite_loader PRIVATE ${PROJECT_SOURCE_DIR}/src)
+# Its stack is the only RAM the firmware's image must leave alone (see loader.cpp)
+target_compile_definitions(mite_loader PRIVATE PICO_STACK_SIZE=0x400 PICO_TIME_DEFAULT_ALARM_POOL_DISABLED=1)
+target_link_libraries(mite_loader PRIVATE
+    mite::warnings
+    hardware_irq
+    pico_stdlib
+    $<$<BOOL:${MITE_BOOTSEL_VIA_DOUBLE_RESET}>:pico_bootsel_via_double_reset>)
+pico_minimize_runtime(mite_loader)
+pico_enable_stdio_uart(mite_loader 0)
+pico_add_bin_output(mite_loader)
+
+# mite.uf2, built on request: the loader, the firmware and the DB, for a board started with BOOTSEL held
+add_custom_target(mite_uf2
+    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/make_uf2.py ${PROJECT_BINARY_DIR}
+    BYPRODUCTS ${PROJECT_BINARY_DIR}/mite.uf2
+    VERBATIM)
+add_dependencies(mite_uf2 mite_pico mite_loader)
+
+#
+# The light gun test
+#
+
+# Measures the light gun's light sensor against an LED flashed in front of its lens: `device.py
+# light_gun_test` boots it.
+if (DEFINED MITE_LIGHT_GUN_TEST_LED_GPIO)
+    add_executable(mite_light_gun_test light_gun_test.cpp)
+    target_include_directories(mite_light_gun_test PRIVATE ${PROJECT_SOURCE_DIR}/src)
+    target_compile_definitions(mite_light_gun_test PRIVATE ${board_definitions})
+    target_link_libraries(mite_light_gun_test PRIVATE mite::warnings pico_stdlib)
+    pico_set_binary_type(mite_light_gun_test no_flash)
+    pico_enable_stdio_rtt(mite_light_gun_test 1)
+    pico_enable_stdio_uart(mite_light_gun_test 0)
+endif ()

@@ -1,0 +1,16 @@
+/* The SDK's stack sections, with core 0's stack at the top of RAM, with its other data (one core's
+   accesses don't contend with each other), so that scratch X can span both scratch banks (see
+   CMakeLists.txt) for core 1 and the DMA alone. section_extra_post_end.incl moves the stack's
+   symbols. */
+
+SECTIONS
+{
+    .stack1_dummy (NOLOAD):
+    {
+        *(.stack1*)
+    } > SCRATCH_X
+    .stack_dummy (ORIGIN(RAM) + LENGTH(RAM) - SIZEOF(.stack_dummy)) (NOLOAD):
+    {
+        KEEP(*(.stack*))
+    } > RAM
+}

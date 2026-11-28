@@ -1,0 +1,22 @@
+; Shifts out a TMDS lane one bit per cycle, on a differential pair (P, then N). At address 0, each
+; instruction jumps to the address the next bit gives, and the one it lands on drives the pair: 0 as
+; P low and N high, 1 the reverse.
+
+.program tmds_serializer
+.side_set 2
+.origin 0
+bit_0:
+    out pc, 1   side 0b10
+bit_1:
+    out pc, 1   side 0b01
+
+
+; The clock: 5 cycles low on P (high on N), then 5 high, enabled with the lanes so that its phase
+; against the data is the same in every build. The first lap's delay sets that phase.
+.program tmds_clock
+.side_set 2
+    nop side 0b10 [1]
+.wrap_target
+    nop side 0b10 [4]
+    nop side 0b01 [4]
+.wrap

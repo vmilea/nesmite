@@ -1,0 +1,56 @@
+#!/bin/sh
+# Builds the named builds, by default those below, in parallel, each in ../mite_build_<name>/. A name
+# is the PC's debug, release or checked, or a firmware's (src/platform/pico/build_name.cmake). Prints
+# the output of those that failed or warned, in order, or with --verbose of all of them. For the PC
+# programs, it also creates ../mite_run, where they run, and keeps its copy of assets/nes20.db up to
+# date (see docs/pc.md).
+#
+# Usage: scripts/build.sh [-v | --verbose] [name...]
+case "$1" in -h | --help) sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
+cd "$(dirname "$0")/.."
+. tools/configure_build.sh
+verbose=
+if [ "$1" = -v ] || [ "$1" = --verbose ]; then
+    verbose=1
+    shift
+fi
+
+# Between them, they build every video and audio output (HDMI from the PIO and from the HSTX), the USB
+# gamepads on both USB ports, all three cores, and RISC-V checks that the mappers' code fits its slot
+# where it is largest.
+builds="${*:-debug release checked
+    waveshare_rp2040_pizero_hdmi_piousb waveshare_rp2350_pizero_hdmi
+    waveshare_rp2350_pizero_riscv_hdmi waveshare_rp2350_pizero_riscv_composite_i2s pico_composite_pwm
+    pico2_hdmi adafruit_metro_rp2350_hdmi}"
+
+logs=$(mktemp -d)
+trap 'rm -rf "$logs"' EXIT
+trap 'kill 0' INT TERM
+
+for p in $builds; do
+    (configure_build "$p" "../mite_build_$p" && cmake --build "../mite_build_$p") >"$logs/$p.log" 2>&1 </dev/null &
+    echo "$!" >"$logs/$p.pid"
+done
+
+failed=""
+for p in $builds; do
+    status=0
+    wait "$(cat "$logs/$p.pid")" || status=1
+    [ $status -eq 0 ] || failed="$failed $p"
+    if [ $status -eq 0 ] && [ -x "../mite_build_$p/mite_headless" ]; then
+        mkdir -p ../mite_run
+        cmp -s assets/nes20.db ../mite_run/nes20.db || cp assets/nes20.db ../mite_run/nes20.db
+    fi
+    # The Pico SDK's RISC-V startup code reserves an empty heap (PICO_HEAP_SIZE=0) with a warning
+    if [ $status -ne 0 ] || [ -n "$verbose" ] ||
+        grep -v 'crt0_riscv\.S:.*repeat count is zero' "$logs/$p.log" | grep -qiE "warning:|cmake warning"; then
+        echo "=== $p ==="
+        cat "$logs/$p.log"
+    fi
+done
+
+if [ -n "$failed" ]; then
+    echo "FAILED:$failed"
+    exit 1
+fi
+[ $# -ne 0 ] || echo "All builds built."

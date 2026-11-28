@@ -1,0 +1,11 @@
+; Shifts out a DAC code per byte, 4 per DMA word, at 6 times the color subcarrier. With no clock
+; divider, 14, 15 and 15 cycles per sample make 88 per subcarrier cycle at 315 MHz, exactly, which
+; puts every timing error of a flat color on harmonics of the subcarrier. In this order, the burst's
+; edges fall where the samples' uneven lengths average out, in line with the colors' phase.
+
+.program composite_dac
+.wrap_target
+    out pins, 8 [13]
+    out pins, 8 [14]
+    out pins, 8 [14]
+.wrap

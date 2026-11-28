@@ -1,0 +1,114 @@
+#include <ui/menu_common.hpp>
+#include <cstdio>
+
+namespace mite {
+
+#if MITE_FEATURE_CRT_SIMULATION
+bool crt_picture = false;
+#endif
+
+MITE_COLD u32 wrap_step(u32 value, u32 count, bool forward)
+{
+    return forward ? (value + 1 == count ? 0 : value + 1) : (value == 0 ? count - 1 : value - 1);
+}
+
+// Settings that don't apply to the build's output, or to the picture
+MITE_COLD static bool setting_hidden(u32 setting)
+{
+    if (setting == SETTING_RESOLUTION) {
+        return !MITE_FEATURE_HDMI_720P;
+    }
+#if MITE_FEATURE_COMPOSITE_VIDEO
+    if (setting == SETTING_SCALING || setting == SETTING_SCANLINES) {
+        return true;
+    }
+#endif
+#if MITE_FEATURE_CRT_SIMULATION
+    if (setting == SETTING_SCANLINES) {
+        return true; // the board's alone: here, the CRT has them
+    }
+#endif
+    if (setting == SETTING_PALETTE || setting == SETTING_SCALING) {
+        return crt_picture;
+    }
+    if (setting == SETTING_CRT || setting == SETTING_CRT_COLORS) {
+        return !crt_picture;
+    }
+    return false;
+}
+
+MITE_COLD bool setting_listed(u32 setting, bool quick_menu)
+{
+    const SettingEntry& entry = SETTING_ENTRIES[setting];
+    return entry.label != nullptr && !setting_hidden(setting) && !(quick_menu && entry.home_only);
+}
+
+MITE_COLD u32 step_setting(u32 setting, bool quick_menu, bool forward)
+{
+    do {
+        setting = wrap_step(setting, SETTING_COUNT, forward);
+    } while (!setting_listed(setting, quick_menu));
+    return setting;
+}
+
+MITE_COLD u32 focusable_setting(u32 setting, bool quick_menu)
+{
+    // each of a picture's two settings is next to the other picture's, its colors then its shape
+    u32 other = setting <= SETTING_CRT_COLORS ? setting ^ 1 : SETTING_SCALING + SETTING_CRT - setting;
+    if (setting <= SETTING_CRT && setting != SETTING_RESOLUTION && setting_hidden(setting) && !setting_hidden(other)) {
+        return other;
+    }
+    return setting_listed(setting, quick_menu) ? setting : step_setting(setting, quick_menu, true);
+}
+
+MITE_COLD bool autorepeat(u32 held_frames, bool fast)
+{
+    if (held_frames <= 16) {
+        return held_frames == 1;
+    }
+    return (fast && held_frames > 64) || held_frames % 4 == 0;
+}
+
+MITE_COLD bool change_setting(Settings& settings, u32 id, u32 buttons, u32 pressed, u32 held_frames)
+{
+    const SettingEntry& entry = SETTING_ENTRIES[id];
+    // a value this build doesn't offer (from device.py) as the last it does
+    u32 value = min(setting_value(settings, id), (u32)entry.max_value);
+    u32 horizontal = buttons & (BUTTON_LEFT | BUTTON_RIGHT);
+    u32 changed = value;
+    if (id == SETTING_OVERCLOCK_LINES && (pressed & BUTTON_A) != 0) {
+        changed = 0;
+    } else if (entry.value_labels == nullptr && horizontal != 0 && autorepeat(held_frames, true)) {
+        // a number stops at its ends
+        bool up = (horizontal & BUTTON_RIGHT) != 0;
+        changed = up ? min(value + 1, (u32)entry.max_value) : value - min(value, (u32)1);
+    } else if (entry.value_labels != nullptr && (pressed & horizontal) != 0) {
+        changed = wrap_step(value, entry.max_value + 1, (pressed & BUTTON_RIGHT) != 0);
+    }
+    if (changed == value) {
+        return false;
+    }
+    set_setting_value(settings, id, changed);
+    return true;
+}
+
+MITE_COLD const char* setting_text(const Settings& settings, u32 id, char (&buffer)[SETTING_TEXT_CAPACITY])
+{
+    const SettingEntry& entry = SETTING_ENTRIES[id];
+    u32 value = min(setting_value(settings, id), (u32)entry.max_value);
+    if (entry.value_labels != nullptr) {
+        return entry.value_labels[value];
+    }
+    if (value == 0) {
+        return id == SETTING_VOLUME ? "OFF" : "0";
+    }
+    if (id == SETTING_VOLUME) {
+        snprintf(buffer, sizeof(buffer), "%u%%", (uint)value);
+    } else {
+        // with the extra CPU time
+        snprintf(buffer, sizeof(buffer), "%u (+%u%%)", (uint)(u16)value, (uint)(u16)((value * 100 + 131) / 262));
+    }
+    return buffer;
+}
+
+} // namespace mite

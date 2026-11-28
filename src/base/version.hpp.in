@@ -1,0 +1,14 @@
+#pragma once
+
+#include <base/common.hpp>
+
+// The application's version, from project() in the top CMakeLists.txt, bumped before each release
+#define MITE_VERSION "@PROJECT_VERSION@"
+
+namespace mite {
+
+inline constexpr u8 VERSION_MAJOR = @PROJECT_VERSION_MAJOR@;
+inline constexpr u8 VERSION_MINOR = @PROJECT_VERSION_MINOR@;
+inline constexpr u8 VERSION_PATCH = @PROJECT_VERSION_PATCH@;
+
+} // namespace mite

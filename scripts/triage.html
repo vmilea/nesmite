@@ -1,0 +1,160 @@
+<!doctype html>
+<!-- The games of the test plan's games.yaml: scripts/triage.py writes this page to ../mite_triage/, with their data. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NESmite Triage</title>
+<style>
+    :root {
+        color-scheme: dark;
+        --bg: #16171a;
+        --panel: #202226;
+        --text: #e4e4e7;
+        --muted: #8b8d94;
+        --line: #33363c;
+        --ok: #4ade80;
+        --fail: #f87171;
+        --waived: #fbbf24;
+        --unsupported: #8b8d94;
+        --unchecked: #60a5fa;
+        --scale: 1; /* CSS pixels per NES pixel */
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.4 system-ui, sans-serif; }
+    header {
+        position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+        padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line);
+    }
+    #text, select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; }
+    #text { flex: 1 1 240px; }
+    label { display: flex; gap: 4px; align-items: center; }
+    #count { color: var(--muted); margin-left: auto; text-align: right; font-variant-numeric: tabular-nums; }
+    main { display: grid; grid-template-columns: repeat(auto-fill, calc(256px * var(--scale))); gap: 20px 16px; justify-content: center; padding: 16px; }
+    figure { margin: 0; min-width: 0; }
+    .pic { display: block; width: calc(256px * var(--scale)); height: calc(240px * var(--scale)); background: #000; image-rendering: pixelated; }
+    .none { display: grid; place-items: center; color: var(--muted); border: 1px dashed var(--line); background: none; }
+    figcaption { margin-top: 6px; }
+    .title { overflow-wrap: anywhere; }
+    .meta { display: flex; gap: 10px; color: var(--muted); }
+    .status::before { content: "● "; }
+    .ok { color: var(--ok); }
+    .fail { color: var(--fail); }
+    .waived { color: var(--waived); }
+    .unsupported { color: var(--unsupported); }
+    .unchecked { color: var(--unchecked); }
+    .comment { color: var(--muted); font-style: italic; }
+</style>
+</head>
+<body>
+<header>
+    <input id="text" type="search" placeholder="Filter by name or comment" autofocus>
+    <select id="status"></select>
+    <select id="mapper"></select>
+    <label title="Games for the Famicom and the NES of the Americas"><input id="ntsc" type="checkbox" checked>NTSC</label>
+    <label title="Games for the NES of Europe and Australia, which the emulator refuses"><input id="pal" type="checkbox">PAL</label>
+    <label title="Games for the Dendy's timing, as most Famicom clones have"><input id="dendy" type="checkbox" checked>Dendy</label>
+    <label title="Games the emulator refuses for their mapper or console"><input id="unsupported" type="checkbox">Include unsupported</label>
+    <select id="zoom" title="Screen pixels per NES pixel">
+        <option value="1">1×</option>
+        <option value="2">2×</option>
+        <option value="3">3×</option>
+    </select>
+    <span id="count"></span>
+</header>
+<main id="games"></main>
+<script>
+const games = /*GAMES*/[];
+const TIMINGS = {ntsc: "NTSC", pal: "PAL", multi: "NTSC/PAL", dendy: "Dendy"};
+const STATUSES = {ok: "OK", fail: "Fail", waived: "Waived", unsupported: "Unsupported", unchecked: "Unchecked"};
+const CHECKBOXES = ["ntsc", "pal", "dendy", "unsupported"];
+
+const $ = id => document.getElementById(id);
+const element = (tag, className, text) => {
+    const e = document.createElement(tag);
+    e.className = className;
+    if (text !== undefined) e.textContent = text;
+    return e;
+};
+
+// the options, each with its number of games
+const fill = (select, label, values, name = value => value) => {
+    select.add(new Option(`${label} (${games.length})`, ""));
+    const counts = new Map();
+    for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+    for (const [value, count] of counts) select.add(new Option(`${name(value)} (${count})`, value));
+};
+fill($("status"), "Any status", games.map(game => game.status).sort(), status => STATUSES[status] ?? status);
+fill($("mapper"), "Any mapper", games.map(game => game.mapper ?? "?").sort((a, b) => (a === "?") - (b === "?") || a - b).map(m => `Mapper ${m}`));
+
+for (const game of games) {
+    const figure = element("figure");
+    if (game.pic) {
+        const img = element("img", "pic");
+        img.loading = "lazy";
+        img.alt = game.title;
+        img.src = game.pic;
+        figure.append(img);
+    } else {
+        figure.append(element("div", "pic none", "No picture"));
+    }
+    const caption = element("figcaption");
+    caption.append(element("div", "title", game.title));
+    const meta = element("div", "meta");
+    meta.append(element("span", "", `Mapper ${game.mapper ?? "?"}`), element("span", "", TIMINGS[game.timing] ?? "?"),
+        element("span", `status ${game.status}`, STATUSES[game.status] ?? game.status));
+    caption.append(meta);
+    if (game.comment) caption.append(element("div", "comment", game.comment));
+    figure.append(caption);
+    $("games").append(figure);
+    game.figure = figure;
+    game.text = `${game.title} ${game.comment}`.toLowerCase();
+}
+
+// pixel perfect: a whole number of screen pixels per NES pixel, whatever the zoom
+const scale = () => document.documentElement.style.setProperty("--scale", $("zoom").value / devicePixelRatio);
+
+const filter = () => {
+    const words = $("text").value.toLowerCase().split(/\s+/).filter(Boolean);
+    const status = $("status").value;
+    const mapper = $("mapper").value;
+    const unsupported = $("unsupported").checked || status === "unsupported";
+    const timings = {ntsc: $("ntsc").checked, pal: $("pal").checked, dendy: $("dendy").checked};
+    timings.multi = timings.ntsc || timings.pal;
+    let shown = 0;
+    for (const game of games) {
+        const show = words.every(word => game.text.includes(word))
+            && (!status || game.status === status)
+            && (!game.timing || timings[game.timing]) // unknown until the next run
+            && (unsupported || game.status !== "unsupported" || game.timing === "pal")
+            && (!mapper || `Mapper ${game.mapper ?? "?"}` === mapper);
+        game.figure.hidden = !show;
+        shown += show;
+    }
+    $("count").textContent = `${shown} of ${games.length} games`;
+    // kept in the address, so that reloading the page after a check keeps them
+    const params = new URLSearchParams({text: $("text").value, status, mapper, zoom: $("zoom").value});
+    for (const id of CHECKBOXES) params.set(id, $(id).checked ? 1 : 0);
+    history.replaceState(null, "", `#${params}`);
+};
+
+const params = new URLSearchParams(location.hash.slice(1));
+for (const id of ["text", "status", "mapper", "zoom"]) {
+    const before = $(id).value;
+    $(id).value = params.get(id) ?? before;
+    if ($(id).selectedIndex < 0) $(id).value = before; // an option that's gone
+}
+for (const id of CHECKBOXES) {
+    if (params.has(id)) $(id).checked = params.get(id) === "1";
+}
+for (const id of ["text", "status", "mapper", ...CHECKBOXES]) $(id).addEventListener("input", filter);
+$("zoom").addEventListener("input", () => { scale(); filter(); });
+addEventListener("resize", scale);
+// as wide as its longest text, so that the controls don't move as it changes
+$("count").textContent = `${games.length} of ${games.length} games`;
+$("count").style.minWidth = `${$("count").getBoundingClientRect().width}px`;
+scale();
+filter();
+</script>
+</body>
+</html>

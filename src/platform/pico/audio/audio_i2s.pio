@@ -1,0 +1,15 @@
+; I2S, MSB first, the left channel in a word's high half: 2 cycles per bit, 32 bits per word. Side-set:
+; the word select (LRCK), then the bit clock.
+.program audio_i2s
+.side_set 2
+bitloop1:
+    out pins, 1       side 0b10
+    jmp x-- bitloop1  side 0b11
+    out pins, 1       side 0b00
+    set x, 14         side 0b01
+bitloop0:
+    out pins, 1       side 0b00
+    jmp x-- bitloop0  side 0b01
+    out pins, 1       side 0b10
+public entry_point:
+    set x, 14         side 0b11

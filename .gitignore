@@ -1,0 +1,29 @@
+# Build output (normally out of tree, see CMakePresets.json)
+CMakeUserPresets.json
+compile_commands.json
+
+# IDE / editor
+/.idea/
+/.vscode/
+/.cache/
+
+# ROMs, save states and battery saves
+*.nes
+*.fds
+*.mss
+*.sav
+
+# Python
+__pycache__/
+
+# Console BIOS images (copyrighted)
+*.rom
+
+# Private: docs, test plan, bench setup
+/private/
+
+# Personal agent instructions and settings (GUIDELINES.md has the shared conventions)
+/AGENTS.md
+/CLAUDE.md
+/CLAUDE.local.md
+/.claude/

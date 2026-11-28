@@ -1,0 +1,128 @@
+#pragma once
+
+#include <base/common.hpp>
+#include <emu/frontend_emu.hpp>
+#include <ui/settings.hpp>
+
+namespace mite {
+
+// Video output on core 1: 640x480 at 60 Hz (or HDMI at 1280x720), with the NES picture doubled
+// (tripled at 720p) or scaled, and centered. Scanlines reach core 1 through a single frame buffer,
+// which paces the emulator to the output and keeps showing the last frame. Core 1 also sends the
+// audio (audio/audio_queue.hpp).
+
+// The output's system clock, and its lines: system clock cycles in each, in a frame, and those each
+// NES line of the picture shows on
+struct OutputTiming final
+{
+    u32 sys_clock_khz;
+    u32 line_cycles;
+    u32 frame_lines;
+    u32 rows_per_line;
+    u32 frame_cycles; // on average
+
+    constexpr u32 picture_lines() const
+    {
+        return rows_per_line * 240;
+    }
+};
+
+#if MITE_FEATURE_COMPOSITE_VIDEO
+// 88 cycles per subcarrier cycle, a NES line per output line, frames averaging a dot short
+inline constexpr OutputTiming COMPOSITE_TIMING = {315000, 20005, 262, 1, 5241368};
+#else
+// By resolution: 10 cycles per pixel at 640x480, 5 at 1280x720
+inline constexpr OutputTiming HDMI_TIMINGS[RESOLUTIONS] = {
+    {252000, 8000, 525, 2, 8000 * 525},
+    {372000, 8250, 750, 3, 8250 * 750},
+};
+#endif
+
+#if MITE_FEATURE_HDMI_720P
+// Set before the clocks, at startup
+extern Resolution output_resolution;
+inline const OutputTiming& output_timing()
+{
+    return HDMI_TIMINGS[output_resolution];
+}
+#elif MITE_FEATURE_COMPOSITE_VIDEO
+constexpr const OutputTiming& output_timing()
+{
+    return COMPOSITE_TIMING;
+}
+#else
+constexpr const OutputTiming& output_timing()
+{
+    return HDMI_TIMINGS[RESOLUTION_480P];
+}
+#endif
+
+void output_start();
+
+// How far the emulator may write ahead of the output at normal speed, in NES lines
+inline constexpr u32 OUTPUT_NEAR_LEAD = 8;
+
+// How far the emulator may write ahead of the output
+enum OutputPacing : u8
+{
+    OUTPUT_PACING_NEAR, // a few lines, for the least latency, plus time for the extra lines
+    // over two output frames, each line between their showing it: shown in both, and drawn evenly
+    OUTPUT_PACING_HALF,
+    // a frame, each line once the output has shown it: drawn faster than shown, without tearing
+    OUTPUT_PACING_AHEAD,
+};
+
+// The buffer's scanline y, which the output shows as it is, once the emulator is far enough along.
+// Each frame begun must write all scanlines.
+Scanline& output_begin_scanline(u8 y, OutputPacing pacing);
+
+// The emulator's extra lines per frame, which OUTPUT_PACING_NEAR leaves time for: it writes the first
+// scanline as late as ever, and the others further ahead. Also delays the audio to match, at half
+// speed too. 0 when fast-forwarding, which keeps the audio's level differently.
+void output_set_extra_lines(u32 lines);
+
+// Waits until the output is within lead NES lines of the emulator's line y (0-261), so that what the
+// emulator does there, such as reading the controllers, isn't early: the scanlines alone don't pace it
+// between two frames' pictures.
+void output_wait_near_line(u16 y, u32 lead);
+
+// The colors of the scanline begun last and of the ones after it.
+void output_set_colors(const ScanlineColors& colors);
+
+// Whether odd frames skip a dot (Frontend::odd_frames_skip_dot()), for composite's color pattern: set
+// before a frame's first scanline, for the output's next frame (later ones too, until set again).
+void output_set_odd_frames_skip_dot(bool skip);
+
+// Whether a frame begun now would be shown next, not after the last frame written.
+bool output_next_frame_free();
+
+// Output lines started so far, wrapping
+u32 output_line_count();
+
+// The output's row at lines, an output_line_count() just read
+u32 output_row_at(u32 lines);
+
+// NES lines shown partly or wholly from the frame before since the output started, as core 1 encoded
+// them too late (expected never)
+u32 output_late_lines();
+
+// Lines the output took before the emulator finished them (should stay 0)
+u32 output_unfinished_lines();
+
+// The output shows the overlay (ui/overlay.hpp) over the picture, as of each frame's start. Waits for
+// the start of the next vertical blank, from which the overlay and the palette may change without
+// tearing for about 40 lines.
+void output_wait_for_blank();
+
+// Waits while the output takes NES lines [first, end), whose overlay cells may then change without
+// tearing (the other rows' too, if they stay empty).
+void output_wait_outside_lines(u32 first, u32 end);
+
+// After select_nes_palette() (in the vertical blank)
+void output_palette_changed();
+
+// How the picture fills the width, which of its borders show black (crop_overscan), and its
+// scanlines (any mode black on the RP2040), from the next frame the output starts
+void output_set_picture(ScalingMode scaling, CropMode crop, ScanlineMode scanlines);
+
+} // namespace mite
