@@ -1498,32 +1498,6 @@ MITE_NEVER_INLINE static bool draw_scanline_until(u16 x)
     return true;
 }
 
-static void draw_scanline_early(const u8* const* new_bg_data = nullptr)
-{
-    pipeline_catch_up();
-    if (ppu.pipeline.mode == PIPELINE_STEPPED) {
-        return; // its fetches read the banks as they change, and the drawing takes over after them
-    }
-    // The first tile fetched after the switch is drawn from x (tiles 0 and 1 were fetched on the
-    // previous scanline, see background_pattern_table_selection). Without fine X scrolling, the
-    // 33rd fetch goes unused.
-    u16 x = (emu.dot + 19) / 8 * 8 - scanline.background_fine_x;
-    if (x < 256) {
-        auto background_banks_change = [new_bg_data] {
-            if (new_bg_data == nullptr) {
-                return true;
-            }
-            u8 first = scanline.background_pattern_table_switched ? 0 : scanline.background_pattern_table_selection[0] * 4;
-            u8 count = scanline.background_pattern_table_switched ? 8 : 4;
-            return memcmp(chr_bg_data + first, new_bg_data + first, count * sizeof(*new_bg_data)) != 0;
-        };
-        if (scanline.background_clip == 256 || !background_banks_change()) {
-            return;
-        }
-    }
-    draw_scanline_until(x);
-}
-
 //
 // background pipeline (see PipelineMode)
 //
@@ -1869,6 +1843,49 @@ MITE_NEVER_INLINE static void pipeline_end_frame()
         p.mode = PIPELINE_REGULAR;
         p.regular_from = PIPELINE_NEXT_FRAME;
     }
+}
+
+// Before a change to what the background's fetches read, from the dot first_read of a tile's 8 (1: the
+// nametable byte, 5: the pattern).
+static void draw_scanline_early(u8 first_read, const u8* const* new_bg_data = nullptr)
+{
+    auto& p = ppu.pipeline;
+    pipeline_catch_up();
+    if (p.mode == PIPELINE_STEPPED) {
+        p.clean_dots = 0; // its fetches read the banks as they change: the drawing takes over two tiles later
+        return;
+    }
+    auto background_banks_change = [new_bg_data](u8 first, u8 count) {
+        return new_bg_data == nullptr || memcmp(chr_bg_data + first, new_bg_data + first, count * sizeof(*new_bg_data)) != 0;
+    };
+    // Tiles fetched before the change show after it, from the shift registers: the fetches run dot by
+    // dot, so that each reads what it saw (redrawing those tiles would read what comes after).
+    bool steps = ppu.prev_rendering_enabled && !chr_latch;
+    if (320 < emu.dot || emu.dot == 0) {
+        // the next line's first two tiles
+        if (steps && pipeline_shows(emu.scan_y, emu.dot) && background_banks_change(ppu.ctrl.background_pattern_table_selection * 4, 4)) {
+            pipeline_step_from_now();
+        }
+        return;
+    }
+    // The first tile fetched after the change is drawn from x (tiles 0 and 1 were fetched on the
+    // previous scanline, see background_pattern_table_selection). Without fine X scrolling, the 33rd
+    // fetch goes unused.
+    u16 x = (emu.dot + 15) / 8 * 8 - scanline.background_fine_x;
+    if (first_read <= ((emu.dot - 1) & 0x07) + 1) {
+        x += 8; // the tile being fetched has read the old
+    }
+    if (x < 256) {
+        u8 first = scanline.background_pattern_table_switched ? 0 : scanline.background_pattern_table_selection[0] * 4;
+        if (scanline.background_clip == 256 || !background_banks_change(first, scanline.background_pattern_table_switched ? 8 : 4)) {
+            return;
+        }
+        if (steps && scanline_is_being_drawn()) {
+            pipeline_step_from_now();
+            return;
+        }
+    }
+    draw_scanline_until(x);
 }
 
 // For sprite 0 hits: the pattern bits of the split tile at pixel x of the current line, ORed, or -1
@@ -2288,12 +2305,12 @@ void ppu_set_scanline_counter_dot(u16 value, u16 prerender_value)
 
 void ppu_vram_bank_will_change()
 {
-    draw_scanline_early(); // catches up the pipeline
+    draw_scanline_early(1); // catches up the pipeline
 }
 
 void ppu_chr_banks_will_change(const u8* const* new_bg_data)
 {
-    draw_scanline_early(new_bg_data);
+    draw_scanline_early(5, new_bg_data);
 }
 
 //

@@ -219,12 +219,11 @@ turns rendering off and back on and rewrites the scroll where the level meets th
 
 A line is drawn all at once, at dot 256, from its snapshot. So a change before then first draws the
 pixels before it from the old values, and keeps them (`draw_scanline_until()`). That covers the fine
-X scroll, the left-column clips, rendering being turned on or off, the nametable layout and bank
-switches. The colors are the exception: a line has one palette, emphasis and grayscale setting,
-those in effect at dot 65.
+X scroll, the left-column clips and rendering being turned on or off. The colors are the exception:
+a line has one palette, emphasis and grayscale setting, those in effect at dot 65.
 
 The drawing assumes regular fetches: the line's first two tiles at the end of the previous line,
-then one every 8 dots, along V (the PPU's address register) from `start_v`. Two things break that:
+then one every 8 dots, along V (the PPU's address register) from `start_v`. Three things break that:
 
 * **V written while fetching**, by `$2006`, or by `$2007` during rendering. A tile can then mix the
   old address and the new one. V takes a `$2006` write 3 dots later, which only shows during
@@ -232,8 +231,11 @@ then one every 8 dots, along V (the PPU's address register) from `start_v`. Two 
 * **Rendering turned back on** at a point where its fetches show. The PPU's shift registers still
   hold what the fetches left when rendering stopped, possibly lines before, and the first tiles show
   that.
+* **Banks or the nametable layout switched while fetching.** A tile reads its nametable byte,
+  attribute and pattern bytes 2 dots apart and shows up to 16 dots later, so the tiles around a
+  switch mix old and new reads. Ninja Gaiden II switches the layout during line 112's last fetch.
 
-In both cases, the pipeline that the hardware fetches through runs dot by dot (`PIPELINE_STEPPED`),
+In all cases, the pipeline that the hardware fetches through runs dot by dot (`PIPELINE_STEPPED`),
 and its pixels replace the drawn background, under the sprites. Once two tiles have been fetched
 regularly, the drawing takes over again with a new `start_v`. So a normal line costs nothing, and a
 raster effect a few tiles.
