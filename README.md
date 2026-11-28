@@ -37,7 +37,8 @@ PAL games are not currently supported and Dendy games run at 60 FPS.
 1. Prepare an SD card with your ROMs. Format it as exFAT or FAT32.
 2. For Famicom Disk System: place the BIOS in the same folder as the games or at
    `/mite/bios/disksys.rom`.
-3. Download the UF2 file for [your board](#instructions) from the Releases page.
+3. Download the UF2 file for [your board](#instructions) from the
+   [Releases page](https://github.com/vmilea/nesmite/releases/latest).
 4. Connect the board to a PC while holding the BOOTSEL button, then copy the UF2 file.
 5. Hook up the peripherals and display. On a modern TV, make sure to enable game mode for minimal
    latency.
