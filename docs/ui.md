@@ -108,7 +108,8 @@ the buttons' hints, or a message until a button is pressed: progress in gray, er
 ### What each build shows
 
 * **Composite builds** hide the scaling mode and the scanlines. Their default palette is NES Signal,
-  the PPU's own signal ([composite_output.md](composite_output.md#colors)), listed only there.
+  the PPU's own signal ([composite_output.md](composite_output.md#colors)), listed only there. The
+  other builds default to the Mesen palette.
 * **The RP2040** has scanlines on or off (black), as its core 1 lacks the time for dimmed ones.
 * **Volume** starts lower with I2S or PWM, which often drive headphones, than over HDMI or on the
   PC, where the display or the PC has a volume of its own. Its gain is the percentage squared, as

@@ -81,7 +81,7 @@ inline constexpr Settings DEFAULT_SETTINGS = {
 #if MITE_FEATURE_COMPOSITE_VIDEO
     .palette = PALETTE_NES_SIGNAL,
 #else
-    .palette = PALETTE_FBX_SMOOTH,
+    .palette = PALETTE_MESEN,
 #endif
     .resolution = RESOLUTION_480P,
     .scaling = SCALING_PIXEL_PERFECT,

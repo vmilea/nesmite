@@ -195,6 +195,7 @@ int main(int argc, char** argv)
     u32 show_every = 1;
     u32 hash_every = 1;
     Settings settings = DEFAULT_SETTINGS;
+    settings.palette = PALETTE_FBX_SMOOTH; // the tests' hashes cover the colors
     bool verbose = false;
     bool round_trip = false;
     bool state_hash = false;
