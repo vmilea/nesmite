@@ -114,6 +114,7 @@ static constexpr u32 HINTS_TOP = CONTENT_BOTTOM - CELL_HEIGHT;
 static constexpr u32 HINTS_SEPARATOR_TOP = (LIST_BOTTOM + HINTS_TOP - SEPARATOR_HEIGHT) / 2;
 static_assert(LIST_BOTTOM < HINTS_SEPARATOR_TOP);
 static constexpr const char* BACK_HINT = TEXT_ICON_B " BACK";
+static constexpr const char* BOOTLOADER_HINT = MITE_FEATURE_PICO_BOOTLOADER ? TEXT_ICON_B " BOOTLOADER" : nullptr;
 static constexpr const char* LOAD_HINT = TEXT_ICON_A " LOAD";
 static constexpr const char* OPEN_HINT = TEXT_ICON_A " OPEN";
 static constexpr u32 HINTS_GAP = 2 * CELL_WIDTH;
@@ -463,8 +464,13 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
         tab_ = (Tab)wrap_step(tab_, TABS, true);
         return action;
     }
-    if (tab_ == TAB_ROMS && (pressed & BUTTON_B) != 0 && roms_->has_parent()) {
-        return defer(HOME_PARENT_FOLDER);
+    if (tab_ == TAB_ROMS && (pressed & BUTTON_B) != 0) {
+        if (roms_->has_parent()) {
+            return defer(HOME_PARENT_FOLDER);
+        }
+        if (MITE_FEATURE_PICO_BOOTLOADER) {
+            return HOME_RETURN_TO_BOOTLOADER;
+        }
     }
     if (tab_ == TAB_ROMS && roms_->count() != 0) {
         u32 count = roms_->count();
@@ -637,7 +643,7 @@ MITE_COLD void Home::draw_line(u32 y, u8* pixels, const Settings& settings) cons
         }
         const char* a_hint = count == 0 ? nullptr : roms_->kind(list_focus_) != ROM_ENTRY_ROM ? OPEN_HINT
                                                                                               : LOAD_HINT;
-        hints_row(roms_->path(list_focus_), a_hint, roms_->has_parent() ? BACK_HINT : nullptr);
+        hints_row(roms_->path(list_focus_), a_hint, roms_->has_parent() ? BACK_HINT : BOOTLOADER_HINT);
         break;
     }
     case TAB_SETTINGS: {

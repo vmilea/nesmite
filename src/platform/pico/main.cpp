@@ -95,6 +95,9 @@ struct BoardFrontend final : Frontend
 #endif
     void try_resolution() override;
     void revert_resolution() override;
+#if MITE_FEATURE_PICO_BOOTLOADER
+    void return_to_bootloader() override;
+#endif
 
     bool standalone; // started at power-up, or by a restart, without the host
     u8 restart_flags; // of the restart this start follows (RESTARTED and others), or 0
@@ -488,6 +491,17 @@ MITE_COLD void BoardFrontend::revert_resolution()
     settings.resolution = previous_resolution;
     restart_at(previous_resolution, RESTART_FOCUS);
 }
+
+#if MITE_FEATURE_PICO_BOOTLOADER
+MITE_COLD void BoardFrontend::return_to_bootloader()
+{
+    watchdog_hw->scratch[7] = 0xB007BACE; // pico-bootLoader's request for its menu
+    watchdog_reboot(0, 0, 0);
+    for (;;) {
+        tight_loop_contents();
+    }
+}
+#endif
 
 static void run()
 {

@@ -102,7 +102,8 @@ target_compile_definitions(mite_features INTERFACE
     MITE_FEATURE_EXTERNAL_AUDIO=$<NOT:$<STREQUAL:${MITE_AUDIO_OUTPUT},hdmi>>
     # The RP2040's core 1 has no time to encode each line twice, dimmed
     MITE_FEATURE_DIMMED_SCANLINES=$<NOT:$<BOOL:${PICO_RP2040}>>
-    MITE_FEATURE_HDMI_720P=$<BOOL:${hdmi_hstx}>)
+    MITE_FEATURE_HDMI_720P=$<BOOL:${hdmi_hstx}>
+    MITE_FEATURE_PICO_BOOTLOADER=$<BOOL:${MITE_PICO_BOOTLOADER}>)
 
 #
 # The firmware

@@ -97,6 +97,11 @@ protected:
     {
     }
 
+    // HOME_RETURN_TO_BOOTLOADER
+    virtual void return_to_bootloader()
+    {
+    }
+
 private:
     Settings saved_settings_; // as in the file, or the defaults
     bool settings_read_failed_ = false; // then the file is left alone

@@ -18,6 +18,7 @@ enum HomeAction : u8
     HOME_START_ROM, // Home::entry()
     HOME_OPEN_FOLDER, // Home::entry()
     HOME_PARENT_FOLDER, // B, in a folder with a parent (RomList::has_parent())
+    HOME_RETURN_TO_BOOTLOADER, // B at the root, back to pico-bootLoader's menu (MITE_FEATURE_PICO_BOOTLOADER)
     HOME_LOAD_ENTRIES, // the view moved past the entries loaded: load Home::wanted_first() on
 };
 
