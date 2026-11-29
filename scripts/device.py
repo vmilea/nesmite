@@ -337,7 +337,9 @@ def boot(ocd, elf, loader_elf, standalone=False, force=False):
     even over something else, if forced), and starts them as at power-up: the loader copies the program
     to SRAM and starts it. Unless standalone, the firmware then waits for the host. Returns whether the
     program was written."""
-    loader, cold_text, header, data = installed_firmware(elf, loader_elf)
+    offset, loader, cold_text, header, data = installed_firmware(elf, loader_elf)
+    if offset:
+        fail(f"{loader_elf.path} is built for pico-bootLoader (MITE_PICO_BOOTLOADER), which installs and starts it")
     # The image's header page, written last, holds the CRCs of the rest and of the cold code: if it's
     # there, so are they, which spares reading them back over SWD.
     written = force or ocd.read_bytes(IMAGE_BASE, PAGE) != header

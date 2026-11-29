@@ -441,11 +441,12 @@ static constexpr u32 RESTART_FOCUS = 0x10; // Home opens with the setting focuse
 static constexpr u32 RESTART_CONFIRM = 0x20; // and asks whether to keep it, the one before << 2
 static constexpr u32 RESTARTED = 0x80; // in BoardFrontend::restart_flags, after any restart
 
-// Restarts the firmware, which the loader starts as at power-up, with the output at a resolution.
+// Restarts the firmware, which the loader starts as at power-up, with the output at a resolution. By
+// the watchdog's timer, after which pico-bootLoader starts NESmite again, not its menu.
 [[noreturn]] MITE_COLD static void restart_at(Resolution resolution, u32 flags)
 {
     watchdog_hw->scratch[1] = RESTART_TAG | (resolution | flags) << 24;
-    watchdog_reboot(0, 0, 0);
+    watchdog_enable(1, false);
     for (;;) {
         tight_loop_contents();
     }
@@ -516,7 +517,8 @@ static void run()
         FlashTiming timing = flash_set_clock(ctl.sys_clock_khz);
         ctl.xip_clkdiv = timing.clkdiv;
         ctl.xip_rxdelay = timing.rxdelay;
-        if (voltage_mv != 0 && !raise_voltage) {
+        // Under pico-bootLoader, never below the voltage it set
+        if (voltage_mv != 0 && !raise_voltage && !MITE_FEATURE_PICO_BOOTLOADER) {
             vreg_set_voltage(voltage);
         }
     };

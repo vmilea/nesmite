@@ -71,6 +71,17 @@ if (MITE_LIGHT_GUN_LED AND NOT (DEFINED MITE_LIGHT_GUN_TEST_LED_GPIO AND MITE_VI
     message(FATAL_ERROR "MITE_LIGHT_GUN_LED needs composite video and a board with MITE_LIGHT_GUN_TEST_LED_GPIO")
 endif ()
 
+# For pico-bootLoader (github.com/PicoPlus-devel/pico-bootLoader), which keeps the flash's first 512 KiB
+option(MITE_PICO_BOOTLOADER "For pico-bootLoader: the flash layout starts after its 512 KiB" OFF)
+if (MITE_PICO_BOOTLOADER AND NOT PICO_PLATFORM MATCHES "^rp2350(-arm-s)?$")
+    message(FATAL_ERROR "MITE_PICO_BOOTLOADER needs an RP2350's ARM cores: pico-bootLoader starts nothing else")
+endif ()
+if (MITE_PICO_BOOTLOADER)
+    set(flash_offset 0x80000)
+else ()
+    set(flash_offset 0)
+endif ()
+
 # For a board wired only to its probe's reset: two resets in a row start BOOTSEL, at the cost of a pause at
 # every start (scripts/usb_flash.py)
 option(MITE_BOOTSEL_VIA_DOUBLE_RESET "Two resets in a row start BOOTSEL" OFF)
@@ -155,6 +166,7 @@ endif ()
 target_include_directories(mite_pico PRIVATE ../mcu/input ../mcu/storage) # tusb_config.h, ffconf.h
 target_compile_definitions(mite_pico PRIVATE
     ${board_definitions}
+    MITE_FLASH_OFFSET=${flash_offset}
     $<$<BOOL:${MITE_LIGHT_GUN_LED}>:MITE_LIGHT_GUN_LED>
     # The SDK's panics format their message (e.g. which DMA channel), with the printf the logs link anyway
     PICO_PRINTF_ALWAYS_INCLUDED=1
@@ -210,6 +222,7 @@ else ()
 endif ()
 pico_set_linker_script_var(mite_pico SCRATCH_X_LENGTH 0x2000)
 pico_set_linker_script_var(mite_pico SCRATCH_Y_LENGTH 0)
+pico_set_linker_script_var(mite_pico MITE_FLASH_OFFSET ${flash_offset})
 pico_add_linker_script_override_path(mite_pico ${CMAKE_CURRENT_LIST_DIR}/ld/${PICO_CHIP} FILES sections_no_flash_text.incl)
 pico_add_linker_script_override_path(mite_pico ${CMAKE_CURRENT_LIST_DIR}/ld/stack GLOB_FILES)
 pico_add_linker_script_override_path(mite_pico ${CMAKE_CURRENT_LIST_DIR}/ld/code_in_flash FILES section_flash_text.incl)
@@ -242,7 +255,14 @@ endif ()
 add_executable(mite_loader ${PROJECT_SOURCE_DIR}/src/base/crc32.cpp loader.cpp)
 target_include_directories(mite_loader PRIVATE ${PROJECT_SOURCE_DIR}/src)
 # Its stack is the only RAM the firmware's image must leave alone (see loader.cpp)
-target_compile_definitions(mite_loader PRIVATE PICO_STACK_SIZE=0x400 PICO_TIME_DEFAULT_ALARM_POOL_DISABLED=1)
+target_compile_definitions(mite_loader PRIVATE PICO_STACK_SIZE=0x400 PICO_TIME_DEFAULT_ALARM_POOL_DISABLED=1
+    MITE_FLASH_OFFSET=${flash_offset})
+# At the flash layout's start, within its area there
+file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/mite_loader_ld/pico_flash_region.ld
+    CONTENT "FLASH(rx) : ORIGIN = 0x10000000 + ${flash_offset}, LENGTH = 8K\n")
+pico_add_linker_script_override_path(mite_loader ${CMAKE_CURRENT_BINARY_DIR}/mite_loader_ld FILES pico_flash_region.ld)
+# The name pico-bootLoader lists it by
+pico_set_program_name(mite_loader picoNESmite)
 target_link_libraries(mite_loader PRIVATE
     mite::warnings
     hardware_irq

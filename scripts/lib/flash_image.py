@@ -1,7 +1,6 @@
 """What a board's flash holds when NESmite is installed, read from a firmware build, for
 scripts/device.py, which writes it over SWD, and scripts/make_uf2.py, which makes a UF2 of it."""
 
-import functools
 import os
 import struct
 import zlib
@@ -16,6 +15,9 @@ chip_of = lambda cpu: "rp2040" if cpu == "rp2040" else "rp2350"
 SRAM_BASE = 0x20000000
 SRAM_WINDOW = 0x2000000
 FLASH_BASE = 0x10000000
+# pico-bootLoader keeps the flash's first 512 KiB: a build for it (MITE_PICO_BOOTLOADER) lays out the same
+# after them
+PICO_BOOTLOADER_SIZE = 0x80000
 
 # Mirrors src/platform/pico/storage/image.hpp: the loader, the cold code (ld/code_in_flash/), the installed
 # firmware, the ROM header DB, the FDS BIOS, the boot settings, then the ROM cache (rom_cache.hpp) up to the
@@ -124,12 +126,11 @@ class Elf:
             fail(f"Symbol {name} not found in {self.path}")
         return self.symbols[name]
 
-    @functools.cached_property
-    def cold_text(self):
-        """The firmware's flash area: cold code, then the mappers' code (copied to SRAM by the firmware)"""
+    def cold_text(self, base):
+        """The firmware's flash area at base: cold code, then the mappers' code (copied to SRAM by the firmware)"""
         cold_text = bytearray()
         for paddr, segment in self.flash_segments:
-            start = paddr - COLD_TEXT_BASE
+            start = paddr - base
             if not 0 <= start <= start + len(segment) <= IMAGE_BASE - COLD_TEXT_BASE:
                 fail(f"Unexpected segment at {paddr:#x} in {self.path}")
             cold_text.extend(b"\xff" * (start + len(segment) - len(cold_text)))
@@ -149,9 +150,10 @@ def nes20_db_image():
     return db
 
 
-# The firmware as installed: the loader at the flash's start, the cold code, then the image that the
-# loader copies to SRAM and starts (src/platform/pico/storage/image.hpp), its header page and the rest
-Firmware = namedtuple("Firmware", "loader cold_text header data")
+# The firmware as installed: the loader at the flash's start (plus offset, after pico-bootLoader), the cold
+# code, then the image that the loader copies to SRAM and starts (src/platform/pico/storage/image.hpp), its
+# header page and the rest
+Firmware = namedtuple("Firmware", "offset loader cold_text header data")
 
 
 def installed_firmware(elf, loader_elf):
@@ -159,8 +161,12 @@ def installed_firmware(elf, loader_elf):
     loader = read_file(os.path.splitext(loader_elf.path)[0] + ".bin", "loader")
     if len(loader) > LOADER_SIZE:
         fail(f"The loader takes {len(loader)} bytes, more than the {LOADER_SIZE} its flash area holds")
-    if len(elf.cold_text) > COLD_TEXT_SIZE:
-        fail(f"The cold code takes {len(elf.cold_text)} bytes, more than the {COLD_TEXT_SIZE} its flash area holds")
+    offset = min(addr for addr, _ in loader_elf.flash_segments) - FLASH_BASE
+    if offset not in (0, PICO_BOOTLOADER_SIZE):
+        fail(f"{loader_elf.path} starts at {FLASH_BASE + offset:#x}, neither at the flash's start nor after pico-bootLoader")
+    cold_text = elf.cold_text(COLD_TEXT_BASE + offset)
+    if len(cold_text) > COLD_TEXT_SIZE:
+        fail(f"The cold code takes {len(cold_text)} bytes, more than the {COLD_TEXT_SIZE} its flash area holds")
     stack = loader_elf.symbol("__StackBottom")[0], loader_elf.symbol("__StackTop")[0]
     if any(addr < stack[1] and stack[0] < addr + len(data) for addr, data in elf.segments):
         fail(f"The firmware overlaps the loader's stack at {stack[0]:#x}")
@@ -171,7 +177,7 @@ def installed_firmware(elf, loader_elf):
         fail(f"The firmware takes {len(data)} bytes, more than the {IMAGE_SIZE - PAGE} its flash area holds")
     segments = [value for addr, segment in elf.segments for value in (addr, len(segment))]
     segments += [0] * (2 * IMAGE_SEGMENT_CAPACITY - len(segments))
-    fields = [len(data), elf.entry, elf.ram_image_size() if elf.chip == "rp2350" else 0, len(elf.cold_text),
-              zlib.crc32(elf.cold_text), len(elf.segments), *segments]
+    fields = [len(data), elf.entry, elf.ram_image_size() if elf.chip == "rp2350" else 0, len(cold_text),
+              zlib.crc32(cold_text), len(elf.segments), *segments]
     check = zlib.crc32(IMAGE_HEADER.pack(0, 0, *fields)[8:] + data)
-    return Firmware(loader, elf.cold_text, IMAGE_HEADER.pack(IMAGE_MAGIC, check, *fields), data)
+    return Firmware(offset, loader, cold_text, IMAGE_HEADER.pack(IMAGE_MAGIC, check, *fields), data)

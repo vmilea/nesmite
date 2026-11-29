@@ -225,10 +225,11 @@ default.
 
 The clock, the core voltage and the signal are set at startup, and changing the clock live would
 mean setting up the flash, the SD card's SPI, PIO-USB and the audio again. So the board restarts for
-a new resolution, through the watchdog, with the resolution in watchdog scratch register 1
-(`restart_at()` in `main.cpp`). It then asks whether to keep it, and goes back after 10 seconds, so
-a display that can't show it doesn't leave the player stuck. The settings file only gets a
-resolution once kept, so cutting the power during the question goes back too.
+a new resolution, through the watchdog's timer (so that pico-bootLoader starts NESmite again, not
+its menu), with the resolution in watchdog scratch register 1 (`restart_at()` in `main.cpp`). It
+then asks whether to keep it, and goes back after 10 seconds, so a display that can't show it
+doesn't leave the player stuck. The settings file only gets a resolution once kept, so cutting the
+power during the question goes back too.
 
 The settings are on the SD card, which is read after the clocks are set. So that the display doesn't
 sync twice at power-up, the board also keeps the file's resolution in a flash sector, the boot

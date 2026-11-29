@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Makes mite.uf2 in a firmware build folder: what `device.py install` writes to flash, the firmware and
-the DB, for a board started with BOOTSEL held, which shows up as a USB drive to copy the file to.
+the DB, for a board started with BOOTSEL held, which shows up as a USB drive to copy the file to. Or, for
+a build for pico-bootLoader (MITE_PICO_BOOTLOADER), for that program to install from the SD card.
 """
 
 import argparse
@@ -34,17 +35,20 @@ def main():
     loader_elf = Elf(os.path.join(build, "mite_loader.elf"))
     if loader_elf.cpu != elf.cpu:
         fail(f"{loader_elf.path} is for {loader_elf.cpu}, but {elf.path} for {elf.cpu}")
-    loader, cold_text, header, data = installed_firmware(elf, loader_elf)
-    parts = [(FLASH_BASE, loader), (COLD_TEXT_BASE, cold_text), (IMAGE_BASE, header + data),
-             (NES20_DB_BASE, nes20_db_image())]
+    offset, loader, cold_text, header, data = installed_firmware(elf, loader_elf)
+    parts = [(FLASH_BASE + offset, loader), (COLD_TEXT_BASE + offset, cold_text), (IMAGE_BASE + offset, header + data),
+             (NES20_DB_BASE + offset, nes20_db_image())]
     # In whole sectors: the RP2040's bootrom erases a sector at each 16th block of the file, the one that
     # block goes to, so each sector's pages must be 16 blocks of their own.
     parts = [(addr, part.ljust(sectors_of(len(part)) * SECTOR, b"\xff")) for addr, part in parts]
-    pages = [(addr + offset, part[offset : offset + PAGE]) for addr, part in parts for offset in range(0, len(part), PAGE)]
+    if offset:  # pico-bootLoader checks the file's pages against all the flash they span: no gaps
+        parts = [(parts[0][0], b"".join(part.ljust(next_addr - addr, b"\xff")
+                                        for (addr, part), (next_addr, _) in zip(parts, parts[1:])) + parts[-1][1])]
+    pages = [(addr + at, part[at : at + PAGE]) for addr, part in parts for at in range(0, len(part), PAGE)]
     block = lambda flags, addr, page, number, count, family, extensions=b"": UF2_BLOCK.pack(
         *UF2_MAGIC_START, flags, addr, PAGE, number, count, family, page, extensions, UF2_MAGIC_END)
     uf2 = b""
-    if elf.chip == "rp2350":
+    if elf.chip == "rp2350" and not offset:  # for the bootrom alone
         uf2 += block(UF2_FLAG_FAMILY | UF2_FLAG_EXTENSIONS, E10_BLOCK_ADDR, b"\xef" * PAGE, 0, 2, UF2_FAMILY_ABSOLUTE,
                      UF2_IGNORE_BLOCK)
     uf2 += b"".join(block(UF2_FLAG_FAMILY, addr, page, number, len(pages), UF2_FAMILIES[elf.cpu])
