@@ -20,8 +20,7 @@ FLASH_BASE = 0x10000000
 PICO_BOOTLOADER_SIZE = 0x80000
 
 # Mirrors src/platform/pico/storage/image.hpp: the loader, the cold code (ld/code_in_flash/), the installed
-# firmware, the ROM header DB, the FDS BIOS, the boot settings, then the ROM cache (rom_cache.hpp) up to the
-# flash's end
+# firmware, the ROM header DB, the FDS BIOS, then the ROM cache (rom_cache.hpp) up to the flash's end
 LOADER_SIZE = 8 * 1024
 COLD_TEXT_BASE = 0x10002000
 COLD_TEXT_SIZE = 184 * 1024
@@ -37,8 +36,7 @@ FDS_BIOS_BASE = NES20_DB_BASE + NES20_DB_SIZE
 FDS_BIOS_SIZE = 8192
 SECTOR = 4096
 PAGE = 256
-BOOT_SETTINGS_BASE = FDS_BIOS_BASE + FDS_BIOS_SIZE
-ROM_CACHE_BASE = BOOT_SETTINGS_BASE + SECTOR
+ROM_CACHE_BASE = FDS_BIOS_BASE + FDS_BIOS_SIZE
 sectors_of = lambda size: (size + SECTOR - 1) // SECTOR  # flash sectors spanned
 
 

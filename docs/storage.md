@@ -55,11 +55,10 @@ their values, in lowercase with underscores (`palette = fbx_smooth`, `sprite_lim
 
 The file is written when the quick menu closes or the player leaves Home's Settings tab, if the
 settings differ from the file's (`Frontend`, shared by the PC and the board). A new HDMI resolution
-is written once the player keeps it, and copied to flash for the next power-up
-([hdmi_output.md](hdmi_output.md#720p)). `device.py`'s options and the PC's command line override
-the file for the run, and are saved with the next change. Without a card, the board uses the
-defaults. `mite_headless` doesn't read the file, so that tests don't depend on it. The menus'
-selections aren't saved.
+is written once the player keeps it ([hdmi_output.md](hdmi_output.md#720p)). `device.py`'s options
+and the PC's command line override the file for the run, and are saved with the next change. Without
+a card, the board uses the defaults. `mite_headless` doesn't read the file, so that tests don't
+depend on it. The menus' selections aren't saved.
 
 
 ## SD card

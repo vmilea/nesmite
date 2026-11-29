@@ -90,9 +90,6 @@ struct BoardFrontend final : Frontend
     void show_home() override;
     const char* load_entry(u32 index) override;
     void wait_for_blank() override;
-#if MITE_FEATURE_HDMI_720P
-    void settings_saved() override;
-#endif
     void try_resolution() override;
     void revert_resolution() override;
 #if MITE_FEATURE_PICO_BOOTLOADER
@@ -455,28 +452,6 @@ static constexpr u32 RESTARTED = 0x80; // in BoardFrontend::restart_flags, after
     }
 }
 
-#if MITE_FEATURE_HDMI_720P
-// Starts the next power-up at the resolution, as the settings file has it
-MITE_COLD static void save_boot_settings(Resolution resolution)
-{
-    auto saved = reinterpret_cast<const BootSettings*>(BOOT_SETTINGS_BASE);
-    if (saved->magic == BOOT_SETTINGS_MAGIC && saved->resolution == resolution) {
-        return;
-    }
-    BootSettings boot;
-    memset(&boot, 0xFF, sizeof(boot));
-    boot.magic = BOOT_SETTINGS_MAGIC;
-    boot.resolution = resolution;
-    flash_erase(BOOT_SETTINGS_BASE, SECTOR_SIZE);
-    flash_program(BOOT_SETTINGS_BASE, {reinterpret_cast<const byte*>(&boot), sizeof(boot)});
-}
-
-MITE_COLD void BoardFrontend::settings_saved()
-{
-    save_boot_settings(settings.resolution);
-}
-#endif
-
 // The file keeps the resolution confirmed: the one tried is saved once kept (HOME_SAVE_SETTINGS).
 MITE_COLD void BoardFrontend::try_resolution()
 {
@@ -564,30 +539,9 @@ static void run()
         stop(STATUS_ROM_MISSING);
     };
 
-    if (ctl.resolution >= std::size(OUTPUT_CLOCKS)) {
-        fail("Unsupported resolution %u", (uint)ctl.resolution);
-    }
-    auto resolution = (Resolution)ctl.resolution;
-#if MITE_FEATURE_HDMI_720P
-    output_resolution = resolution;
-#endif
-    setup_clocks(OUTPUT_CLOCKS[resolution]);
-    frontend.in_home = (ctl.flags & FLAG_HOME) != 0;
-    if (!frontend.in_home) {
-        find_rom();
-    }
-    app.live = (ctl.flags & FLAG_LIVE) != 0;
-    if (app.live && ctl.sys_clock_khz != OUTPUT_CLOCKS[resolution].sys_clock_khz) {
-        fail("The output needs a %u kHz clock", (uint)OUTPUT_CLOCKS[resolution].sys_clock_khz);
-    }
-    MITE_LOGI("Running at %u kHz, XIP clkdiv %u, PSRAM %u KiB", (uint)ctl.sys_clock_khz, (uint)ctl.xip_clkdiv, (uint)(psram().size() / 1024));
-
-    app.pending_y = NO_SCANLINE;
-    app.speed = app.live ? (u8)min((u32)ctl.speed, (u32)BOARD_MAX_SPEED) : 1;
     app.hash_output = (ctl.flags & FLAG_HASH_OUTPUT) != 0;
     // The card's settings (with FLAG_SD) or the defaults, with the host's options given (not 0) over
-    // them, and the resolution of the start. Standalone at power-up, restarts at the card's resolution
-    // if another (the boot settings were older). Returns false if the card's couldn't be read.
+    // them. Returns false if the card's couldn't be read.
     auto load_settings = [&]() MITE_COLD {
         // the SD card, mounted with FLAG_SD
         frontend.storage = SD_CARD.has_value() && (ctl.flags & FLAG_SD) != 0 && storage_mount();
@@ -620,20 +574,41 @@ static void run()
         if (ctl.scanlines != 0 && ctl.scanlines <= SCANLINE_MODES) {
             frontend.settings.scanlines = (ScanlineMode)(ctl.scanlines - 1);
         }
-#if MITE_FEATURE_HDMI_720P
-        if (frontend.standalone && frontend.restart_flags == 0 && frontend.storage && read) {
-            save_boot_settings(frontend.settings.resolution);
-            if (frontend.settings.resolution != resolution) {
-                restart_at(frontend.settings.resolution, 0);
-            }
-        }
-        frontend.settings.resolution = resolution;
-        frontend.home.output_resolution = resolution;
-#endif
         return read;
     };
-    // before the output, whose resolution they may change
+    // at the boot clock: standalone, outside a restart, they choose the resolution and so the clock
     bool settings_read = load_settings();
+    if (frontend.standalone) {
+#if MITE_FEATURE_HDMI_720P
+        if (frontend.restart_flags == 0 && settings_read) {
+            ctl.resolution = frontend.settings.resolution;
+        }
+#endif
+        ctl.sys_clock_khz = OUTPUT_CLOCKS[ctl.resolution].sys_clock_khz;
+        ctl.voltage_mv = OUTPUT_CLOCKS[ctl.resolution].voltage_mv;
+    }
+    if (ctl.resolution >= std::size(OUTPUT_CLOCKS)) {
+        fail("Unsupported resolution %u", (uint)ctl.resolution);
+    }
+    auto resolution = (Resolution)ctl.resolution;
+#if MITE_FEATURE_HDMI_720P
+    output_resolution = resolution;
+    frontend.settings.resolution = resolution;
+    frontend.home.output_resolution = resolution;
+#endif
+    setup_clocks(OUTPUT_CLOCKS[resolution]);
+    frontend.in_home = (ctl.flags & FLAG_HOME) != 0;
+    if (!frontend.in_home) {
+        find_rom();
+    }
+    app.live = (ctl.flags & FLAG_LIVE) != 0;
+    if (app.live && ctl.sys_clock_khz != OUTPUT_CLOCKS[resolution].sys_clock_khz) {
+        fail("The output needs a %u kHz clock", (uint)OUTPUT_CLOCKS[resolution].sys_clock_khz);
+    }
+    MITE_LOGI("Running at %u kHz, XIP clkdiv %u, PSRAM %u KiB", (uint)ctl.sys_clock_khz, (uint)ctl.xip_clkdiv, (uint)(psram().size() / 1024));
+
+    app.pending_y = NO_SCANLINE;
+    app.speed = app.live ? (u8)min((u32)ctl.speed, (u32)BOARD_MAX_SPEED) : 1;
     if (app.live) {
         output_start();
     }
@@ -901,6 +876,9 @@ static void start_before_constructors()
 {
     memset(__cold_bss_start__, 0, (size_t)(__cold_bss_end__ - __cold_bss_start__));
     flash_start();
+    // On the USB PLL, where set_sys_clock_khz() moves it: the SD card's SPI, set up before the clock
+    // change, keeps its rate
+    clock_configure_undivided(clk_peri, 0, CLOCKS_CLK_PERI_CTRL_AUXSRC_VALUE_CLKSRC_PLL_USB, USB_CLK_HZ);
 }
 PICO_RUNTIME_INIT_FUNC(start_before_constructors, "00510");
 
@@ -931,7 +909,7 @@ int main()
     frontend.standalone = start == STANDALONE_MAGIC;
     if (frontend.standalone) {
         // started by the loader at power-up or for a restart, without the host: Home on the TV, until
-        // powered off, at the restart's resolution or the boot settings' until the card's are read
+        // powered off, at the restart's resolution, or else the card's (run())
         request = (request & 0xFFFFFF) == RESTART_TAG ? (request >> 24) | RESTARTED : 0;
         u32 resolution = request & 3;
         u32 previous = request >> 2 & 3;
@@ -940,15 +918,9 @@ int main()
             previous = 0;
             request = RESTARTED;
         }
-        auto boot = reinterpret_cast<const BootSettings*>(BOOT_SETTINGS_BASE);
-        if (request == 0 && boot->magic == BOOT_SETTINGS_MAGIC && boot->resolution < std::size(OUTPUT_CLOCKS)) {
-            resolution = boot->resolution;
-        }
         frontend.restart_flags = (u8)request;
         frontend.previous_resolution = (Resolution)previous;
         ctl.resolution = resolution;
-        ctl.sys_clock_khz = OUTPUT_CLOCKS[resolution].sys_clock_khz;
-        ctl.voltage_mv = OUTPUT_CLOCKS[resolution].voltage_mv;
         ctl.frames = ~0u;
         ctl.flags = FLAG_LIVE | FLAG_GAMEPAD | FLAG_HOME | FLAG_QUIT_TO_HOME | FLAG_SD;
         ctl.speed = 1;

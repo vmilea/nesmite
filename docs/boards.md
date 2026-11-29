@@ -129,8 +129,8 @@ they leave out what NESmite lacks (Wii controllers, the TLV320DAC3100 codec) and
 `scripts/build_for_pico_bootloader.sh` builds them into `../mite_pico_bootloader/emu/`, as on the
 card: one `<HW_CONFIG>/picoNESmite.uf2` per board. The card also needs the line
 `picoNESmite;nes;Nintendo Entertainment System (NESmite)` in `/emu/emulators.txt`, and in
-`/emu/console.txt` on a card with categories. Other programs may overwrite the ROM cache, the FDS
-BIOS and the boot settings, which NESmite checks and writes again. `device.py` refuses these builds.
+`/emu/console.txt` on a card with categories. Other programs may overwrite the ROM cache and the FDS
+BIOS, which NESmite checks and writes again. `device.py` refuses these builds.
 
 ### Your own board
 

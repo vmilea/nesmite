@@ -231,11 +231,8 @@ then asks whether to keep it, and goes back after 10 seconds, so a display that 
 doesn't leave the player stuck. The settings file only gets a resolution once kept, so cutting the
 power during the question goes back too.
 
-The settings are on the SD card, which is read after the clocks are set. So that the display doesn't
-sync twice at power-up, the board also keeps the file's resolution in a flash sector, the boot
-settings, written only when it changes. It starts at that resolution, and restarts only if the file
-says otherwise, as after editing it on a PC or swapping cards. Without a card, it keeps the flash's
-resolution.
+At power-up, the board reads the settings file before it sets the clock, so it starts at the file's
+resolution, or 480p without a card.
 
 The HSTX's driver copies the mode it sends into its state. Only `scale_line()` is compiled for each,
 as its loops unroll by the scale. The line buffers have room for 1280 pixels at either resolution.

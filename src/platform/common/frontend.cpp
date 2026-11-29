@@ -21,7 +21,6 @@ MITE_COLD void Frontend::save_settings()
     settings_to_text(settings, file);
     if (file.close() == IO_OK) {
         saved_settings_ = settings;
-        settings_saved();
     }
 }
 

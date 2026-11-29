@@ -84,11 +84,6 @@ protected:
     {
     }
 
-    // Once the settings were written to the file
-    virtual void settings_saved()
-    {
-    }
-
     // HOME_TRY_RESOLUTION and HOME_REVERT_RESOLUTION: the board restarts for them
     virtual void try_resolution()
     {
