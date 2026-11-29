@@ -55,8 +55,10 @@ inline constexpr u32 PIO_USB_GPIO = MITE_PIO_USB_GPIO;
 inline constexpr u32 PIO_USB_POWER_GPIO = MITE_PIO_USB_POWER_GPIO;
 #endif
 #endif
-#ifdef MITE_NES_GAMEPAD1_GPIOS
+#if defined(MITE_NES_GAMEPAD2_GPIOS)
 inline constexpr std::array<NesGamepadGpios, 2> NES_GAMEPADS = {{{MITE_NES_GAMEPAD1_GPIOS}, {MITE_NES_GAMEPAD2_GPIOS}}};
+#elif defined(MITE_NES_GAMEPAD1_GPIOS)
+inline constexpr std::array<NesGamepadGpios, 1> NES_GAMEPADS = {{{MITE_NES_GAMEPAD1_GPIOS}}};
 #else
 inline constexpr std::array<NesGamepadGpios, 0> NES_GAMEPADS = {};
 #endif
@@ -64,7 +66,7 @@ inline constexpr std::array<NesGamepadGpios, 0> NES_GAMEPADS = {};
 inline constexpr u32 LIGHT_GUN_SENSOR_GPIO = MITE_LIGHT_GUN_SENSOR_GPIO;
 inline constexpr u32 LIGHT_GUN_TRIGGER_GPIO = MITE_LIGHT_GUN_TRIGGER_GPIO;
 // The trigger may share NES gamepad 2's data line, for lack of pins
-inline constexpr bool LIGHT_GUN_TRIGGER_HAS_DEDICATED_PIN = NES_GAMEPADS.empty() || LIGHT_GUN_TRIGGER_GPIO != NES_GAMEPADS[1].data;
+inline constexpr bool LIGHT_GUN_TRIGGER_HAS_DEDICATED_PIN = NES_GAMEPADS.size() < 2 || LIGHT_GUN_TRIGGER_GPIO != NES_GAMEPADS.back().data;
 #endif
 #ifdef MITE_LIGHT_GUN_TEST_LED_GPIO
 inline constexpr u32 LIGHT_GUN_TEST_LED_GPIO = MITE_LIGHT_GUN_TEST_LED_GPIO;

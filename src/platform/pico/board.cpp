@@ -91,7 +91,10 @@ static_assert([] {
         for (const NesGamepadGpios& gamepad : NES_GAMEPADS) {
             shared |= gpio_mask(gamepad.clock, gamepad.latch);
         }
-        use(ALWAYS, {NES_GAMEPADS[0].data, NES_GAMEPADS[1].data}, shared);
+        for (const NesGamepadGpios& gamepad : NES_GAMEPADS) {
+            use(ALWAYS, {gamepad.data}, shared);
+            shared = 0;
+        }
     }
 #ifdef MITE_LIGHT_GUN_SENSOR_GPIO
     if (LIGHT_GUN_TRIGGER_HAS_DEDICATED_PIN) {

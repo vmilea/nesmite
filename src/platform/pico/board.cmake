@@ -26,7 +26,7 @@
 #   MITE_PIO_USB_POWER_GPIO       the switch of the PIO-USB port's 5 V, if it has one: driven high
 #                                 by PIO-USB builds
 #   MITE_NES_GAMEPAD1_GPIOS       each NES gamepad's clock, latch and data, below GPIO 32 (the two
-#   MITE_NES_GAMEPAD2_GPIOS       may share the clock and the latch)
+#   MITE_NES_GAMEPAD2_GPIOS       may share the clock and the latch), gamepad 2 only with gamepad 1
 #   MITE_LIGHT_GUN_SENSOR_GPIO    the light gun's light sensor (port 2's D3) and trigger (D4), which
 #   MITE_LIGHT_GUN_TRIGGER_GPIO   may be NES gamepad 2's data
 #   MITE_LIGHT_GUN_TEST_LED_GPIO  an LED in front of the light gun's lens, which stands in for a CRT
@@ -63,7 +63,6 @@ set(_mite_board_variables
 set(_mite_board_groups
     MITE_HDMI_LANE_GPIOS,MITE_HDMI_CLOCK_GPIO
     MITE_SD_CARD_SPI,MITE_SD_CARD_GPIOS
-    MITE_NES_GAMEPAD1_GPIOS,MITE_NES_GAMEPAD2_GPIOS
     MITE_LIGHT_GUN_SENSOR_GPIO,MITE_LIGHT_GUN_TRIGGER_GPIO
     MITE_COMPOSITE_GPIO_BASE,MITE_COMPOSITE_RESISTORS
     MITE_I2S_DATA_GPIO,MITE_I2S_CLOCK_GPIO)
@@ -119,6 +118,9 @@ macro(mite_include_board)
     endforeach ()
     if (DEFINED MITE_PIO_USB_POWER_GPIO AND NOT DEFINED MITE_PIO_USB_GPIO)
         message(FATAL_ERROR "${MITE_BOARD_FILE} sets MITE_PIO_USB_POWER_GPIO without MITE_PIO_USB_GPIO")
+    endif ()
+    if (DEFINED MITE_NES_GAMEPAD2_GPIOS AND NOT DEFINED MITE_NES_GAMEPAD1_GPIOS)
+        message(FATAL_ERROR "${MITE_BOARD_FILE} sets MITE_NES_GAMEPAD2_GPIOS without MITE_NES_GAMEPAD1_GPIOS")
     endif ()
 endmacro ()
 

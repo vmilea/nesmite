@@ -98,7 +98,8 @@ and can be plugged in and unplugged at any time. Two things get in the way on ot
 
 ## NES gamepads
 
-Two NES gamepads, or clones, go on the board's NES gamepad GPIOs, powered at 3.3 V.
+Two NES gamepads, or clones, go on the board's NES gamepad GPIOs (some boards wire only one),
+powered at 3.3 V.
 
 `nes_gamepads_read()` reads both whenever the game latches the controllers. A read takes about 18
 µs, close to the NES's timing. At normal speed, the emulator runs at most 8 lines ahead of the
