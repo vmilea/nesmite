@@ -1,5 +1,6 @@
 #include <platform/pico/storage/flash.hpp>
 #include <base/min_max.hpp>
+#include <platform/pico/board.hpp>
 #include <platform/pico/storage/image.hpp>
 #include <platform/pico/storage/psram.hpp>
 #include <hardware/clocks.h>
@@ -190,14 +191,16 @@ FlashTiming flash_set_clock(u32 sys_clock_khz)
     return enter_xip();
 }
 
-MITE_COLD u32 flash_end()
-{
-    return XIP_BASE + flash_size;
-}
-
 MITE_COLD u32 rom_cache_start()
 {
     return ROM_CACHE_BASE;
+}
+
+// Up to the flash's end, but for what another program keeps there
+MITE_COLD u32 rom_cache_end()
+{
+    static_assert(FLASH_RESERVED_END % SECTOR_SIZE == 0);
+    return max(ROM_CACHE_BASE, XIP_BASE + flash_size - FLASH_RESERVED_END);
 }
 
 void __no_inline_not_in_flash_func(flash_erase)(u32 addr, u32 size)

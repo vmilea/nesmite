@@ -85,5 +85,10 @@ inline constexpr u32 PWM_AUDIO_GPIO = MITE_PWM_AUDIO_GPIO;
 #ifdef MITE_PSRAM_CS_GPIO
 inline constexpr u32 PSRAM_CS_GPIO = MITE_PSRAM_CS_GPIO;
 #endif
+#ifdef MITE_FLASH_RESERVED_END
+inline constexpr u32 FLASH_RESERVED_END = MITE_FLASH_RESERVED_END;
+#else
+inline constexpr u32 FLASH_RESERVED_END = 0;
+#endif
 
 } // namespace mite

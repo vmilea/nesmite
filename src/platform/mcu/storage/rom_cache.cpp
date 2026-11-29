@@ -17,14 +17,14 @@ MITE_COLD static const CachedRomHeader* rom_cache_entry(u32 addr)
 {
     auto h = reinterpret_cast<const CachedRomHeader*>(addr);
     u32 checked = offsetof(CachedRomHeader, seq);
-    bool valid = h->magic == ROM_CACHE_MAGIC && h->check == crc32(reinterpret_cast<const byte*>(h) + checked, PAGE_SIZE - checked) && h->extent != 0 && h->extent % SECTOR_SIZE == 0 && h->extent <= flash_end() - addr && h->size >= INES_HEADER_SIZE && PAGE_SIZE - INES_HEADER_SIZE + h->size <= h->extent;
+    bool valid = h->magic == ROM_CACHE_MAGIC && h->check == crc32(reinterpret_cast<const byte*>(h) + checked, PAGE_SIZE - checked) && h->extent != 0 && h->extent % SECTOR_SIZE == 0 && h->extent <= rom_cache_end() - addr && h->size >= INES_HEADER_SIZE && PAGE_SIZE - INES_HEADER_SIZE + h->size <= h->extent;
     return valid ? h : nullptr;
 }
 
 // The first entry from addr on, if any, leaving addr after it
 MITE_COLD static const CachedRomHeader* next_entry(u32& addr)
 {
-    for (; addr < flash_end(); addr += SECTOR_SIZE) {
+    for (; addr < rom_cache_end(); addr += SECTOR_SIZE) {
         if (auto h = rom_cache_entry(addr)) {
             addr += h->extent;
             return h;
@@ -64,7 +64,7 @@ MITE_COLD const CachedRomHeader* rom_cache_find(const CachedRomHeader& rom)
 MITE_COLD std::optional<RomCacheSpace> rom_cache_reserve(u32 size)
 {
     u32 needed = (u32)align_up(PAGE_SIZE - INES_HEADER_SIZE + size, SECTOR_SIZE);
-    if (needed > flash_end() - rom_cache_start()) {
+    if (needed > rom_cache_end() - rom_cache_start()) {
         return std::nullopt;
     }
     const CachedRomHeader* newest = nullptr;
@@ -75,7 +75,7 @@ MITE_COLD std::optional<RomCacheSpace> rom_cache_reserve(u32 size)
         }
     }
     u32 start = newest ? (u32)newest + newest->extent : rom_cache_start();
-    if (needed > flash_end() - start) {
+    if (needed > rom_cache_end() - start) {
         start = rom_cache_start();
     }
     return RomCacheSpace{start, needed, newest ? newest->seq + 1 : 1};

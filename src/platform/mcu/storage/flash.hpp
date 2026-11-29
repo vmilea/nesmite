@@ -12,11 +12,9 @@ namespace mite {
 inline constexpr u32 SECTOR_SIZE = 4096;
 inline constexpr u32 PAGE_SIZE = 256;
 
-// Where the flash ends (an XIP address)
-u32 flash_end();
-
-// Where the ROM cache starts (rom_cache.hpp), which goes up to flash_end()
+// Where the ROM cache (rom_cache.hpp) starts and ends (XIP addresses)
 u32 rom_cache_start();
+u32 rom_cache_end();
 
 // Erases the 4 KiB sectors from addr (an XIP address) up to addr + size.
 void flash_erase(u32 addr, u32 size);

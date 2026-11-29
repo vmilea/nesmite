@@ -11,9 +11,9 @@
 
 namespace mite {
 
-// The ROMs copied to flash, from the SD card or by the host, from rom_cache_start() to the flash's
-// end: entries on sector boundaries, each a header page ending with the ROM's iNES header, followed
-// by the rest of the ROM. Sectors that no entry covers are free. The cache is a circular log: a new
+// The ROMs copied to flash, from the SD card or by the host, from rom_cache_start() to
+// rom_cache_end(): entries on sector boundaries, each a header page ending with the ROM's iNES
+// header, followed by the rest of the ROM. Sectors that no entry covers are free. The cache is a circular log: a new
 // ROM goes right after the newest entry, or at the start if it doesn't fit before the end,
 // replacing the entries it overlaps, whose headers it erases. A ROM that the DB lists is stored as
 // it lists it, with its header and without the bytes appended to its file, and an .fds file as the

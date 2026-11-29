@@ -91,7 +91,8 @@ endpoints.
 
 From its start, the flash holds the loader, the cold code ([Code in flash](#code-in-flash)), the
 installed firmware, the header database (with room to grow), the FDS BIOS, the boot settings
-([hdmi_output.md](hdmi_output.md#720p)), and the [ROM cache](storage.md#rom-cache) up to its end.
+([hdmi_output.md](hdmi_output.md#720p)), and the [ROM cache](storage.md#rom-cache) up to its end, or
+up to what another program keeps there (`MITE_FLASH_RESERVED_END` in the board's file).
 
 **Size.** The firmware asks the flash chip for its size at startup, so a board with a larger chip
 than its SDK board's can use all of it. The firmware reads the last byte of the JEDEC ID, trusts

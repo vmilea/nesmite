@@ -40,6 +40,11 @@
 #   MITE_PSRAM_CS_GPIO            the chip select of a PSRAM chip, which the board may lack: looked
 #                                 for at startup (RP2350, on a GPIO with the XIP_CS1 function)
 #
+# and, optionally, the bytes at the flash's end that another program keeps, in whole sectors, which
+# the ROM cache leaves alone:
+#
+#   MITE_FLASH_RESERVED_END
+#
 # Two functions may share a GPIO only if no build uses both: two video outputs, two audio outputs, the
 # test LED (composite only) and HDMI, and HDMI with I2S or PWM audio if the board says HDMI_AUDIO_ONLY
 # (board.cpp checks).
@@ -58,7 +63,8 @@ set(_mite_board_variables
     MITE_COMPOSITE_GPIO_BASE 1 MITE_COMPOSITE_RESISTORS 5
     MITE_I2S_DATA_GPIO 1 MITE_I2S_CLOCK_GPIO 1
     MITE_PWM_AUDIO_GPIO 1
-    MITE_PSRAM_CS_GPIO 1)
+    MITE_PSRAM_CS_GPIO 1
+    MITE_FLASH_RESERVED_END 1)
 # The functions whose variables go together
 set(_mite_board_groups
     MITE_HDMI_LANE_GPIOS,MITE_HDMI_CLOCK_GPIO
