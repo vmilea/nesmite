@@ -282,6 +282,14 @@ it.
   rebuilds all 32 colors (and on the RP2350 their dimmed copies), with the menu's text over it, run
   with dimmed scanlines. Games only hint at the margin, and `output_late_lines()` shows a missed
   deadline, not how close one came.
+* **A faster system clock at 480p from the HSTX**, for more fast-forward headroom (4x keeps only
+  10-20%). Run the HSTX from the USB PLL at 126 MHz, and the system PLL at 288 MHz, which also gives
+  USB 48 MHz (divided by 6) and the peripherals 96 MHz (by 3: the SDK's default clocks them from the
+  USB PLL). This was tried and worked, with 30-40% headroom at 4x, but wasn't needed. It runs the
+  USB PLL past its rated 48 MHz, as the system PLL already runs past its 150 MHz. The output's
+  timing then has to count the frame in CPU cycles and the pixels in HSTX cycles, since a line is no
+  longer a whole number of CPU cycles. The PIO's HDMI and composite video stay tied to the system
+  clock.
 
 
 ## References
