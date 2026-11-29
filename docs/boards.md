@@ -113,6 +113,25 @@ Micro and the Fruit Jam. The version is the one in `CMakeLists.txt`, which Home 
 are uploaded to GitHub by hand, for example with
 `gh release create v<version> ../mite_release/<version>/*.uf2`.
 
+### pico-bootLoader
+
+[pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader) starts a program picked from an
+RP2350 board's SD card, and keeps the flash's first 512 KiB. The CMake option `MITE_PICO_BOOTLOADER`
+(ARM cores only) moves NESmite's flash layout past them.
+
+pico-bootLoader numbers the boards it supports (`HW_CONFIG`), and its programs share their wiring
+(`pico_shared/BoardConfigs.cmake`), which differs from NESmite's. The `picoplus_` boards follow it,
+and drive no GPIO that it leaves unused, so that NESmite runs on boards built for it. Their NES
+gamepads, light gun and I2S audio are on its pins (the script below builds them with HDMI audio);
+they leave out what NESmite lacks (Wii controllers, the TLV320DAC3100 codec) and pins it can't use
+(the Pico Computer 3's light gun, above GPIO 32).
+
+`scripts/build_for_pico_bootloader.sh` builds them into `../mite_pico_bootloader/emu/`, as on the
+card: one `<HW_CONFIG>/picoNESmite.uf2` per board. The card also needs the line
+`picoNESmite;nes;Nintendo Entertainment System (NESmite)` in `/emu/emulators.txt`, and in
+`/emu/console.txt` on a card with categories. Other programs may overwrite the ROM cache, the FDS
+BIOS and the boot settings, which NESmite checks and writes again. `device.py` refuses these builds.
+
 ### Your own board
 
 Start from a copy of the closest file in `src/platform/pico/boards/`.

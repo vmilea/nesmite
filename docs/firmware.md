@@ -92,7 +92,9 @@ endpoints.
 From its start, the flash holds the loader, the cold code ([Code in flash](#code-in-flash)), the
 installed firmware, the header database (with room to grow), the FDS BIOS, the boot settings
 ([hdmi_output.md](hdmi_output.md#720p)), and the [ROM cache](storage.md#rom-cache) up to its end, or
-up to what another program keeps there (`MITE_FLASH_RESERVED_END` in the board's file).
+up to what another program keeps there (`MITE_FLASH_RESERVED_END` in the board's file). A build for
+pico-bootLoader starts this layout after that program's 512 KiB
+([boards.md](boards.md#pico-bootloader)).
 
 **Size.** The firmware asks the flash chip for its size at startup, so a board with a larger chip
 than its SDK board's can use all of it. The firmware reads the last byte of the JEDEC ID, trusts
@@ -256,3 +258,6 @@ file: the sector that this block goes to. If a sector's data started in the midd
 of 16 blocks, the sector would be erased only at the next group, wiping the pages already written to
 it. Usual UF2 files fill the flash from its start without gaps, so their sectors line up with the
 groups anyway.
+
+A build for pico-bootLoader fills the gaps too: pico-bootLoader compares the file with all the flash
+it spans, by CRC, and would otherwise write it again at every start.

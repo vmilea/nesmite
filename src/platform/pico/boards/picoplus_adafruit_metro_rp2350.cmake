@@ -1,0 +1,18 @@
+# Adafruit Metro RP2350, wired as pico-bootLoader's HW_CONFIG 5 (pico_shared/BoardConfigs.cmake),
+# using none of the GPIOs it leaves unused
+set(PICO_BOARD adafruit_metro_rp2350)
+set(MITE_DEFAULT_VIDEO_OUTPUT hdmi)
+set(MITE_DEFAULT_AUDIO_OUTPUT hdmi)
+
+set(MITE_HDMI_LANE_GPIOS 18 16 12)
+set(MITE_HDMI_CLOCK_GPIO 14)
+set(MITE_HDMI_DDC_GPIOS 21 20)
+set(MITE_SD_CARD_SPI 0)
+set(MITE_SD_CARD_GPIOS 34 35 36 39)
+set(MITE_SD_CARD_UNUSED_GPIOS 37 38)
+set(MITE_PIO_USB_GPIO 32)
+set(MITE_PIO_USB_POWER_GPIO 29)
+
+set(MITE_NES_GAMEPAD1_GPIOS 2 4 3)
+set(MITE_NES_GAMEPAD2_GPIOS 5 7 6)
+set(MITE_PSRAM_CS_GPIO 47)
