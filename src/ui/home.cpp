@@ -466,7 +466,7 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
     }
     if (tab_ == TAB_ROMS && (pressed & BUTTON_B) != 0) {
         if (roms_->has_parent()) {
-            return defer(HOME_PARENT_FOLDER);
+            return HOME_PARENT_FOLDER;
         }
         if (MITE_FEATURE_PICO_BOOTLOADER) {
             return HOME_RETURN_TO_BOOTLOADER;
@@ -478,7 +478,7 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
         u32 first = list_first_;
         if ((pressed & BUTTON_A) != 0) {
             if (roms_->kind(focus) != ROM_ENTRY_ROM) {
-                return defer(HOME_OPEN_FOLDER);
+                return HOME_OPEN_FOLDER;
             }
             if (!settings.quick_menu_notice_seen) {
                 notice_ = NOTICE_QUICK_MENU;
