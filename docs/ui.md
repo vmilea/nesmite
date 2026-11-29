@@ -72,7 +72,8 @@ the buttons' hints, or a message until a button is pressed: progress in gray, er
   board's SD card, or `../roms/` on the PC. Quitting a game returns here, with that game focused.
   Games with saves aren't marked: a game's saves are found by its ROM's CRC, which takes reading the
   ROM. Before the first game, a notice in place of the list tells how to open the quick menu and
-  lists the other shortcuts, until A starts the game (`quick_menu_notice_seen` in the settings).
+  lists the other shortcuts, until A starts the game, and while it loads (`quick_menu_notice_seen`
+  in the settings).
 * **Recent.** Once a game has been started from Home, the root lists a `<RECENT>` folder with the 15
   ROMs opened last (FAT names can't hold angle brackets). ROMs dropped on the PC's window count too.
   Those started from the command line or by `device.py` don't, as scripts and tests start them.

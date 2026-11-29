@@ -447,10 +447,11 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
         if ((pressed & BUTTON_A) == 0) {
             return HOME_NONE;
         }
-        notice_ = NOTICE_NONE;
         if (keep_resolution) {
+            notice_ = NOTICE_NONE;
             return HOME_SAVE_SETTINGS;
         }
+        // the notice stays while the game loads, until open()
         settings.quick_menu_notice_seen = true;
         return HOME_START_ROM;
     }
