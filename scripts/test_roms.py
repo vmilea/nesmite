@@ -24,12 +24,12 @@ READ4 = "--frames 300 --fail Failed --fail Error"
 
 # A ROM per line, its path under TEST_ROMS, then its mite_headless options
 AREAS = {
-    # instr_timing_stable is a patched instr_timing (see scripts/patch_test_roms.py)
     "cpu_ppu": f"""
-instr_test-v5/official_only.nes --frames 3000
+instr_test-v5/all_instrs.nes --frames 3000
+blargg_nes_cpu_test5/cpu.nes --frames 1500 --pass 'All tests complete' --fail Failed --fail Error
 instr_test-v5/rom_singles/07-abs_xy.nes --frames 3000
 cpu_timing_test6/cpu_timing_test.nes --frames 1100 --pass PASSED --fail FAILED
-instr_timing/instr_timing_stable.nes --frames 3000
+instr_timing/instr_timing.nes --frames 3000
 cpu_dummy_reads/cpu_dummy_reads.nes --frames 300 --pass Passed --fail Failed
 cpu_dummy_writes/cpu_dummy_writes_oam.nes
 cpu_dummy_writes/cpu_dummy_writes_ppumem.nes

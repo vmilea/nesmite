@@ -179,12 +179,6 @@ struct Core final
     // misc operations
     //
 
-    MITE_ALWAYS_INLINE void unsupported(u8 op_code)
-    {
-        MITE_LOGF("Unsupported opcode $%02X at $%04X", op_code, (u16)(pc - 1));
-        abort();
-    }
-
     MITE_ALWAYS_INLINE void jam()
     {
         MITE_LOGF("CPU jammed at $%04X", (u16)(pc - 1));
@@ -627,6 +621,12 @@ struct Core final
         a = cpu.s;
         x = cpu.s;
         update_nz(cpu.s);
+    }
+
+    MITE_ALWAYS_INLINE void ane_(u32 value) // (undoc)
+    {
+        a = (a | 0xEE) & x & value; // the constant varies between chips
+        update_nz(a);
     }
 
     MITE_ALWAYS_INLINE void anc_(u32 value) // (undoc)
@@ -1222,8 +1222,6 @@ struct Core final
 #define RP_OP(op_code, op)      RARE_CASE(op_code, op())
 // rarely used or undocumented op with address mode
 #define RA_OP(op_code, mode, f) RARE_CASE(op_code, mode(&Core::op_fn<&Core::f>))
-// unsupported op
-#define XX_OP(op_code)          RARE_CASE(op_code, unsupported(op_code))
 // clang-format on
 
 MITE_ALWAYS_INLINE void execute_instruction(Core& core, u8 op_code)
@@ -1370,7 +1368,7 @@ MITE_ALWAYS_INLINE void execute_instruction(Core& core, u8 op_code)
     SA_OP(0x88, imp,  dey_ ); // DEY
     RA_OP(0x89, imm_r, nop_r_); // NOP #i (undoc)
     SA_OP(0x8A, imp,  txa_ ); // TXA
-    XX_OP(0x8B             ); // XXA #i (undoc, highly unstable)
+    RA_OP(0x8B, imm_r, ane_ ); // ANE #i (undoc, unstable)
     SA_OP(0x8C, abs_w, sty_ ); // STY a
     SA_OP(0x8D, abs_w, sta_ ); // STA a
     SA_OP(0x8E, abs_w, stx_ ); // STX a
@@ -1402,7 +1400,7 @@ MITE_ALWAYS_INLINE void execute_instruction(Core& core, u8 op_code)
     SA_OP(0xA8, imp,  tay_ ); // TAY
     SA_OP(0xA9, imm_r, lda_ ); // LDA #i
     SA_OP(0xAA, imp,  tax_ ); // TAX
-    XX_OP(0xAB             ); // LXA #i (undoc, highly unstable)
+    RA_OP(0xAB, imm_r, lax_ ); // LXA #i (undoc, unstable)
     SA_OP(0xAC, abs_r, ldy_ ); // LDY a
     SA_OP(0xAD, abs_r, lda_ ); // LDA a
     SA_OP(0xAE, abs_r, ldx_ ); // LDX a

@@ -1468,11 +1468,10 @@ a subset of the ROMs below.
 
 | Test | Result |
 | --- | --- |
-| `blargg_nes_cpu_test5/official.nes` | Pass |
-| `instr_test-v5/official_only.nes` | Pass |
+| `blargg_nes_cpu_test5/cpu.nes` | Pass |
+| `instr_test-v5/all_instrs.nes` | Pass |
 | `cpu_timing_test6/cpu_timing_test.nes` | Pass |
-| `instr_timing/instr_timing.nes` | **Crash** (aborts on unsupported opcode $8B) |
-| `instr_timing/instr_timing_stable.nes` | Pass |
+| `instr_timing/instr_timing.nes` | Pass |
 | `cpu_interrupts_v2/cpu_interrupts.nes` | Pass |
 | `oam_read/oam_read.nes` | Pass |
 | `oam_stress/oam_stress.nes` | Pass |
@@ -1527,9 +1526,6 @@ a subset of the ROMs below.
 
 `scripts/patch_test_roms.py` adds the patched copies:
 
-* **`instr_timing_stable.nes`** is `instr_timing.nes` with the unstable unofficial opcodes (`$8B`,
-  `$93`, `$9B`, `$9C`, `$9E`, `$9F` and `$AB`) marked as untested: their entries in the
-  `instr_types` table (file offset `$2522` + opcode) are set to `$FF`.
 * **`6-MMC3_alt_submapper4.nes` and `5.MMC3_rev_A_submapper4.nes`** are the tests for the older MMC3
   revision, with a NES 2.0 header for submapper 4. Header bytes 7-11 are set to
   `$08 $40 $00 $07 $00` for `6-MMC3_alt`, and to `$08 $40 $00 $07 $07` for `5.MMC3_rev_A`, which has
