@@ -13,7 +13,6 @@
 #include <atomic>
 #include <cstring>
 #include <initializer_list>
-#include <new>
 
 namespace mite {
 
@@ -309,10 +308,10 @@ static void core1_main()
 #if MITE_FEATURE_EXTERNAL_AUDIO
         audio_output_stop();
 #endif
-        // as at startup: the new output reads the queue from 0
+        // zeroed as at startup, the output reading the queue from 0
+        memset(&output, 0, sizeof(output));
         audio_queue.written.store(0, std::memory_order_relaxed);
         audio_queue.read.store(0, std::memory_order_relaxed);
-        new (&output) HdmiOutput();
         output_restarting.store(false, std::memory_order_release);
         __sev();
 #endif
@@ -322,7 +321,6 @@ static void core1_main()
 MITE_COLD void output_start()
 {
     output_init_screen();
-    new (&output) HdmiOutput();
     multicore_launch_core1(core1_main);
 }
 

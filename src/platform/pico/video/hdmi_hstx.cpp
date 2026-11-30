@@ -157,8 +157,8 @@ struct HdmiOutput final
     u32 audio_frame; // in the channel status block
     volatile s32 audio_gain; // times 65536
     bool audio_playing; // since the queue last reached the target
-    Resolution resolution = output_resolution;
-    HdmiMode mode = HDMI_MODES[output_resolution];
+    Resolution resolution;
+    HdmiMode mode;
     volatile ScanlineMode scanlines; // of the frame shown, for the IRQ
 };
 
@@ -354,6 +354,8 @@ static void __scratch_x("hdmi") handle_dma_irq()
 MITE_COLD static void start_signal()
 {
     auto& o = output;
+    o.resolution = output_resolution;
+    o.mode = HDMI_MODES[o.resolution];
     const HdmiMode& m = o.mode;
     prepare_signal();
 

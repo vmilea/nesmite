@@ -5,7 +5,7 @@
 #include <hardware/dma.h>
 #include <hardware/gpio.h>
 #include <hardware/pwm.h>
-#include <new>
+#include <cstring>
 
 namespace mite {
 
@@ -45,7 +45,7 @@ static PwmOutput MITE_OUTPUT_BSS audio_output;
 MITE_COLD void audio_output_start()
 {
     auto& a = audio_output;
-    new (&a) PwmOutput();
+    memset(&a, 0, sizeof(a));
     a.ramp = RAMP_FEEDS;
     a.period = (output_timing().frame_cycles + SAMPLES_PER_FRAME * PERIODS_PER_SAMPLE / 2) / (SAMPLES_PER_FRAME * PERIODS_PER_SAMPLE);
     a.words_start = a.words;

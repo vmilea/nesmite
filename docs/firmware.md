@@ -70,7 +70,7 @@ each bank serves one master:
 
 | Bank | Holds |
 | --- | --- |
-| SRAM0 | The frame buffer and the other video output buffers (`.bss.output`). Core 0 only writes scanlines there. Also the `device.py` mailbox (`device_control`), which has no room in core 0's banks. Not zeroed at startup: `output_start()` and `main()` clear them |
+| SRAM0 | The frame buffer and the other video output buffers (`.bss.output`). Core 0 only writes scanlines there. Also the `device.py` mailbox (`device_control`), which has no room in core 0's banks. Zeroed by `main.cpp`, as it lies outside the SDK's `.bss` |
 | SRAM1-3 | Core 0's code and data, with its stack on top |
 | SRAM4-5 | Scratch X: core 1's code and stack, and the DMA data |
 

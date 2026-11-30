@@ -834,13 +834,19 @@ static void run()
 }
 
 extern "C" u8 __cold_bss_start__[], __cold_bss_end__[];
+#if PICO_RP2040
+extern "C" u8 __output_bss_start__[], __output_bss_end__[];
+#endif
 
 // Right after the SDK clock setup (PICO_RUNTIME_INIT_CLOCKS, "00500"), and so after its memset,
-// before the static constructors. .cold_bss lies outside the range the SDK zeroes, and
-// flash_start() sets some of it.
+// before the static constructors. .cold_bss, and on the RP2040 .output_bss, lie outside the range the
+// SDK zeroes, and flash_start() sets some of .cold_bss.
 static void start_before_constructors()
 {
     memset(__cold_bss_start__, 0, (size_t)(__cold_bss_end__ - __cold_bss_start__));
+#if PICO_RP2040
+    memset(__output_bss_start__, 0, (size_t)(__output_bss_end__ - __output_bss_start__));
+#endif
     flash_start();
 }
 PICO_RUNTIME_INIT_FUNC(start_before_constructors, "00510");
@@ -860,7 +866,6 @@ int main()
     cycle_counter_start();
 
     // the host only writes it once the magic is set
-    memset(const_cast<Control*>(&device_control), 0, sizeof(device_control));
     auto& ctl = device_control;
     ctl.version = CONTROL_VERSION;
     ctl.status = STATUS_READY;

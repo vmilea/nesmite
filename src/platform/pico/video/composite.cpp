@@ -12,7 +12,6 @@
 #include <hardware/sync.h>
 #include <pico/multicore.h>
 #include <iterator>
-#include <new>
 
 namespace mite {
 
@@ -421,7 +420,6 @@ static void core1_main()
 MITE_COLD void output_start()
 {
     output_init_screen();
-    new (&output) CompositeOutput();
 #ifdef MITE_LIGHT_GUN_LED
     gpio_init(LIGHT_GUN_TEST_LED_GPIO);
     gpio_set_dir(LIGHT_GUN_TEST_LED_GPIO, GPIO_OUT);

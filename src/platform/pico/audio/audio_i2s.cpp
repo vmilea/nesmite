@@ -5,7 +5,7 @@
 #include <audio_i2s.pio.h>
 #include <hardware/gpio.h>
 #include <hardware/pio.h>
-#include <new>
+#include <cstring>
 
 namespace mite {
 
@@ -35,7 +35,7 @@ static I2sOutput MITE_OUTPUT_BSS audio_output;
 
 MITE_COLD void audio_output_start()
 {
-    new (&audio_output) I2sOutput();
+    memset(&audio_output, 0, sizeof(audio_output));
     PIO pio = PIO_BLOCK;
     u32 offset = pio_add_program(pio, &audio_i2s_program);
     audio_output.offset = offset;

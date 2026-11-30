@@ -1,7 +1,7 @@
 /* The SDK's list of read-only sections for no_flash binaries, in SRAM0-3 unstriped (RAM_ORIGIN, set
    by CMakeLists.txt), where each bank serves one bus master: SRAM0 holds the video output's data
    (.bss.output: core 1 and the DMA, but for the frame buffer's writes) and the host's mailbox
-   (.bss.cold.output), not zeroed at startup, and SRAM1-3 everything of core 0's, its stack on top.
+   (.bss.cold.output), zeroed by main.cpp, and SRAM1-3 everything of core 0's, its stack on top.
    Scratch X (SRAM4-5) is core 1's and the DMA's.
    The M0+ fetches code and data over a single bus: they may share banks. Data that's hardly touched
    while running (.bss.cold) comes after the code, zeroed by main.cpp. Cold code runs from flash
@@ -14,8 +14,10 @@ SECTIONS
 {
     .output_bss (NOLOAD) :
     {
+        __output_bss_start__ = .;
         *(.bss.output)
         *(.bss.cold.output)
+        __output_bss_end__ = .;
         . = ORIGIN(RAM) + 0x10000;
     } > RAM
 }

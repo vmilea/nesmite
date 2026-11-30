@@ -1,7 +1,6 @@
 #include <platform/mcu/chip.hpp>
 #include <platform/mcu/video/output_common.hpp>
 #include <cstring>
-#include <new>
 
 namespace mite {
 
@@ -58,7 +57,6 @@ u32 output_row_at(u32 lines)
 
 MITE_COLD void output_init_screen()
 {
-    new (&screen) Screen();
     memset(screen.colors[0].colors, 0x0F, sizeof(screen.colors[0].colors)); // black
     screen.odd_frames_skip_dot.store(true, std::memory_order_relaxed);
 }
