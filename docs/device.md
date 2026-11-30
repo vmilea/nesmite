@@ -167,7 +167,6 @@ cycles. To add regions, raise `PROFILE_REGIONS`.
 
 ### Sampling
 
-For an overview of a whole frame without touching the firmware, openocd can sample core 0's PC
-during a long `run`. Send `profile 15 OUT.gmon <low> <high>` to the probe's Tcl port, then run
-`arm-none-eabi-gprof -b -p ELF OUT.gmon`. Only samples within the address range count, so sample the
-bootrom (`0x0 0x4000`) separately.
+For an overview of a whole frame without touching the firmware, `run --sample` reads core 0's PC
+between polls and prints the functions it was found in, by share. The M33 reports it while running,
+and the other cores are halted for each sample, which their cycle counts leave out.

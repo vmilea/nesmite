@@ -55,7 +55,7 @@ import subprocess
 import tempfile
 import time
 import zlib
-from collections import namedtuple
+from collections import Counter, namedtuple
 
 from lib import nes20_db, paths, test_plan
 from lib.common import fail, read_file, write_file
@@ -423,6 +423,39 @@ def cmd_run(args, probe):
         park(elf.chip, probe)
 
 
+def pc_sampler(ocd, elf, pcs):
+    """Returns a stand-in for time.sleep that adds core 0's PC to pcs every 10 ms or so, with a single read
+    or a brief halt"""
+    core = ocd.cmd("target current").strip()
+    if elf.cpu == "rp2350-arm":
+        sample = f"{core} read_memory 0xE000101C 32 1"  # DWT_PCSR, without halting
+    else:
+        # openocd halts and resumes a chip's cores together, and on RISC-V fails to resume the second
+        ocd.cmd("foreach t [target names] { catch { $t smp off } }")
+        sample = f"{core} arp_halt; {core} arp_waitstate halted 200; set pc [dict get [{core} get_reg pc] pc]; resume; set pc"
+
+    def sleep_or_sample(seconds):
+        end = time.time() + seconds
+        while time.time() < end:
+            pcs.append(int(ocd.cmd(sample), 0))
+            time.sleep(0.01)
+    return sleep_or_sample
+
+
+def print_samples(elf, pcs):
+    """The functions the PC was found in, by share (all of those sharing an address, for the mappers' slot)"""
+    functions = [(value & ~1, (value & ~1) + size, name) for name, (value, size) in elf.symbols.items() if size]
+    counts = Counter()
+    for pc, n in Counter(pcs).items():
+        counts[" or ".join(sorted(name for start, end, name in functions if start <= pc < end)) or "(no symbol)"] += n
+    top = counts.most_common(15)
+    names = subprocess.run([paths.TOOLCHAIN / "arm-none-eabi-c++filt"], input="\n".join(name for name, _ in top),
+                           capture_output=True, text=True, check=True).stdout.splitlines()
+    print(f"{len(pcs):,} samples of core 0's PC:")
+    for name, (_, n) in zip(names, top):
+        print(f"{100 * n / len(pcs):5.1f}% {name}")
+
+
 def run_firmware(args, elf, control, rtt, rom_header, inputs, from_state, probe, rewrite):
     """Returns where to write the ROM (addr, extent, seq) if the cache doesn't have it. Without a ROM
     header, runs Home."""
@@ -458,11 +491,14 @@ def run_firmware(args, elf, control, rtt, rom_header, inputs, from_state, probe,
             ocd.write32(field(name), [value])
         ocd.write32(field("command"), [COMMAND_RUN])
 
+        pcs = []
+        sleep_or_sample = pc_sampler(ocd, elf, pcs) if args.sample else time.sleep
+
         log = RttReader(ocd, rtt)
         capture = [None] * 240
         last_progress, last_frames = time.time(), -1
         from_state_sent, to_state = 0, b""
-        poll_delay = 0.25
+        streaming = False
         stop_requested = False
         if args.play:
             def request_stop(*_):
@@ -474,29 +510,26 @@ def run_firmware(args, elf, control, rtt, rom_header, inputs, from_state, probe,
         while True:
             # Polling over SWD shares the bus with the CPU: keep it infrequent, except while streaming a
             # capture or save state (the firmware waits for it).
-            time.sleep(poll_delay)
-            poll_delay = 0.25
+            sleep_or_sample(0.01 if streaming else 0.25)
+            streaming = False
             log.poll()
             if stop_requested:
                 ocd.write32(field("command"), [COMMAND_STOP])
             status, frames_done = ocd.read32(field("status"), 1)[0], ocd.read32(field("frames_done"), 1)[0]
-            if status == STATUS_CAPTURE:
-                y = ocd.read32(field("capture_y"), 1)[0]
-                capture[y] = ocd.read32(field("capture"), 256)
-                ocd.write32(field("status"), [STATUS_RUNNING])
-                last_progress = time.time()
-                poll_delay = 0.01
-                continue
-            if status in (STATUS_STATE_IN, STATUS_STATE_OUT):
-                size = ocd.read32(field("state_chunk_size"), 1)[0]
-                if status == STATUS_STATE_IN:
-                    ocd.write_bytes(field("state_chunk"), from_state[from_state_sent : from_state_sent + size])
-                    from_state_sent += size
+            if status in (STATUS_CAPTURE, STATUS_STATE_IN, STATUS_STATE_OUT):
+                if status == STATUS_CAPTURE:
+                    y = ocd.read32(field("capture_y"), 1)[0]
+                    capture[y] = ocd.read32(field("capture"), 256)
                 else:
-                    to_state += ocd.read_bytes(field("state_chunk"), size)
+                    size = ocd.read32(field("state_chunk_size"), 1)[0]
+                    if status == STATUS_STATE_IN:
+                        ocd.write_bytes(field("state_chunk"), from_state[from_state_sent : from_state_sent + size])
+                        from_state_sent += size
+                    else:
+                        to_state += ocd.read_bytes(field("state_chunk"), size)
                 ocd.write32(field("status"), [STATUS_RUNNING])
                 last_progress = time.time()
-                poll_delay = 0.01
+                streaming = True
                 continue
             if status in (STATUS_DONE, STATUS_ERROR, STATUS_ROM_MISSING):
                 break
@@ -546,6 +579,8 @@ def run_firmware(args, elf, control, rtt, rom_header, inputs, from_state, probe,
                 if calls:
                     print(f"Region {i}: {region_cycles / calls:,.0f} cycles/call, {calls / frames:,.1f} calls/frame, "
                           f"{100 * region_cycles / cycles:.1f}% of frame")
+        if pcs:
+            print_samples(elf, pcs)
 
         if args.capture:
             if None in capture:
@@ -648,13 +683,14 @@ def main():
     run.add_argument("--capture", nargs=2, metavar=("FRAME", "PNG"), help="capture a frame (counted from 0)")
     run.add_argument("--rewrite-rom", action="store_true", help="write the ROM to flash even if present")
     run.add_argument("--sd", action="store_true", help="use the SD card's settings and saves, as play does")
+    run.add_argument("--sample", action="store_true", help="sample core 0's PC between polls, and print where it was")
     run.set_defaults(play=False)
     play = sub.add_parser("play", help="play a ROM, or Home without one, with the USB and NES gamepads, on the video output")
     add_build_options(play, "boot")
     play.add_argument("rom", metavar="ROM", nargs="?")
     add_play_options(play, "save the state where play stopped")
     play.set_defaults(play=True, frames=0xFFFFFFFF, input=None, clock=None, voltage=None, live=True, speed=1, verify=False,
-                      capture=None, rewrite_rom=False, sd=True)
+                      capture=None, rewrite_rom=False, sd=True, sample=False)
     install = sub.add_parser("install", help="install the firmware in flash, to start at power-up, and start it")
     add_build_options(install, "install")
     install.add_argument("--overwrite", action="store_true", help="write over flash that holds something else")
@@ -679,6 +715,8 @@ def main():
         args.live = True
     if args.command in ("run", "play") and not args.rom and (args.verify or args.from_state or args.to_state or args.rewrite_rom):
         parser.error("--verify, --from-state, --to-state and --rewrite-rom need a ROM")
+    if args.command == "run" and args.sample and (args.capture or args.from_state or args.to_state):
+        parser.error("--sample doesn't work with --capture, --from-state or --to-state: their transfers pause the firmware")
     if args.command == "run" and args.sd and args.verify:
         parser.error("--verify compares with the default settings, not the SD card's")
     if args.command == "run" and args.rom and args.input is None:
