@@ -229,12 +229,15 @@ It's harder to drive. The pins need 12 mA, and with three times 480p's bit rate,
 margin for the wiring: depending on the cables and adapters, some displays show noise or don't sync.
 So 480p stays the default.
 
-The signal is set up at startup, and switching it live would mean stopping core 1, its DMA and the
-HSTX, then setting them up again. So the board restarts for a new resolution, through the watchdog's
-timer (so that pico-bootLoader starts NESmite again, not its menu), with the resolution in watchdog
-scratch register 1 (`restart_at()` in `main.cpp`). It then asks whether to keep it, and goes back
-after 10 seconds, so a display that can't show it doesn't leave the player stuck. The settings file
-only gets a resolution once kept, so cutting the power during the question goes back too.
+The board switches live, between two frames of Home (`output_set_resolution()`): core 1 stops the
+DMA, the HSTX and any I2S or PWM audio at the start of its next frame, then starts them as at
+startup, the USB PLL set for the new resolution, and the frames carry on. Home then asks whether to
+keep it, and goes back after 10 seconds, so a display that can't show it doesn't leave the player
+stuck. The settings file only gets a resolution once kept, so cutting the power during the question
+goes back too.
+
+Resetting core 1 instead would be simpler, but after the reset the RISC-V cores missed the line IRQ
+for lines at a time (the cause wasn't found), and the DMA ran off its lists.
 
 At power-up, the board starts at the settings file's resolution, or 480p without a card.
 
@@ -283,8 +286,6 @@ audio clock packets follow it.
   rebuilds all 32 colors (and on the RP2350 their dimmed copies), with the menu's text over it, run
   with dimmed scanlines. Games only hint at the margin, and `output_late_lines()` shows a missed
   deadline, not how close one came.
-* **Switching the resolution without a restart**, now that the system clock stays the same: stop
-  core 1, its DMA and the HSTX, set the USB PLL, and start the output again.
 
 
 ## References

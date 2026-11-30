@@ -56,7 +56,7 @@ inline constexpr OutputTiming HDMI_TIMINGS[] = {
 #endif
 
 #if MITE_FEATURE_HDMI_720P
-// Set before the clocks, at startup
+// Set before output_start(), then by output_set_resolution()
 extern Resolution output_resolution;
 inline const OutputTiming& output_timing()
 {
@@ -75,6 +75,12 @@ constexpr const OutputTiming& output_timing()
 #endif
 
 void output_start();
+
+#if MITE_FEATURE_HDMI_720P
+// Restarts the output at another resolution, between frames: the picture carries on, the queued sound
+// is dropped.
+void output_set_resolution(Resolution resolution);
+#endif
 
 // How far the emulator may write ahead of the output at normal speed, in NES lines
 inline constexpr u32 OUTPUT_NEAR_LEAD = 8;

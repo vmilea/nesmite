@@ -47,7 +47,7 @@ enum CrtMode : u8
     CRT_MODES,
 };
 
-// HDMI's resolution on the boards that offer 720p (MITE_FEATURE_HDMI_720P), which restart for it
+// HDMI's resolution on the boards that offer 720p (MITE_FEATURE_HDMI_720P)
 enum Resolution : u8
 {
     RESOLUTION_480P, // 640x480

@@ -34,6 +34,7 @@ struct PwmOutput final
     volatile s32 scale; // from a sample to a level, in periods times 65536
     u32 underruns; // times the queue ran dry while playing
     u32 data_channel;
+    u32 control_channel;
     const u32* words_start; // read by the control channel
     bool playing; // since the queue last reached the target
     u32 words[WORDS]; // the levels of the channels, as the slice's compare register
@@ -49,7 +50,7 @@ MITE_COLD void audio_output_start()
     a.period = (output_timing().frame_cycles + SAMPLES_PER_FRAME * PERIODS_PER_SAMPLE / 2) / (SAMPLES_PER_FRAME * PERIODS_PER_SAMPLE);
     a.words_start = a.words;
     a.data_channel = dma_claim_unused_channel(true);
-    u32 control_channel = dma_claim_unused_channel(true);
+    a.control_channel = dma_claim_unused_channel(true);
     u32 slice = pwm_gpio_to_slice_num(PWM_AUDIO_GPIO);
 
     pwm_config config = pwm_get_default_config();
@@ -67,12 +68,23 @@ MITE_COLD void audio_output_start()
     // The data channel sends the words and chains to the control channel, which restarts it.
     dma_channel_config data = dma_channel_get_default_config(a.data_channel);
     channel_config_set_dreq(&data, pwm_get_dreq(slice));
-    channel_config_set_chain_to(&data, control_channel);
+    channel_config_set_chain_to(&data, a.control_channel);
     dma_channel_configure(a.data_channel, &data, &pwm_hw->slice[slice].cc, a.words, WORDS, false);
-    dma_channel_config control = dma_channel_get_default_config(control_channel);
+    dma_channel_config control = dma_channel_get_default_config(a.control_channel);
     channel_config_set_read_increment(&control, false);
-    dma_channel_configure(control_channel, &control, &dma_hw->ch[a.data_channel].al3_read_addr_trig, &a.words_start, 1, true);
+    dma_channel_configure(a.control_channel, &control, &dma_hw->ch[a.data_channel].al3_read_addr_trig, &a.words_start, 1, true);
     pwm_set_enabled(slice, true);
+}
+
+MITE_COLD void audio_output_stop()
+{
+    auto& a = audio_output;
+    pwm_set_enabled(pwm_gpio_to_slice_num(PWM_AUDIO_GPIO), false);
+    // the control channel first, or it would restart the data channel
+    for (u32 channel : {a.control_channel, a.data_channel}) {
+        dma_channel_cleanup(channel);
+        dma_channel_unclaim(channel);
+    }
 }
 
 // Fills the words up to the one the DMA reads next, a sample's at a time.

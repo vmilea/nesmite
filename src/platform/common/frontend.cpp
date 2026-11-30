@@ -72,11 +72,8 @@ MITE_COLD bool Frontend::run_home(u8 buttons)
     if (action == HOME_SAVE_SETTINGS) {
         save_settings();
     }
-    if (action == HOME_TRY_RESOLUTION) {
-        try_resolution();
-    }
-    if (action == HOME_REVERT_RESOLUTION) {
-        revert_resolution();
+    if (action == HOME_CHANGE_RESOLUTION) {
+        change_resolution(home.output_resolution);
     }
     if (action == HOME_RETURN_TO_BOOTLOADER) {
         return_to_bootloader();

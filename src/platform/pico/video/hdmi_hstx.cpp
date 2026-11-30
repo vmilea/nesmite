@@ -448,4 +448,21 @@ MITE_COLD static void start_signal()
     }
 }
 
+MITE_COLD static void stop_signal()
+{
+    auto& o = output;
+    // The IRQ first: the DMA runs on through the line lists, and the handler would wait for an active
+    // part that never comes. Then the control channel, or it would restart the data channel.
+    irq_set_enabled(DMA_IRQ_0, false);
+    for (u32 channel : {o.control_channel, o.data_channel}) {
+        dma_channel_cleanup(channel);
+        dma_channel_unclaim(channel);
+    }
+    // the FIFO drained, or its words would go out ahead of the next signal
+    while (!(hstx_fifo_hw->stat & HSTX_FIFO_STAT_EMPTY_BITS)) {
+        tight_loop_contents();
+    }
+    hstx_ctrl_hw->csr = 0;
+}
+
 } // namespace mite

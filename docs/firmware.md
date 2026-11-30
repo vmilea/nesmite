@@ -238,9 +238,7 @@ Otherwise the loader copies the segments into SRAM, over its own code and data b
 
 A marker in watchdog scratch register 0, which survives the reset, tells the firmware what started
 it. `device.py` sets its own marker, and the firmware then waits for its commands. Otherwise the
-loader sets the standalone marker, and the firmware starts in Home with the standalone defaults. A
-restart for another HDMI resolution leaves it in scratch register 1
-([hdmi_output.md](hdmi_output.md#720p)).
+loader sets the standalone marker, and the firmware starts in Home with the standalone defaults.
 
 ### UF2
 

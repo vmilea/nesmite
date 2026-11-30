@@ -84,11 +84,8 @@ protected:
     {
     }
 
-    // HOME_TRY_RESOLUTION and HOME_REVERT_RESOLUTION: the board restarts for them
-    virtual void try_resolution()
-    {
-    }
-    virtual void revert_resolution()
+    // HOME_CHANGE_RESOLUTION, between Home's frames
+    virtual void change_resolution(Resolution)
     {
     }
 

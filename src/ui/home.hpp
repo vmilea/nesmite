@@ -13,8 +13,7 @@ enum HomeAction : u8
 {
     HOME_NONE,
     HOME_SAVE_SETTINGS, // the Settings tab was left, or the resolution kept: save them if they changed
-    HOME_TRY_RESOLUTION, // change to the settings' resolution, then ask to keep it (Home::ask_keep_resolution())
-    HOME_REVERT_RESOLUTION, // change back to the one before, which wasn't kept
+    HOME_CHANGE_RESOLUTION, // switch the output to Home::output_resolution
     HOME_START_ROM, // Home::entry()
     HOME_OPEN_FOLDER, // Home::entry()
     HOME_PARENT_FOLDER, // B, in a folder with a parent (RomList::has_parent())
@@ -71,7 +70,9 @@ class Home final
 public:
     // shown below the version on About, if any
     const char* build_info = nullptr;
-    // The output's, which the setting changes on A or once it loses the focus (HOME_TRY_RESOLUTION)
+    // The output's, set at startup. The setting changes it on A or once it loses the focus, then a
+    // notice in place of the tab asks whether to keep it: until A (HOME_SAVE_SETTINGS), or B or a few
+    // seconds, which change it back.
     Resolution output_resolution = RESOLUTION_480P;
 
     // The ROMs tab first, the focus kept from before (on the game just quit), without a message
@@ -90,13 +91,6 @@ public:
 
     // Moves the view as wanted, as far as the entries now loaded allow
     void entries_loaded();
-
-    // Opens the Settings tab with a setting focused
-    void focus_setting(SettingId id);
-
-    // A notice in place of the tab, once the output has changed resolution, asking whether to keep it:
-    // until A (HOME_SAVE_SETTINGS), or B or a few seconds (HOME_REVERT_RESOLUTION)
-    void ask_keep_resolution();
 
     // Shows an error (in red) or a status in place of the list's hints, until a button is pressed
     void show_error(const char* text);
@@ -136,6 +130,7 @@ private:
     Tab tab_ = TAB_ROMS;
     Notice notice_ = NOTICE_NONE;
     u16 notice_frames_ = 0; // since the notice showed
+    Resolution kept_resolution_ = RESOLUTION_480P; // to go back to, while asking whether to keep the new one
     u8 buttons_ = 0; // last update's
     u8 settings_focus_ = 0;
     u16 held_frames_ = 0; // the d-pad's, since pressed in Home (counting from 1)

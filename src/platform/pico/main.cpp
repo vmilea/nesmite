@@ -90,15 +90,14 @@ struct BoardFrontend final : Frontend
     void show_home() override;
     const char* load_entry(u32 index) override;
     void wait_for_blank() override;
-    void try_resolution() override;
-    void revert_resolution() override;
+#if MITE_FEATURE_HDMI_720P
+    void change_resolution(Resolution resolution) override;
+#endif
 #if MITE_FEATURE_PICO_BOOTLOADER
     void return_to_bootloader() override;
 #endif
 
-    bool standalone; // started at power-up, or by a restart, without the host
-    u8 restart_flags; // of the restart this start follows (RESTARTED and others), or 0
-    Resolution previous_resolution; // with RESTART_CONFIRM, the one before, to revert to
+    bool standalone; // started at power-up, without the host
 };
 
 static BoardFrontend frontend;
@@ -423,38 +422,14 @@ static constexpr u32 OUTPUT_VOLTAGE_MV = 1200;
 static constexpr u32 MAX_VOLTAGE_MV = 1300;
 static constexpr u32 OUTPUT_RESOLUTIONS = MITE_FEATURE_HDMI_720P ? RESOLUTIONS : 1;
 
-// A restart for a resolution, in watchdog scratch[1], which a reset keeps (the boot ROM may use 2 and
-// up, as the loader starts the firmware): RESTART_TAG, then a byte of the resolution | flags.
-static constexpr u32 RESTART_TAG = 0x00524D4E; // "NMR"
-static constexpr u32 RESTART_FOCUS = 0x10; // Home opens with the setting focused
-static constexpr u32 RESTART_CONFIRM = 0x20; // and asks whether to keep it, the one before << 2
-static constexpr u32 RESTARTED = 0x80; // in BoardFrontend::restart_flags, after any restart
-
-// Restarts the firmware, which the loader starts as at power-up, with the output at a resolution. By
-// the watchdog's timer, after which pico-bootLoader starts NESmite again, not its menu.
-[[noreturn]] MITE_COLD static void restart_at(Resolution resolution, u32 flags)
+#if MITE_FEATURE_HDMI_720P
+MITE_COLD void BoardFrontend::change_resolution(Resolution resolution)
 {
-    watchdog_hw->scratch[1] = RESTART_TAG | (resolution | flags) << 24;
-    watchdog_enable(1, false);
-    for (;;) {
-        tight_loop_contents();
+    if (app.live) {
+        output_set_resolution(resolution);
     }
 }
-
-// The file keeps the resolution confirmed: the one tried is saved once kept (HOME_SAVE_SETTINGS).
-MITE_COLD void BoardFrontend::try_resolution()
-{
-    Resolution resolution = settings.resolution;
-    settings.resolution = home.output_resolution;
-    save_settings();
-    restart_at(resolution, RESTART_FOCUS | RESTART_CONFIRM | home.output_resolution << 2);
-}
-
-MITE_COLD void BoardFrontend::revert_resolution()
-{
-    settings.resolution = previous_resolution;
-    restart_at(previous_resolution, RESTART_FOCUS);
-}
+#endif
 
 #if MITE_FEATURE_PICO_BOOTLOADER
 MITE_COLD void BoardFrontend::return_to_bootloader()
@@ -582,10 +557,10 @@ static void run()
         }
         return read;
     };
-    // standalone, outside a restart, they choose the resolution
+    // standalone, they choose the resolution
     bool settings_read = load_settings();
 #if MITE_FEATURE_HDMI_720P
-    if (frontend.standalone && frontend.restart_flags == 0 && settings_read) {
+    if (frontend.standalone && settings_read) {
         ctl.resolution = frontend.settings.resolution;
     }
 #endif
@@ -696,12 +671,6 @@ static void run()
     };
     if (frontend.in_home) {
         frontend.show_home();
-        if ((frontend.restart_flags & RESTART_FOCUS) != 0) {
-            frontend.home.focus_setting(SETTING_RESOLUTION);
-        }
-        if ((frontend.restart_flags & RESTART_CONFIRM) != 0) {
-            frontend.home.ask_keep_resolution();
-        }
         if (!settings_read) {
             frontend.home.show_error("COULDN'T READ SD CARD");
         }
@@ -897,24 +866,11 @@ int main()
     ctl.status = STATUS_READY;
     ctl.magic = CONTROL_MAGIC;
     u32 start = watchdog_hw->scratch[0];
-    u32 request = watchdog_hw->scratch[1];
     watchdog_hw->scratch[0] = 0;
-    watchdog_hw->scratch[1] = 0;
     frontend.standalone = start == STANDALONE_MAGIC;
     if (frontend.standalone) {
-        // started by the loader at power-up or for a restart, without the host: Home on the TV, until
-        // powered off, at the restart resolution, or else the card's (run())
-        request = (request & 0xFFFFFF) == RESTART_TAG ? (request >> 24) | RESTARTED : 0;
-        u32 resolution = request & 3;
-        u32 previous = request >> 2 & 3;
-        if (resolution >= OUTPUT_RESOLUTIONS || previous >= OUTPUT_RESOLUTIONS) {
-            resolution = 0;
-            previous = 0;
-            request = RESTARTED;
-        }
-        frontend.restart_flags = (u8)request;
-        frontend.previous_resolution = (Resolution)previous;
-        ctl.resolution = resolution;
+        // started by the loader at power-up, without the host: Home on the TV, until powered off, at the
+        // card's resolution (run())
         ctl.frames = ~0u;
         ctl.flags = FLAG_LIVE | FLAG_GAMEPAD | FLAG_HOME | FLAG_QUIT_TO_HOME | FLAG_SD;
         ctl.speed = 1;

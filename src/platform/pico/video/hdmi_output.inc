@@ -17,14 +17,25 @@
 
 namespace mite {
 
-// Core 1's work around what each HDMI driver sends: the packets and the audio, which line comes next,
-// and the NES lines' encoding. Include after output_line.inc and, from the driver, IslandSymbols (an
-// island as the DMA reads it), mode() (the HdmiMode sent), encode_header(packet, vsync, island), encode_subpacket_byte(packet,
-// byte, island, copy) (which also writes the byte at byte + copy), encode_scanline(y, f, cells) (into
-// the line buffer of y's parity), scale_line(colors, scaling, line) and clear_lines() (black around
-// the picture), then define start_signal().
+// Core 1's side of HDMI, shared by the HSTX and PIO drivers: the data island packets and their audio,
+// choosing each output line, and encoding the NES scanlines.
+//
+// Include it after output_line.inc. Before the include, the driver defines IslandSymbols (an island as
+// the DMA reads it), mode() (the HdmiMode sent), encode_header(packet, vsync, island),
+// encode_subpacket_byte(packet, byte, island, copy) (which also writes the byte at byte + copy),
+// encode_scanline(y, f, cells) (into the line buffer of y's parity), scale_line(colors, scaling, line)
+// and clear_lines() (black around the picture). After it, it defines start_signal() and, with 720p,
+// stop_signal().
 
 MITE_COLD static void start_signal();
+#if MITE_FEATURE_HDMI_720P
+MITE_COLD static void stop_signal();
+#endif
+
+#if MITE_FEATURE_HDMI_720P
+// Set by output_set_resolution(), cleared by core 1 once it has stopped and reset its output
+static std::atomic<bool> output_restarting;
+#endif
 
 MITE_COLD static void encode_island(Packet& packet, u32 vsync, IslandSymbols& island)
 {
@@ -152,9 +163,9 @@ MITE_ALWAYS_INLINE static void start_next_line(auto point)
 #endif
 }
 
-// Encodes each NES scanline while the output lines before its first are sent, into the buffer they
-// don't show.
-[[noreturn]] MITE_HOT static void MITE_NEVER_INLINE __scratch_x("hdmi") encode_scanlines()
+// Encodes each NES scanline into the line buffer not being sent, while the output lines before it
+// are. Returns only for a restart, at the start of a frame.
+MITE_HOT static void MITE_NEVER_INLINE __scratch_x("hdmi") encode_scanlines()
 {
     auto& o = output;
     const HdmiMode& m = mode();
@@ -170,9 +181,15 @@ MITE_ALWAYS_INLINE static void start_next_line(auto point)
             __wfe(); // for the DMA IRQ
         }
     };
-    // line_count of row 0, the signal starting in the vertical blank before
+    // line_count at the frame's row 0 (the signal starts in the vertical blank before it), and the
+    // frame's number, which carries on across restarts
     u32 frame_start = m.v_total;
-    for (u32 frame = 0;; frame++, frame_start += m.v_total) {
+    for (u32 frame = screen.next.load(std::memory_order_relaxed) >> 8;; frame++, frame_start += m.v_total) {
+#if MITE_FEATURE_HDMI_720P
+        if (output_restarting.load(std::memory_order_acquire)) {
+            return;
+        }
+#endif
         // The overlay, the palette and the picture's settings are taken a little before the first
         // line's window, for its colors (all of them when the dimming changes).
         wait_for(frame_start - rows_per_line - FRAME_SETUP_LINES);
@@ -277,14 +294,29 @@ MITE_COLD static void prepare_signal()
 #endif
 }
 
-// The setup's frame (over 200 bytes) is gone before the loop, which with the IRQ peaks under 300.
+// The setup and the loop are separate calls, so that their stack frames don't add up on core 1's
+// small stack.
 static void run_output()
 {
+    for (;;) {
 #if MITE_FEATURE_EXTERNAL_AUDIO
-    audio_output_start();
+        audio_output_start();
 #endif
-    start_signal();
-    encode_scanlines();
+        start_signal();
+        encode_scanlines();
+#if MITE_FEATURE_HDMI_720P
+        stop_signal();
+#if MITE_FEATURE_EXTERNAL_AUDIO
+        audio_output_stop();
+#endif
+        // as at startup: the new output reads the queue from 0
+        audio_queue.written.store(0, std::memory_order_relaxed);
+        audio_queue.read.store(0, std::memory_order_relaxed);
+        new (&output) HdmiOutput();
+        output_restarting.store(false, std::memory_order_release);
+        __sev();
+#endif
+    }
 }
 
 MITE_COLD void output_start()
@@ -293,6 +325,19 @@ MITE_COLD void output_start()
     new (&output) HdmiOutput();
     multicore_launch_core1(run_output);
 }
+
+#if MITE_FEATURE_HDMI_720P
+// Core 1 restarts its output (run_output()), while core 0 waits as it touches the audio queue.
+// Resetting core 1 instead (multicore_reset_core1()) made the RISC-V cores miss line IRQs.
+MITE_COLD void output_set_resolution(Resolution resolution)
+{
+    output_resolution = resolution;
+    output_restarting.store(true, std::memory_order_release);
+    while (output_restarting.load(std::memory_order_acquire)) {
+        __wfe();
+    }
+}
+#endif
 
 u32 output_line_count()
 {

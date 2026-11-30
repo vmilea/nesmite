@@ -27,6 +27,7 @@ struct I2sOutput final
     u32 word; // the last one sent, repeated while the queue is dry: the DAC needs its clocks
     volatile s32 gain; // times 65536
     u32 underruns; // times the queue ran dry while playing
+    u32 offset; // of the program in the PIO
     bool playing; // since the queue last reached the target
 };
 
@@ -37,6 +38,7 @@ MITE_COLD void audio_output_start()
     new (&audio_output) I2sOutput();
     PIO pio = PIO_BLOCK;
     u32 offset = pio_add_program(pio, &audio_i2s_program);
+    audio_output.offset = offset;
     pio_sm_set_consecutive_pindirs(pio, SM, I2S_DATA_GPIO, 1, true);
     pio_sm_set_consecutive_pindirs(pio, SM, I2S_CLOCK_GPIO, 2, true);
     for (u32 gpio : {I2S_DATA_GPIO, I2S_CLOCK_GPIO, I2S_CLOCK_GPIO + 1}) {
@@ -52,6 +54,12 @@ MITE_COLD void audio_output_start()
     sm_config_set_clkdiv_int_frac8(&config, (u16)(divider >> 8), (u8)divider);
     pio_sm_init(pio, SM, offset + audio_i2s_offset_entry_point, &config);
     pio_sm_set_enabled(pio, SM, true);
+}
+
+MITE_COLD void audio_output_stop()
+{
+    pio_sm_set_enabled(PIO_BLOCK, SM, false);
+    pio_remove_program(PIO_BLOCK, &audio_i2s_program, audio_output.offset);
 }
 
 // Its FIFO holds 8 samples, over 2 of composite's lines.

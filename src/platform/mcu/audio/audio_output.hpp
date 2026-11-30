@@ -11,6 +11,9 @@ namespace mite {
 // On core 1, before the signal starts.
 void audio_output_start();
 
+// On core 1, once the signal stops, before audio_output_start() again.
+void audio_output_stop();
+
 // From the video output's line IRQ, at most about 64 us apart: takes samples from the queue. After it
 // has run dry, until it's back at the target, an output should hold its level.
 void audio_output_feed();

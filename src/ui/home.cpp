@@ -344,18 +344,6 @@ MITE_COLD void Home::open(const RomList& roms)
     message_[0] = '\0';
 }
 
-MITE_COLD void Home::focus_setting(SettingId id)
-{
-    tab_ = TAB_SETTINGS;
-    settings_focus_ = id;
-}
-
-MITE_COLD void Home::ask_keep_resolution()
-{
-    notice_ = NOTICE_KEEP_RESOLUTION;
-    notice_frames_ = 0;
-}
-
 MITE_COLD void Home::focus(u32 index)
 {
     u32 count = roms_->count();
@@ -434,14 +422,23 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
     if (notice_ != NOTICE_NONE) {
         notice_frames_ = (u16)min(notice_frames_ + 1, 0xFFFF);
         bool keep_resolution = notice_ == NOTICE_KEEP_RESOLUTION;
+        // back to the one before, shown in the setting
+        auto revert_resolution = [&] {
+            settings.resolution = kept_resolution_;
+            output_resolution = kept_resolution_;
+            notice_ = NOTICE_NONE;
+            tab_ = TAB_SETTINGS;
+            settings_focus_ = SETTING_RESOLUTION;
+            return HOME_CHANGE_RESOLUTION;
+        };
         if (keep_resolution && notice_frames_ >= KEEP_RESOLUTION_FRAMES) {
-            return HOME_REVERT_RESOLUTION;
+            return revert_resolution();
         }
         if (notice_frames_ <= NOTICE_READ_FRAMES) {
             return HOME_NONE;
         }
         if (keep_resolution && (pressed & BUTTON_B) != 0) {
-            return HOME_REVERT_RESOLUTION;
+            return revert_resolution();
         }
         if ((pressed & BUTTON_A) == 0) {
             return HOME_NONE;
@@ -455,10 +452,17 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
         return HOME_START_ROM;
     }
     // the resolution changes on A, or once the setting loses the focus
-    bool try_resolution = tab_ == TAB_SETTINGS && focusable_setting(settings_focus_, false) == SETTING_RESOLUTION && settings.resolution != output_resolution;
+    bool resolution_changed = tab_ == TAB_SETTINGS && focusable_setting(settings_focus_, false) == SETTING_RESOLUTION && settings.resolution != output_resolution;
+    auto try_resolution = [&] {
+        kept_resolution_ = output_resolution;
+        output_resolution = settings.resolution;
+        notice_ = NOTICE_KEEP_RESOLUTION;
+        notice_frames_ = 0;
+        return HOME_CHANGE_RESOLUTION;
+    };
     if ((pressed & BUTTON_SELECT) != 0) {
-        HomeAction action = try_resolution ? HOME_TRY_RESOLUTION : tab_ == TAB_SETTINGS ? HOME_SAVE_SETTINGS
-                                                                                        : HOME_NONE;
+        HomeAction action = resolution_changed ? try_resolution() : tab_ == TAB_SETTINGS ? HOME_SAVE_SETTINGS
+                                                                                         : HOME_NONE;
         tab_ = (Tab)wrap_step(tab_, TABS, true);
         return action;
     }
@@ -528,8 +532,8 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
     } else {
         change_setting(settings, settings_focus_, buttons, pressed, held_frames_);
     }
-    if (try_resolution && (moved || (pressed & BUTTON_A) != 0)) {
-        return HOME_TRY_RESOLUTION;
+    if (resolution_changed && (moved || (pressed & BUTTON_A) != 0)) {
+        return try_resolution();
     }
     return HOME_NONE;
 }
