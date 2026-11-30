@@ -5,7 +5,7 @@
 
 namespace mite {
 
-// TXC's and Yoko Soft's boards, and pirate copies: an MMC3 whose PRG banks give way to a 32 KiB bank
+// Boards by TXC and Yoko Soft, and pirate copies: an MMC3 whose PRG banks give way to a 32 KiB bank
 class Mapper189 : public Mmc3Mapper<MAPPER_FAMILY_MMC3_OUTER>
 {
 public:

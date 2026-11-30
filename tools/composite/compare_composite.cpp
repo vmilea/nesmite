@@ -1,4 +1,4 @@
-// Compares composite.cpp's signal with a modeled NES's as pictures, through a modeled TV (crt_model.hpp),
+// Compares composite.cpp's signal with a modeled NES signal as pictures, through a modeled TV (crt_model.hpp),
 // see scripts/compare_composite.sh. Both signals are on one time base and share the sync, burst and line
 // positions, so that a line of one is compared with the same line of the other: at the same place in
 // the 3-line color pattern. Checks that this holds come first, as metrics can't be trusted without.
@@ -137,7 +137,7 @@ static void check_line_phases()
     expect(ours.lines.size() == nes.lines.size(), "both signals have the same lines");
     double worst_start = 0, worst_phase = 0, drift = 0;
     size_t from = ours.frames[FIRST_FRAME];
-    // up to the last frame's end, as a stream's last line isn't whole
+    // up to the end of the last frame, as the last line of a stream isn't whole
     for (size_t l = from; l < ours.frames.back(); l++) {
         worst_start = std::max(worst_start, std::abs((double)ours.lines[l].start - (double)nes.lines[l].start));
         double phase = std::abs(std::arg(ours.bursts[l] / nes.bursts[l])) * 180 / PI;
@@ -286,8 +286,8 @@ static void check_patterns()
     expect(flip < -0.99, "a checkerboard's false color flips by line, for the beam and the eye to cancel");
 }
 
-// Color goes by its size against the burst's, the TV's automatic color control: a NES's big burst is
-// why its colors aren't too strong, so a burst of twice the size must halve them
+// Color goes by its size relative to the burst, the TV's automatic color control: the big burst of
+// an NES is why its colors aren't too strong, so a burst of twice the size must halve them
 static void check_burst_gain()
 {
     NesFrame frame = make_frame();
@@ -313,7 +313,7 @@ static void check_burst_gain()
 struct Encoding final
 {
     const char* name;
-    bool rgb; // from the palette's RGB, rather than the PPU's wave
+    bool rgb; // from the palette RGB, rather than the PPU wave
     bool standard_burst; // of 40 IRE, with chroma down to match, rather than the NES's
     u32 pins; // of the ladder, 0 for an ideal DAC
 };

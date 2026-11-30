@@ -70,6 +70,10 @@ When writing them:
 * `scripts/` holds what a person runs, with the Python modules the scripts share in `scripts/lib/`,
   and `tools/` what the build runs and what the scripts compile or source.
 
+### Style
+
+* Avoid chained or stacked possessives: prefer a compound noun ("the DMC start") or "of".
+
 
 ## Build and run
 
@@ -120,7 +124,7 @@ board for a final check. Before committing a behavior change, run `scripts/preco
   `MITE_FEATURE_*` macros, each 0 or 1.
 * Match your surroundings and keep comments minimal. Comments give reasons, not measurements, and
   don't point to docs.
-* Be mindful of RAM usage. Core 0's stack is only 2 KiB, and core 1's 512 bytes.
+* Be mindful of RAM usage. The stack is only 2 KiB on core 0, and 512 bytes on core 1.
 * Prefer local lambdas over single-use helper functions.
 * Save states are taken between frames and should stay small (MCU target): don't serialize state
   that can be inferred there. When the serialized state changes, bump `SAVE_STATE_VERSION`
@@ -137,8 +141,8 @@ board for a final check. Before committing a behavior change, run `scripts/preco
 * It must compile to good code on both cores without fiddly tricks that lean on compiler quirks
   (e.g. an `asm` barrier plus `#pragma GCC unroll` in a generic helper). Intrinsics and assembly are
   fine in helpers (`src/base/mem.hpp`). Try the simplest form first, and check the generated code on
-  both cores. GCC's register allocation in tight loops is fragile, so recount a loop's instructions
-  after touching it. Don't trade RAM for speed lightly.
+  both cores. GCC's register allocation in tight loops is fragile, so recount the instructions in a
+  loop after touching it. Don't trade RAM for speed lightly.
 * Only functions declared inline (member functions defined in a class included) or called once are
   inlined: the first within GCC's size limits, the second unless the caller grows too much, so any
   edit can tip them. Hot code leaves no such choice to GCC: decide by intent, marking what it
@@ -176,10 +180,10 @@ board for a final check. Before committing a behavior change, run `scripts/preco
 
 ## Inspecting generated code
 
-`scripts/show_asm.py --build <name> <file>` prints a file's assembly, compiled with that build's
-flags: any build for the core, e.g. `pico2_hdmi` for the M33, `pico2_riscv_hdmi` for Hazard3 and
-`pico_hdmi` for the M0+. To see exactly what runs on the board, after LTO, disassemble a function of
-the firmware with source lines (by its exact `nm -C` name):
+`scripts/show_asm.py --build <name> <file>` prints the assembly of a file, compiled with that
+build's flags: any build for the core, e.g. `pico2_hdmi` for the M33, `pico2_riscv_hdmi` for Hazard3
+and `pico_hdmi` for the M0+. To see exactly what runs on the board, after LTO, disassemble a
+function of the firmware with source lines (by its exact `nm -C` name):
 
 ```sh
 ~/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-objdump -d -C -l --no-show-raw-insn --disassemble='mite::cpu_steps()' ../mite_build_pico2_hdmi/mite_pico.elf

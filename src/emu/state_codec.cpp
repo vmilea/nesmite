@@ -28,10 +28,10 @@ struct Model final
     u16 offset[WINDOW];
     u16 length_class[LENGTH_CLASSES];
     u8 window[WINDOW]; // the encoder's runs backwards
-    // the encoder's window slots holding each value of a byte's high and low nibble (bit = slot)
+    // the encoder window slots holding each value of a byte's high and low nibble (bit = slot)
     u32 high_slots[16];
     u32 low_slots[16];
-    u8 buffer[64]; // the encoder's output not yet written, or the decoder's input not yet decoded
+    u8 buffer[64]; // encoder output not yet written, or decoder input not yet decoded
     bool after_match;
 };
 
@@ -174,8 +174,8 @@ void StateEncoder::encode_match(u32 offset, u32 length)
     model.after_match = true;
 }
 
-// Codes value's bits from the top, each with its node's probability: a 1, then the bits before it.
-// symbol starts as that 1 and value, and shifts left: its bits above BITS are the node.
+// Codes the bits of value from the top, each with its node's probability: a 1, then the bits before
+// it. symbol starts as that 1 and value, and shifts left: its bits above BITS are the node.
 template <u32 BITS>
 MITE_ALWAYS_INLINE void StateEncoder::encode_tree(Coder& c, u16* probs, u32 value)
 {

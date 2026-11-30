@@ -96,7 +96,7 @@ protected:
         }
         if (state_.scanline_counter == 0 && state_.irq) {
             if (!OUTER && board_ == MMC3_BOARD_TC0690) {
-                // The board's delay isn't documented: Mesen's values, which the games confirm. 6 keeps The Jetsons (submapper 1) still, Flintstones and Captain Saver need ~22.
+                // The delay isn't documented: Mesen's values, which the games confirm. 6 keeps The Jetsons (submapper 1) still, Flintstones and Captain Saver need ~22.
                 emu_set_mapper_deadline(emu_device_time() + (cart.submapper == 1 ? 6 : 22));
             } else if (!has_old_irq() || counter != 0 || state_.reload) {
                 emu_add_irq_source(IRQ_SOURCE_EXTERNAL);
@@ -152,7 +152,7 @@ protected:
         u8 reload; // $C001 written since the last clock
         u8 prg_ram_control; // $A001
         u16 trigger_dot;
-        // the board's own: outer banks (QJ and after), mapper 121's protection, where the RAM is (FS303)
+        // the board's own: outer banks (QJ and after), the mapper 121 protection, where the RAM is (FS303)
         u8 board_regs[OUTER ? 6 : 4];
     };
 
@@ -176,7 +176,7 @@ protected:
                 state_.banks[index] = val;
                 if (index < 6) {
                     if (!OUTER && board_ >= MMC3_BOARD_197) {
-                        apply_chr_banks(); // 197's wiring, the RAM's banks
+                        apply_chr_banks(); // the 197 wiring, the RAM banks
                     } else {
                         apply_chr_bank(index);
                     }
@@ -224,8 +224,8 @@ protected:
         }
     }
 
-    // Some clones scramble which register each address reaches and the bank select's index: modes 1-4
-    // are mapper 215's, 5 is mapper 114's submapper 0 (submapper 1 has mode 4).
+    // Some clones scramble which register each address reaches and the bank select index: modes 1-4
+    // are for mapper 215, 5 for mapper 114 submapper 0 (submapper 1 has mode 4).
     MITE_NEVER_INLINE void write_scrambled(u16 addr, u8 val, u8 mode)
     {
         static constexpr u8 REGS[5][8] = {

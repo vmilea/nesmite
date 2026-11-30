@@ -9,7 +9,7 @@ namespace mite {
 // The IRQ counter of Konami's VRC4, VRC6 and VRC7, part of their saved state. It counts CPU cycles,
 // or scanlines with a prescaler. It isn't stepped: it's brought up to date when its registers are
 // written and when it overflows, at the mapper's deadline. There's a copy per MapperFamily using
-// it, as a family's code can't call another's.
+// it, as one family's code can't call into another.
 template <MapperFamily FAMILY>
 struct VrcIrq final
 {

@@ -14,7 +14,7 @@ notes below) holds the right header for each ROM it lists, and replaces the file
   it when it changed ([firmware.md](firmware.md#flash)). `mite_headless --no-nes20-db` goes without
   it, as the test ROM scripts do.
 * **How it's made.** `scripts/make_nes20_db.py` makes it from the NES 2.0 XML database
-  (`nes20db.xml`). The database's test ROMs are left out: it lists blargg's without the PRG RAM
+  (`nes20db.xml`). The test ROMs in the database are left out: it lists blargg's without the PRG RAM
   where they report their results.
 * **Matching.** A file is matched by the CRC-32 of what follows its header, and also by that of the
   part that its header's sizes cover, to drop bytes appended to the file. Saves are keyed by the ROM
@@ -86,7 +86,7 @@ submapper, its quirks, and how far it was played.
 
 | ROM | Notes |
 | --- | --- |
-| Alwa's Awakening: The 8-Bit Edition | 512 KiB, beyond the PCB's 4 bank bits |
+| Alwa's Awakening: The 8-Bit Edition | 512 KiB, beyond the 4 bank bits of the PCB |
 | Contra | Submapper 2 |
 
 ### Mapper 3 (CNROM)
@@ -297,9 +297,9 @@ Nametables from CHR ROM are copied to two read-only pages, so at most two differ
 at once (Mindseeker's title uses two, Mappy Kids one). Pattern tables from nametable RAM aren't
 supported: no game logged over 6,000 frames selected them.
 
-The sound's level is the same for all carts: a single channel's full range is about 15.5 dB above an
-APU square, whereas carts measure 11 to 19.5 dB. It wasn't compared by ear with another emulator or
-a real cart.
+The sound level is the same for all carts: the full range of a single channel is about 15.5 dB above
+an APU square, whereas carts measure 11 to 19.5 dB. It wasn't compared by ear with another emulator
+or a real cart.
 
 | ROM | Notes |
 | --- | --- |
@@ -339,8 +339,8 @@ through all its sides (`Insert disk 2A` after side 1B). The known cases:
   Houkago and Fruits Mahjong 1 to 4. On a console too, booting the second disk stops in the BIOS:
   the Tantei Club's Kouhen (second part) has no license screen (`ERR.20 DISK TROUBLE`), and its 3DS
   release is numbered as a second disk (`ERR.08`).
-* A Kouhen sold separately, which boots and then asks to load from the Zenpen's (first part's) disk:
-  Shin Onigashima, Yuuyuuki and Time Twist. Once joined, insert the Kouhen's disk and reset.
+* A Kouhen sold separately, which boots and then asks to load from the disk of the Zenpen (first
+  part): Shin Onigashima, Yuuyuuki and Time Twist. Once joined, insert the Kouhen's disk and reset.
 
 | ROM | Notes |
 | --- | --- |
@@ -469,8 +469,8 @@ available to test.
 ### Mapper 35 (J.Y. Company ASIC with PRG RAM)
 
 [Mapper 209](#mapper-209-jy-company-asic-with-rom-nametables) with 8 KiB of PRG RAM, as NESdev says.
-Wario Land 2 writes the ASIC's IRQ mode (`$C001`) and XOR (`$C006`), and with the ASIC's IRQ, its
-status bar starts on the same line as in Kirby's Adventure, which it was made from.
+Wario Land 2 writes the ASIC IRQ mode (`$C001`) and XOR (`$C006`), and with the ASIC IRQ, its status
+bar starts on the same line as in Kirby's Adventure, which it was made from.
 
 It reaches gameplay with its scripted input.
 
@@ -644,8 +644,8 @@ No voice samples, and no bus conflicts (Pinball Quest has some, on bits that don
 Chinese translations that draw their text into CHR RAM, while their graphics stay in CHR ROM. Like
 TQROM (119), the PCB sends some of the MMC3's CHR bank numbers to RAM: banks `$08`-`$09` on 74
 (Waixing 43-393 and others, 2 KiB), `$08`-`$0B` on 192 (Waixing FS308, 4 KiB), and those with bit 7
-set on 191 (2 KiB). The RAM's size is the PCB's, whatever the header says: NESdev would take it from
-a NES 2.0 header on 74 and 192, and the DB's agree.
+set on 191 (2 KiB). The RAM size is the PCB's, whatever the header says: NESdev would take it from a
+NES 2.0 header on 74 and 192, and the DB's agree.
 
 On 195 (Waixing FS303), the RAM moves. The PCB's logic sees only the CHR address lines, so a game
 picks the RAM's place by writing through the PPU to a bank with bit 7 set, which is always ROM. Bits
@@ -873,7 +873,7 @@ The CHR RAM enable bit isn't emulated: both games keep it set.
 
 ### Mapper 105 (NES-EVENT)
 
-The cart's DIP switches are fixed at the tournament's setting, a time limit of about 6:15. Its title
+The cart's DIP switches are fixed at the tournament setting, a time limit of about 6:15. Its title
 screen waits for Start on controller 2, the judges', so controller 1's Start presses it too.
 
 | ROM | Notes |
@@ -899,9 +899,9 @@ Saves as mapper 30 does, to up to two pieces of the flash, with or without a bat
 
 ### Mapper 113 (HES NTD-8)
 
-HES's PCB for multicarts of NINA-06 games: mapper 79's register, with two more PRG bank bits, a CHR
-bank bit and the mirroring. GoodNES also gives the number to single games, most of which work with
-either.
+HES's PCB for multicarts of NINA-06 games: the register of mapper 79, with two more PRG bank bits, a
+CHR bank bit and the mirroring. GoodNES also gives the number to single games, most of which work
+with either.
 
 | ROM | Notes |
 | --- | --- |
@@ -924,8 +924,8 @@ Mapper 115 is an MMC3 with an outer CHR bank at `$6001` and, at `$6000`, a 16 or
 that can replace the MMC3's: Boogerman turns it on for a moment every frame, the Kasheng games at
 boot. Super Lion King (v1.1) writes `$6000` at `$6010`-`$6080`, so only A0 picks the register.
 Mapper 114 has the same registers, but scrambles which MMC3 register each address reaches and the
-bank select's index, in another way on submapper 1 (Boogerman), and its IRQ acts like the older
-MMC3's: Aladdin shows a gray screen with the newer one's.
+bank select index, in another way on submapper 1 (Boogerman), and its IRQ acts like the older MMC3
+IRQ: Aladdin shows a gray screen with the newer one.
 
 All reach gameplay with their scripted input.
 
@@ -1120,8 +1120,8 @@ the registers off, as NESdev's protection describes. The PAL Dream Master is ref
 
 ### Mapper 177 (Hengge)
 
-Run like mapper 176's games. Submapper 1's CHR RAM mode isn't emulated (no such game was available),
-nor speech chips.
+Run like the mapper 176 games. Submapper 1's CHR RAM mode isn't emulated (no such game was
+available), nor speech chips.
 
 | ROM | Notes |
 | --- | --- |
@@ -1209,10 +1209,10 @@ All reach gameplay with their scripted input.
 
 ### Mapper 196 (MRCM, the MMC3's A0 rewired)
 
-MRCM's Mario-themed hacks wire the MMC3's `A0` to another address bit, as copy protection: `A1` on
+MRCM's Mario-themed hacks wire `A0` of the MMC3 to another address bit, as copy protection: `A1` on
 submapper 1, `A2` on submapper 2. Super Mali (submapper 0) writes `$8C`, `$CC` and `$EC`, and
-NESdev's guess of `A1`-`A3` fits it. NESdev says that submappers 0 and 3 switch to mapper 189's PRG
-banks once `$6000-$7FFF` is written: no game here writes there, nor is any on submapper 3.
+NESdev's guess of `A1`-`A3` fits it. NESdev says that submappers 0 and 3 switch to the PRG banks of
+mapper 189 once `$6000-$7FFF` is written: no game here writes there, nor is any on submapper 3.
 
 All reach gameplay with their scripted input.
 

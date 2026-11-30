@@ -54,7 +54,7 @@ def mirroring_bits(mirroring, mapper):
 
 
 def console_fields(game, number):
-    """Byte 7's console type, and byte 13: the Vs. System's PPU and hardware, or an extended type."""
+    """Console type in byte 7, and byte 13: the Vs. System PPU and hardware, or an extended type."""
     console = number("console", "type")
     if console == 1:
         return 1, number("vs", "ppu") | number("vs", "hardware") << 4

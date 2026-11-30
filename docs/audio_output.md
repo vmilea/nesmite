@@ -75,16 +75,16 @@ the interrupt fills a ring of 30 levels, which the DMA sends one per period.
 
 What the output needs to stay quiet:
 
-* **A ramp at startup.** The filter's 47 µF capacitor blocks the output's DC. It charges to the
+* **A ramp at startup.** The 47 µF filter capacitor blocks DC from the output. It charges to the
   supply's midpoint through the headphones, which hear any sudden change in that current. So the
   level ramps up from low, where the pins start, to the midpoint, one step per video line. Steps a
   few times slower would fall in the audible range, and whine.
 * **Silence on a whole or half step.** A level held a fraction off a whole step whines too: the
   carried rounding then adds a step at a steady rate, often an audible one. On a whole or half step,
   the rounding repeats too fast to hear.
-* **Opposed pulses.** The right pin's pulses end where the left's begin. Near silence, one output is
-  then always high, so the current drawn from the buffer's supply stays level, rather than switching
-  at the carrier and reaching the shared ground.
+* **Opposed pulses.** Pulses on the right pin end where those on the left begin. Near silence, one
+  output is then always high, so the current drawn from the buffer's supply stays level, rather than
+  switching at the carrier and reaching the shared ground.
 
 Powering the board on or off still makes noise, which only a mute circuit on the output would hide.
 The capacitor charges as the buffer's supply comes up, before the firmware runs, and drains as it

@@ -10,7 +10,7 @@ namespace mite {
 // bits, reversed. Reads at $5000-$5FFF answer from a table, at the last write's index there. The
 // A9713's 256 KiB outer banks, at $5180, aren't emulated, for lack of a game to test them.
 //
-// board_regs: the protection's index (0 while the MMC3's banks show), its banks at $A000, $C000 and
+// board_regs: the protection index (0 while the MMC3 banks show), its banks at $A000, $C000 and
 // $E000, the last $8001 value, and the read index.
 class Mapper121 final : public Mmc3Mapper<MAPPER_FAMILY_MMC3_OUTER>
 {

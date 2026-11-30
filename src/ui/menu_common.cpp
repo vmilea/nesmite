@@ -53,7 +53,7 @@ MITE_COLD u32 step_setting(u32 setting, bool quick_menu, bool forward)
 
 MITE_COLD u32 focusable_setting(u32 setting, bool quick_menu)
 {
-    // each of a picture's two settings is next to the other picture's, its colors then its shape
+    // the two settings of each picture are next to the other picture's, its colors then its shape
     u32 other = setting <= SETTING_CRT_COLORS ? setting ^ 1 : SETTING_SCALING + SETTING_CRT - setting;
     if (setting <= SETTING_CRT && setting != SETTING_RESOLUTION && setting_hidden(setting) && !setting_hidden(other)) {
         return other;

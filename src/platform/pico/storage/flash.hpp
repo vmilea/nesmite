@@ -4,8 +4,8 @@
 
 namespace mite {
 
-// The RP2040's and RP2350's flash, read through XIP in its fastest mode (quad I/O), and the RP2350's
-// PSRAM on the same bus. Runs from SRAM, as the functions of mcu/storage/flash.hpp.
+// The flash of the RP2040 and RP2350, read through XIP in its fastest mode (quad I/O), and the
+// RP2350's PSRAM on the same bus. Runs from SRAM, as the functions of mcu/storage/flash.hpp.
 
 struct FlashTiming final
 {
@@ -18,7 +18,7 @@ struct FlashTiming final
 // startup, before the static constructors.
 void flash_start();
 
-// Sets the flash's and the PSRAM's modes for a new system clock: flash is out of spec from the clock
+// Sets the flash and PSRAM modes for a new system clock: flash is out of spec from the clock
 // change until this returns, so what runs meanwhile mustn't be cold or read constants from flash.
 FlashTiming flash_set_clock(u32 sys_clock_khz);
 

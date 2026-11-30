@@ -64,11 +64,11 @@ what lies between them. To hide the joins, each piece is moved by up to 5 ms, to
 continues the last.
 
 The amount of sound made between two pieces sets the speed, so a game that can't keep up slows its
-sound down rather than breaking it up. The emulator's audio rate stays at 1x's, without the nudging
+sound down rather than breaking it up. The emulator keeps the 1x audio rate, without the nudging
 that keeps the queue level at 1x.
 
 This was chosen by ear, on RoboCop 3 and Kirby's Adventure (DMC samples), against Rubber Band and
-ffmpeg's `atempo`. Playing one frame in 4, slowing the synth's timers, or pausing it between the
+ffmpeg's `atempo`. Playing one frame in 4, slowing the synth timers, or pausing it between the
 frames played all sounded rougher or more metallic. Longer pieces (43 ms) sounded the same.
 
 On the board:

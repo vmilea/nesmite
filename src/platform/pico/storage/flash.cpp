@@ -132,7 +132,7 @@ static void probe_flash()
     flash_size = capacity < 20 || 32 < capacity ? PICO_FLASH_SIZE_BYTES : 1u << min(capacity, (u32)24);
 
     // Quad reads need the status register's non-volatile QE bit, which turns the write protect and
-    // hold pins into data lines. The chip's SFDP table says where it is, from JESD216's version 1.5.
+    // hold pins into data lines. The chip's SFDP table says where it is, from JESD216 version 1.5.
     // Older tables (GigaDevice's, Puya's) leave it out: then it's in status register 2, as on nearly
     // all chips, which some write along with register 1 (01h), others alone (31h).
     auto sfdp = [](u32 addr) {

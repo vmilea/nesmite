@@ -21,7 +21,7 @@ from lib.common import fail
 from lib.paths import PICO_SDK
 from lib.probe import add_build_options, firmware_build, lock_probe, openocd_command
 
-BOOTSEL_USB_IDS = {("2e8a", "0003"), ("2e8a", "000f")}  # the RP2040's, the RP2350's
+BOOTSEL_USB_IDS = {("2e8a", "0003"), ("2e8a", "000f")}  # RP2040, RP2350
 RESET_PULSE = "adapter assert srst; sleep 10; adapter deassert srst"
 
 

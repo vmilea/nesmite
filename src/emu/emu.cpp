@@ -21,7 +21,7 @@ MITE_HOT_BSS Mapper* mapper;
 
 static const byte* ines_header; // the ROM's, which save states carry
 
-// A Dendy's frame has this many more lines than an NTSC one's between the picture and the NMI, and
+// A Dendy frame has this many more lines than an NTSC frame between the picture and the NMI, and
 // its games can need them. The devices stand still as when overclocking: running through the lines at
 // 60 Hz, they would play the sound too high.
 static constexpr u16 DENDY_POSTRENDER_LINES = 50;

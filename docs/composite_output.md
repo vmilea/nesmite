@@ -3,7 +3,7 @@
 Composite video is for boards without an HDMI port, such as the Raspberry Pi Pico, and for CRTs and
 scalers that take a NES's own signal. Five GPIOs drive a resistor ladder
 ([setup/composite_video.md](setup/composite_video.md) has the wiring), which sends an NTSC signal
-into the display's composite input. The samples are timed like a NES's, so the picture has the NES's
+into the display's composite input. The samples are timed like a NES's, so the picture has its
 colors and artifacts.
 
 The code is `src/platform/pico/video/composite.cpp` and `composite.pio`.
@@ -56,9 +56,8 @@ lanes.
 
 The levels are the NES's, as measured into 75 Ω (NESdev): blanking and black at 0.312 V, sync at
 0.048 V and white at 1.10 V. The ladder reaches 1.19 V. Every level falls within 19 mV of one of the
-ladder's codes, which is about the measurement's own error (±2 IRE, 14 mV). Blanking and black use
-the code at 0.313 V, flat rather than dithered, which gives truer colors. Sync uses the code at
-0.033 V.
+ladder codes, which is about the measurement's own error (±2 IRE, 14 mV). Blanking and black use the
+code at 0.313 V, flat rather than dithered, which gives truer colors. Sync uses the code at 0.033 V.
 
 The codes aren't evenly spaced. The resistors aren't exact binary weights, each pin adds about 35 Ω
 to its resistor, and the pins that are low pull the output down through theirs. So `dac_table()`
@@ -78,15 +77,15 @@ s[k] = Y + U sin(60° k + 90°) + V cos(60° k + 90°), to volts, to the nearest
 ```
 
 Each sample's rounding error is carried into the next. The error is carried around the cycle twice,
-and the second lap's samples are kept, so the first sample also gets the last one's error, and the
-pattern repeats cleanly.
+and the samples of the second lap are kept, so the first sample also gets the last one's error, and
+the pattern repeats cleanly.
 
 The default palette, NES Signal, takes Y, U and V from the PPU's own wave. `nes_color_signal()`
 computes the wave's mean and fundamental from the measured levels, over the 12 half clocks of a
 cycle (`ppu_wave()`), with emphasis attenuating part of them. Without emphasis, a table entry per
 hue times the row's swing gives the same result faster. Each palette row's chroma also turns 3.75°
-later than the last. That's the PPU's differential phase, between the 2C02E's 2.5° and the 2C02G's
-5°.
+later than the last. That's the PPU differential phase, between 2.5° on the 2C02E and 5° on the
+2C02G.
 
 The other palettes and the UI's colors come from RGB, in `color_signal()`:
 
@@ -103,14 +102,14 @@ was 4° off.
 
 ### Slots
 
-Sample k spans half clocks 2k and 2k + 1 of the PPU's color generator, so the burst rises on a
-pixel's edge, as in NESdev's generator. A pixel is 4 samples and a cycle is 6, so a pixel starts at
-sample 0, 4 or 2 of the cycle, by `(line_slot + x) % 3`. A color is then three words, one per slot,
-and encoding a line is a loop over 3 pixels with the 3 slots' tables.
+Sample k spans half clocks 2k and 2k + 1 of the PPU color generator, so the burst rises on a pixel
+edge, as in NESdev's generator. A pixel is 4 samples and a cycle is 6, so a pixel starts at sample
+0, 4 or 2 of the cycle, by `(line_slot + x) % 3`. A color is then three words, one per slot, and
+encoding a line is a loop over 3 pixels with the 3 slots' tables.
 
 341 words per line is 2 more than a multiple of 3, so the slot advances by 2 on each line, as on a
-NES: the color's phase shifts by 120° per line, and repeats every 3 lines. An odd frame's last line
-is a word short where the game skips a dot (see [Design decisions](#design-decisions)).
+NES: the color phase shifts by 120° per line, and repeats every 3 lines. An odd frame's last line is
+a word short where the game skips a dot (see [Design decisions](#design-decisions)).
 
 ### Lines
 
@@ -130,8 +129,8 @@ blocks. Long constant parts are read from one word, without incrementing. Line b
 NES line parity, and hold the active part only.
 
 The IRQ fires as a line's active part ends, or on a vertical sync line as its long sync ends. It
-picks the next line's list, and points that list's burst block at one of 3 burst buffers, by slot.
-It must do so while the line's last block is sent. Lists start at the sync, so that block is the 20
+picks the list for the next line, and points its burst block at one of 3 burst buffers, by slot. It
+must do so while the line's last block is sent. Lists start at the sync, so that block is the 20
 words of border and porch after the picture, or the 23 after a long sync. Ending lists on the active
 part, as HDMI's do, would leave a vertical sync line only 3 words after its sync.
 
@@ -143,10 +142,10 @@ parity, and its own active part: about 25,000 cycles, against HDMI's 16,000. The
 small part of that, about 2,000 cycles a line on the RP2040. Core 1's time hasn't been measured, but
 no line was late, menus included.
 
-The limit is a full rebuild of a line's colors, which a menu's dimming asks for on some rows.
-Summing the 12 half clocks for every color gave the Pico 5 late lines with a menu, hence the
-shortcut without emphasis. With emphasis, the full sum is fast enough for two rebuilds per frame
-under a menu.
+The limit is a full rebuild of a line's colors, which menu dimming asks for on some rows. Summing
+the 12 half clocks for every color gave the Pico 5 late lines with a menu, hence the shortcut
+without emphasis. With emphasis, the full sum is fast enough for two rebuilds per frame under a
+menu.
 
 Core 1's code and tables, with the sync and blanking words, are in scratch X, as for HDMI
 ([firmware.md](firmware.md#ram)). Composite builds leave out HDMI's line buffers and tables.
@@ -233,7 +232,7 @@ with.
 one subcarrier cycle of each flat color at the system clock's resolution, and decodes it as a
 display would, from its mean (brightness) and its fundamental (color, relative to the burst and
 scaled by it). It then compares the decoded color with a reference, by ΔE, for all 8 emphasis
-settings: NES colors with a model of the PPU's wave from NESdev's levels, and RGB ones with the
+settings: NES colors with a model of the PPU wave from NESdev's levels, and RGB ones with the
 palette (FBX Composite Direct). A perfect signal scores 0.
 
 With random resistors of 5% tolerance, flat colors average a ΔE of about 2.3 (4.2 on the worst
@@ -242,10 +241,10 @@ simulated board), and with 1%, about 1.3.
 ### Whole frames
 
 `scripts/compare_composite.sh` covers what flat colors don't: edges, dither and dot crawl. It builds
-`composite.cpp`'s samples and a modeled NES's, from the PPU's own wave on one time base. It sends
-both through a software TV and tube (`tools/composite/crt_model.hpp`), a pair of frames at a time,
-from raw frames of real games (`mite_headless --capture-colors`), and writes pictures of both, side
-by side, to `../mite_build_composite/`.
+the samples of `composite.cpp` and of a modeled NES, from the PPU's own wave on one time base. It
+sends both through a software TV and tube (`tools/composite/crt_model.hpp`), a pair of frames at a
+time, from raw frames of real games (`mite_headless --capture-colors`), and writes pictures of both,
+side by side, to `../mite_build_composite/`.
 
 The TV finds the syncs, black and the burst in the samples, so it takes any console's timing. Its
 figures, and where they come from, are in `src/platform/pc/sdl/crt_figures.hpp`, shared with the
@@ -297,7 +296,7 @@ What the scores show, on every preset:
   That's expected: chroma keeps its real size, so more of it leaks into brightness at edges. A
   Famiclone shows similar fringing.
 * **`--verify` doesn't exercise NES Signal.** The output hash covers the colors, so `--verify` uses
-  `mite_headless`'s palette, not the build's default. A plain `run` shows NES Signal.
+  the `mite_headless` palette, not the build's default. A plain `run` shows NES Signal.
 
 
 ## Ideas

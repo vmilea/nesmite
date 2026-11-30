@@ -6,8 +6,8 @@
   triage.py browse                               opens a page that shows the games' pictures, with filters
   triage.py input ROM [--set]                    prints a game's input, or sets it from the standard input
 
-The test plan's games.yaml (see scripts/lib/test_plan.py) has an entry for each game, by its file's
-checksum, under the first file name it was found with: its mapper and timing (from its header, updated on every run), its status,
+The test plan's games.yaml (see scripts/lib/test_plan.py) has an entry for each game, by the
+checksum of its file, under the first file name it was found with: its mapper and timing (from its header, updated on every run), its status,
 an optional comment, and the input scripts/test_identical.py plays, if not the default (mite's
 Ctrl+Shift+R records it). Statuses:
 
@@ -139,7 +139,7 @@ def check(runner, path, row, pic, temp):
         + [arg for frame, capture in captures.items() for arg in ("--capture", str(frame), capture)],
         cwd=RUN, capture_output=True, text=True, errors="replace", check=False,
     )
-    # a missing FDS BIOS is the setup's fault, not the game's
+    # a missing FDS BIOS is a setup fault, not a game fault
     if result.returncode == 3 or "FDS BIOS NOT FOUND" in result.stderr:
         raise SystemExit(f"{path}: {result.stderr}")
     ppms = []

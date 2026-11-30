@@ -50,4 +50,4 @@ controllers share the CLK and OUT pins.
 Connect GND and power them from 3.3V, which should be enough for modern clones. 5 V can damage the
 board.
 
-The light gun's trigger shares controller 2's D0 pin, so unplug controller 2 while using it.
+The light gun trigger shares the D0 pin of controller 2, so unplug controller 2 while using it.

@@ -19,7 +19,7 @@ with the buttons' icons.
   stops at the first or last entry. Left and Right change a value: a choice wraps around, a number
   (Volume, Overclock lines) stops at its ends. A activates an entry. It changes no value, except
   that it resets Overclock lines to 0.
-* Text too long for its place slides back and forth: a list's entry only while focused, Home's hints
+* Text too long for its place slides back and forth: a list entry only while focused, the Home hints
   row always.
 
 ### Quick menu
@@ -71,17 +71,17 @@ the buttons' hints, or a message until a button is pressed: progress in gray, er
 
 * **ROMs** lists the folders and ROMs of a folder, sorted ignoring case, from Home's root: the
   board's SD card, or `../roms/` on the PC. Quitting a game returns here, with that game focused.
-  Games with saves aren't marked: a game's saves are found by its ROM's CRC, which takes reading the
-  ROM. Before the first game, a notice in place of the list tells how to open the quick menu and
-  lists the other shortcuts, until A starts the game, and while it loads (`quick_menu_notice_seen`
-  in the settings). In a build for pico-bootLoader ([boards.md](boards.md#pico-bootloader)), B at
-  the root goes back to its menu.
+  Games with saves aren't marked: a game's saves are found by the CRC of its ROM, which takes
+  reading the ROM. Before the first game, a notice in place of the list tells how to open the quick
+  menu and lists the other shortcuts, until A starts the game, and while it loads
+  (`quick_menu_notice_seen` in the settings). In a build for pico-bootLoader
+  ([boards.md](boards.md#pico-bootloader)), B at the root goes back to its menu.
 * **Recent.** Once a game has been started from Home, the root lists a `<RECENT>` folder with the 15
   ROMs opened last (FAT names can't hold angle brackets). ROMs dropped on the PC's window count too.
   Those started from the command line or by `device.py` don't, as scripts and tests start them.
 * **Settings** lists them all on one page. Those the quick menu lacks come last, under Emulation,
-  which tells the NES's overclock from the board's clock: the sprite limit, and the overclock's
-  extra lines and where they go, before or after the vertical blank
+  which tells the NES overclock from the board clock: the sprite limit, and the overclock's extra
+  lines and where they go, before or after the vertical blank
   ([architecture.md](architecture.md#overclocking)). It's one number with a switch, rather than a
   number for each kind: both kinds at their most would nearly double a frame's work, and a player
   whose game breaks with one kind can try the other with one press. The settings are saved when
@@ -152,13 +152,13 @@ overlay also works over a running game, for the toasts.
   shadow until something needs it. The font is kept in RAM. A button's icon spans several cells,
   each a glyph of its own (`ICON_*`), and a solid block stands for the characters the font lacks. In
   a text, an icon is one character (`TEXT_ICON_*`), which the menus and Home expand to its cells.
-* **Ramps** give the shading. A ramp maps a cell's levels to colors that depend on the pixel's row
-  within the cell. On the board, each line's color table has 4 overlay colors after the game's 32:
-  the shadow, and each ramp's text color at that row of the glyphs. They're encoded again when the
-  row's shade changes, so shading costs nothing per pixel.
+* **Ramps** give the shading. A ramp maps the levels of a cell to colors that depend on the pixel
+  row within the cell. On the board, the color table of each line has 4 overlay colors after the
+  game's 32: the shadow, and the text color of each ramp at that row of the glyphs. They're encoded
+  again when the row's shade changes, so shading costs nothing per pixel.
 * **Dimming.** Each row of cells has a brightness for the game's colors. Where it changes, at the
-  band's top and bottom, core 1 encodes the line's 32 colors again, ahead of the line's window, as
-  for an emphasis change in the middle of a frame.
+  top and bottom of the band, core 1 encodes the line's 32 colors again, ahead of its window, as for
+  an emphasis change in the middle of a frame.
 * **A band, not a panel.** A band across the screen keeps the dimming per row. A see-through panel
   of any other shape would need a second, dimmed copy of each row's colors for the pixels inside it:
   about 3.3 KiB more, and twice core 1's encoding of colors.
@@ -169,7 +169,7 @@ columns with glyphs once per row of cells, and skips the glyphs' rows that have 
 the overlay and the palette 2 lines before a frame's first line, and core 0 changes them only in the
 vertical blank before that (`output_wait_for_blank()`), so they never tear.
 
-The PC's programs keep the frame as the board does, as palette indices with each line's colors
+The PC programs keep the frame as the board does, as palette indices with each line's colors
 (`FrameBuffer`), and decode it with the overlay when showing or capturing it. So captures and tests
 show what the board shows, and a paused game can be shown again. In the CRT picture, the decoder
 mixes the overlay into the signal, as the board's composite output does.
@@ -193,9 +193,9 @@ loaded. Each read goes through the whole folder, counting its entries (for the s
 keeping those that come next after a given entry, or before it when scrolling up. Scrolling past the
 run reads the folder again, and keeps an eighth of the loaded names for turning back. Most names are
 dropped after a comparison or two, and those pushed out are only removed once the memory fills, so
-sorting takes little of a read's time. The folder's path and the entry that bounds the run (the
-start of its title) are kept separately from the list, so that the folder and the focus survive a
-game. Hundreds of names sharing that start would stop the list at the run's end.
+sorting takes little of a read's time. The folder path and the entry that bounds the run (the start
+of its title) are kept separately from the list, so that the folder and the focus survive a game.
+Hundreds of names sharing that start would stop the list at the run's end.
 
 **Recent ROMs** are a text file, `mite/recent.txt`: one path per line, from the root with a leading
 slash, newest first. `RomFolder` lists them by reading the file into its memory and ending the lines
@@ -214,9 +214,9 @@ in place.
 
 **Colors.** Home has its own colors, after the NES's 64 in the palette (`select_home_palette()`). So
 when switching between a game and Home, the lines still on screen keep their colors. Each line's 32
-colors are its band's background shade and Home's other colors, with a set per 10 lines: 24 sets per
-frame, within the board's 32. The separators' light line and the list's highlight darken downwards
-with the background, each a palette entry per band.
+colors are the background shade of its band and Home's other colors, with a set per 10 lines: 24
+sets per frame, within the board's 32. The separators' light line and the list highlight darken
+downwards with the background, each a palette entry per band.
 
 The palette can grow to 255 colors, as the lines' color indices are bytes, and 0xFF stands for none.
 Cover art could use that, though each of its lines would still show at most 32 colors. With no game

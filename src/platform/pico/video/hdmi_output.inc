@@ -95,10 +95,10 @@ static void MITE_NEVER_INLINE __scratch_x("hdmi") encode_audio(IslandSymbols& is
 }
 #endif
 
-// The DMA IRQ's work at the start of each line's active part, once the DMA is in it: has point(kind,
-// island) point the DMA to the next line, which carries the infoframes in the vertical blank, the
-// clock about every millisecond, and the audio samples once a packet's worth is due (waiting out the
-// vertical sync, as their headers are encoded outside it).
+// What the DMA IRQ does at the start of each line's active part, once the DMA is in it: has
+// point(kind, island) point the DMA to the next line, which carries the infoframes in the vertical
+// blank, the clock about every millisecond, and the audio samples once a packet's worth is due
+// (waiting out the vertical sync, as their headers are encoded outside it).
 MITE_ALWAYS_INLINE static void start_next_line(auto point)
 {
     auto& o = output;

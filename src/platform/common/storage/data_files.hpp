@@ -7,7 +7,7 @@
 
 namespace mite {
 
-// What the frontends keep, from the storage's root: the current folder on the PC, the SD card's on
+// What the frontends keep, from the storage root: the current folder on the PC, the SD card root on
 // the board (see io.hpp).
 
 inline constexpr const char* DATA_DIR = "mite"; // which holds the files below
@@ -21,8 +21,8 @@ IOResult read_settings(Settings& settings);
 // The ROMs recently opened from Home's list (see RomFolder)
 inline constexpr const char* RECENT_PATH = "mite/recent.txt";
 
-// A game's saves share a folder, "mite/store/<crc>/", keyed by its ROM's RomId, so renaming or
-// moving the ROM, or another header, keeps them.
+// A game's saves share a folder, "mite/store/<crc>/", keyed by the RomId of its ROM, so renaming
+// or moving the ROM, or another header, keeps them.
 inline constexpr const char* SAVE_DATA_DIR = "mite/store";
 
 // Identifies a ROM file: the CRC-32 of the ROM after its iNES header (as ROM databases list it)
@@ -66,8 +66,8 @@ struct SaveSlots final
 
 SaveSlots list_save_slots(RomId id);
 
-// The cart's battery RAM (emu_battery_ram()) in the game's folder, raw as other emulators keep it, and
-// written only if it changed since read or written. Without a battery, or until loaded, it does
+// The cart battery RAM (emu_battery_ram()) in the game's folder, raw as other emulators keep it,
+// and written only if it changed since read or written. Without a battery, or until loaded, it does
 // nothing.
 class BatterySave final
 {
@@ -88,8 +88,9 @@ private:
     bool writable_ = false;
 };
 
-// The ROM's .sav: a cart's battery RAM as some ROMs come with it and other emulators keep it, beside
-// the ROM and named after it. Kid Dracula (Castlevania Anniversary Collection) ships its screens' data in one.
+// The ROM's .sav: cart battery RAM as some ROMs come with it and other emulators keep it, beside
+// the ROM and named after it. Kid Dracula (Castlevania Anniversary Collection) ships its screen
+// data in one.
 // Not for a disk.
 
 // Before emu_initialize(), for a game without a battery.sav: copies its ROM's .sav there if of the

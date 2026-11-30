@@ -47,7 +47,7 @@ private:
         set_chr_bank_index(0, regs[REG_CHR] & 0x03);
         emu_set_nametable_layout(NAMETABLE_LAYOUTS[regs[REG_MODE] & 0x03]);
 
-        // the size of the game's outer bank says how many of the inner bank's bits count
+        // the size of the game's outer bank says how many inner bank bits count
         u8 mask = (2 << ((regs[REG_MODE] >> 4) & 0x03)) - 1;
         u8 outer = regs[REG_OUTER_BANK] << 1;
         u8 inner = regs[REG_INNER_BANK] & 0x0F;

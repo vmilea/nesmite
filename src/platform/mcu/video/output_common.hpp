@@ -13,7 +13,8 @@ namespace mite {
 inline constexpr u32 NES_WIDTH = 256;
 inline constexpr u32 NES_HEIGHT = 240;
 inline constexpr u32 GROUPS_WIDE = (NES_WIDTH + 6) / 7;
-// A line's colors in lane_colors: its 32, then the overlay's, for the levels of its glyphs, and black
+// A line's colors in lane_colors: its 32, then those of the overlay, for the levels of its
+// glyphs, and black
 inline constexpr u32 SLOT_SHADOW = 32; // also for the spare level
 inline constexpr u32 SLOT_TEXT = 33; // by ramp, at the line's row of the glyphs
 inline constexpr u32 SLOT_BLACK = SLOT_TEXT + OVERLAY_RAMPS; // past the scaled picture, and where cropped

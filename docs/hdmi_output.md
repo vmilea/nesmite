@@ -46,15 +46,15 @@ tenth as fast.
 
 Per lane, a DMA data channel feeds the state machine. It is chained to a control channel, which
 loads it with the line's next segment: porch, sync, packet or picture. Each kind of line (a picture
-row, a black row, the blank, the vertical sync) has its list of segments, built at startup. At the
-start of each line's picture, an IRQ points the control channels to the next line's list.
+row, a black row, the blank, the vertical sync) has its list of segments, built at startup. As a
+line's picture starts, an IRQ points the control channels to the list for the next line.
 
 ### From the HSTX
 
 The HSTX shifts out 2 bits per lane per cycle of its clock, the system clock halved at 480p: 5
 cycles per pixel. A single DMA channel feeds it commands with a pixel count: RGB words, which it
 encodes, or raw symbols for the blanking and the islands. A control channel and the line IRQ manage
-its lists as in the PIO's driver. Core 1 writes RGB words, so none of the PIO's tricks are needed.
+its lists as in the PIO driver. Core 1 writes RGB words, so none of the PIO tricks are needed.
 
 
 ## Wide scaling
@@ -64,7 +64,7 @@ at their shape: it shows each group of 7 NES pixels as 8 output pixels per row o
 480p, 24 at 720p). At either resolution, 7 is the smallest group that ends on an output pixel's
 edge. Where an output pixel lies over the edge between two NES pixels, it mixes them by the part of
 it each covers, and the second half of a group mirrors the first. At 720p, a quarter of the output
-pixels mix, against 3/8 at 480p, so edges are sharper. The HSTX's driver mixes RGB values, the PIO's
+pixels mix, against 3/8 at 480p, so edges are sharper. The HSTX driver mixes RGB values, the PIO one
 uses a table ([below](#wide-scalings-mixed-pixels)).
 
 Making each NES pixel a whole number of output pixels wide instead (2 or 3 at 480p) shimmered while
@@ -113,8 +113,8 @@ the colors 3 to 4 times faster. The borders never change either, so they're only
 scaling changes.
 
 **The line is unpacked first, then scaled.** Unpacking turns each pixel into a byte: the offset of
-its color in the table. The menu's text is drawn into these bytes, with its colors after the game's
-32 in the same table. Scaling then looks up each pixel's word in each lane. Unpacking first costs
+its color in the table. The menu text is drawn into these bytes, with its colors after the game's 32
+in the same table. Scaling then looks up each pixel's word in each lane. Unpacking first costs
 nothing: on the M33 and RISC-V, it's slightly faster than unpacking while scaling. The RP2040's M0+
 has too few registers for three lanes at once, so it scales one lane at a time.
 
@@ -169,7 +169,7 @@ too short.
 * **Strict TVs** need, in HDMI mode, the video preamble and guard band before each line's picture,
   the islands' preambles and guard bands, and an AVI InfoFrame every frame or two. Some also need
   pull-ups on the DDC wires (the display's control bus). Not every board has them, so the firmware
-  enables the chip's own on the DDC pins that the board's file names.
+  enables the chip's own on the DDC pins named by the board file.
 
 
 ## The deadline
@@ -203,8 +203,8 @@ Core 0 pays little for the output: some bus contention, mostly from the DMA.
 
 ### Measuring core 1
 
-Enable core 1's cycle counter in `start_signal()`: the DWT, `mcountinhibit` and the RP2040's SysTick
-are per core, and `main()` only enables core 0's. Subtract the IRQ's time from regions it can
+Enable core 1's cycle counter in `start_signal()`: the DWT, `mcountinhibit` and the RP2040 SysTick
+are per core, and `main()` only enables core 0's. Subtract the IRQ time from regions it can
 interrupt. Counters inside the IRQ handler miss its entry and exit, which take longer on RISC-V,
 whose IRQs go through the SDK's dispatcher (`isr_riscv_machine_external_irq`).
 
@@ -242,7 +242,7 @@ it.
 
 ## Signal quality
 
-* **From the PIO, the clock's phase** against the data is the same in every build: the clock's state
+* **From the PIO, the clock phase** against the data is the same in every build: the clock state
   machine starts with the lanes, and a delay in its first lap sets the phase. A clock made by PWM,
   started a few cycles after the lanes, left the phase to depend on the code's layout.
 * **The DMA must not read flash** while the output runs. Its reads go out one at a time, so the

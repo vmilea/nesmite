@@ -1,5 +1,5 @@
-# Sourced by the scripts that build. A build's name is a preset of CMakePresets.json (the PC's
-# builds), or else a firmware's name (MITE_BUILD, see src/platform/pico/build_name.cmake).
+# Sourced by the scripts that build. A build name is a preset of CMakePresets.json (the PC builds),
+# or else a firmware name (MITE_BUILD, see src/platform/pico/build_name.cmake).
 
 # Configures the named build in the given folder, passing on the other arguments
 configure_build() {

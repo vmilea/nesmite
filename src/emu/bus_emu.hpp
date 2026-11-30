@@ -130,7 +130,7 @@ MITE_ALWAYS_INLINE void mem_write_inlined(u16 addr, u8 val)
                 if (val & 1) {
                     u16 states = frontend_get_controller_states();
                     if (cart.mapper_id == 105) {
-                        states |= (states & 0x08) << 8; // controller 1's Start: the competition starts from 2's
+                        states |= (states & 0x08) << 8; // Start on controller 1 presses it on 2 too, which starts the competition
                     }
                     u16 opposite = states & (states >> 1) & 0x5050; // up and down, left and right
                     states &= ~(opposite * 3);

@@ -45,7 +45,7 @@ extern bool light_gun_connected;
 extern bool port2_device;
 
 // Overclocking: during the extra lines, only the CPU runs. The devices that keep time (the APU, the
-// mapper's deadline and sound) stand still, their times delayed past the extra lines, and the CPU's
+// mapper deadline and sound) stand still, their times delayed past the extra lines, and CPU
 // accesses to them take effect when they resume.
 extern MITE_MAPPER_API bool devices_paused;
 extern MITE_MAPPER_API u32 devices_resume_time;

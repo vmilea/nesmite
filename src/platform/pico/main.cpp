@@ -298,7 +298,7 @@ void frontend_end_frame()
     }
 }
 
-// Home's line, followed by its list on the RP2040, in the cart's memory
+// Home's line, followed by its list on the RP2040, in the cart memory
 static u8* home_pixels()
 {
     return reinterpret_cast<u8*>(mem_pool().begin());
@@ -370,7 +370,7 @@ MITE_COLD void BoardFrontend::show_home()
 }
 
 // From PSRAM, or the ROM cache, where it's copied first unless there already (rom_cache_add_file()).
-// The cart's memory is the copy's buffer, and the recent list's.
+// The cart memory is the buffer for the copy, and for the recent list.
 MITE_COLD const char* BoardFrontend::load_entry(u32 index)
 {
     home.show_status("LOADING...");
@@ -540,7 +540,7 @@ static void run()
     };
 
     app.hash_output = (ctl.flags & FLAG_HASH_OUTPUT) != 0;
-    // The card's settings (with FLAG_SD) or the defaults, with the host's options given (not 0) over
+    // The card settings (with FLAG_SD) or the defaults, with the host's options given (not 0) over
     // them. Returns false if the card's couldn't be read.
     auto load_settings = [&]() MITE_COLD {
         // the SD card, mounted with FLAG_SD
@@ -663,8 +663,8 @@ static void run()
 #if PICO_RP2040
     frontend.home_memory = mem_pool().sub(256);
 #else
-    // Home's alone, and with the data: the code's half of the SRAM must have room for it before
-    // RISC-V's linker relaxes calls
+    // Home's alone, and with the data: the code half of the SRAM must have room for it before the
+    // RISC-V linker relaxes calls
     alignas(2) static byte home_list[64 * 1024];
     frontend.home_memory = home_list;
 #endif
@@ -681,7 +681,7 @@ static void run()
 #define MITE_BUILD_USB ""
 #endif
     frontend.home.build_info = psram().is_empty() ? MITE_BUILD MITE_BUILD_USB ")" : MITE_BUILD MITE_BUILD_USB ", PSRAM)";
-    // The host's ROM, from its state if given. Cold, as the state's code (called only from here and
+    // The host's ROM, from its state if given. Cold, as the state code (called only from here and
     // at the end) would be inlined into run().
     auto start_host_rom = [&]() MITE_COLD {
         frontend.rom_id = cached_rom_id(*reinterpret_cast<const CachedRomHeader*>(ctl.entry_addr));
@@ -869,7 +869,7 @@ static void run()
 
 extern "C" u8 __cold_bss_start__[], __cold_bss_end__[];
 
-// Right after the SDK's clock setup (PICO_RUNTIME_INIT_CLOCKS, "00500"), and so its memset's,
+// Right after the SDK clock setup (PICO_RUNTIME_INIT_CLOCKS, "00500"), and so after its memset,
 // before the static constructors. .cold_bss lies outside the range the SDK zeroes, and
 // flash_start() sets some of it.
 static void start_before_constructors()
@@ -909,7 +909,7 @@ int main()
     frontend.standalone = start == STANDALONE_MAGIC;
     if (frontend.standalone) {
         // started by the loader at power-up or for a restart, without the host: Home on the TV, until
-        // powered off, at the restart's resolution, or else the card's (run())
+        // powered off, at the restart resolution, or else the card's (run())
         request = (request & 0xFFFFFF) == RESTART_TAG ? (request >> 24) | RESTARTED : 0;
         u32 resolution = request & 3;
         u32 previous = request >> 2 & 3;

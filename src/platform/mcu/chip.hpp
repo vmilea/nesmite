@@ -26,7 +26,7 @@ MITE_ALWAYS_INLINE u32 time_us()
     return time_us_32();
 }
 
-// Core 1's code, where its instruction fetches never wait on core 0's accesses: scratch X, a bank
+// Core 1 code, where its instruction fetches never wait on core 0's accesses: scratch X, a bank
 // only core 1 and the DMA use
 #define MITE_CORE1_CODE __scratch_x("output")
 

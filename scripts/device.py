@@ -24,7 +24,7 @@ the video and audio output and compares them, and the final save state, with the
 (with --live, the audio rate follows the output, so only the video).
 --from-state starts from a save state, --to-state saves the final one (both streamed over SWD, as
 the firmware doesn't keep whole states in RAM). Without a ROM, it runs Home (the screen listing the
-SD card's folders with --sd, else empty) instead, where A starts a game and the quick menu's Quit
+SD card folders with --sd, else empty) instead, where A starts a game and Quit in the quick menu
 returns (with a ROM, Quit ends the run). It leaves the SD card alone (default
 settings, saving disabled) unless --sd.
 
@@ -132,7 +132,7 @@ def flash_end(ocd, chip):
 
 
 def cached_rom_header(rom, seq=0, extent=0):
-    """A cache entry's header page, ending with the ROM's iNES header."""
+    """The header page of a cache entry, ending with the ROM's iNES header."""
     fields = (seq, extent, len(rom), zlib.crc32(rom[INES_HEADER_SIZE:]), rom[:INES_HEADER_SIZE])
     check = zlib.crc32(CACHED_ROM_HEADER.pack(0, 0, *fields)[8:])
     return CACHED_ROM_HEADER.pack(ROM_CACHE_MAGIC, check, *fields)

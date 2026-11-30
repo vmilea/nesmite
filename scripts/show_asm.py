@@ -3,8 +3,8 @@
 
 e.g. show_asm.py --build pico2_riscv_hdmi src/emu/apu.cpp
 
-Takes the file's command from the build's compile_commands.json (configure the build first) and
-compiles it without LTO, so inlining across files differs from the firmware's.
+Takes the command for the file from the build's compile_commands.json (configure the build first)
+and compiles it without LTO, so inlining across files differs from the firmware's.
 """
 
 import argparse

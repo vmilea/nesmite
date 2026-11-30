@@ -15,7 +15,7 @@ static constexpr u32 NO_BIOS = sizeof(FDS_BIOS_CRCS) / sizeof(FDS_BIOS_CRCS[0]);
 MITE_COLD FdsSides fds_sides(Span<const byte> data, u32 file_size)
 {
     if (16 <= data.size() && memcmp(data.begin(), "FDS\x1A", 4) == 0) {
-        // the file's whole sides, as some headers count more (Othello (DV 2)'s says 2, for 1)
+        // whole sides in the file, as some headers count more (Othello (DV 2) says 2, for 1)
         u32 count = (file_size - 16) / FDS_SIDE_SIZE;
         return {16, count <= 255 ? count : 0};
     }

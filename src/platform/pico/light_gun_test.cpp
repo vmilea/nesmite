@@ -5,9 +5,9 @@
 
 using namespace mite;
 
-// Measures the light gun's light sensor against an LED flashed in front of its lens, as a CRT's
+// Measures the light gun's light sensor against an LED flashed in front of its lens, as a CRT
 // picture would flash under it, then the trigger while the LED stays lit, and reports over RTT to
-// scripts/device.py's light_gun_test.
+// light_gun_test in scripts/device.py.
 
 extern "C" {
 // 1 once started (RTT ready), 2 once the report is complete

@@ -17,7 +17,7 @@ enum NesPaletteId : u8
     NES_PALETTES,
 };
 
-// A line's colors: the NES's 64, then the UI's (Home's), up to 254 (0xFF is none)
+// The colors on a line: the 64 NES colors, then the UI colors (for Home), up to 254 (0xFF is none)
 inline constexpr u32 NES_COLORS = 64;
 
 // The colors of the palette in use, as RGB: the NES's 64 (FBX Smooth until another is selected)
@@ -34,7 +34,7 @@ MITE_ALWAYS_INLINE constexpr u32 deemphasize(u32 c)
     return (c * 6875) >> 13;
 }
 
-// A color as ARGB: the NES's with the emphasis bits (PPUMASK bits 5-7: red, green, blue), or the UI's
+// A color as ARGB: an NES color with the emphasis bits (PPUMASK bits 5-7: red, green, blue), or a UI color
 MITE_ALWAYS_INLINE u32 nes_color(u32 emphasis, u32 color)
 {
     if (color >= NES_COLORS) {

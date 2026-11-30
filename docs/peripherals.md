@@ -34,7 +34,7 @@ two drivers reads its buttons and sticks (`GamepadState`):
   report descriptor, so any generic HID gamepad works, as do the DualShock 4 and the DualSense. It
   assumes the buttons are numbered as on SNES-style gamepads, or on Sony's, so on other gamepads
   some buttons may be in other places.
-* **Xbox gamepads** (`gamepad_xbox.cpp`). NESmite's own TinyUSB driver, modeled on Linux's `xpad`.
+* **Xbox gamepads** (`gamepad_xbox.cpp`). NESmite's own TinyUSB driver, modeled on `xpad` in Linux.
   It handles Xbox 360 and other XInput gamepads, and Xbox One and Series gamepads.
 
 The chip's USB controller polls each gamepad by itself, every 2 ms. The interval that the gamepad
@@ -79,11 +79,11 @@ and can be plugged in and unplugged at any time. Two things get in the way on ot
   never connects. Low-speed gamepads work through a hub that is plugged in before power-up.
 * **RP2350 A2 chips** have erratum E9: once something has pulled a GPIO high, its pull-down can't
   bring it low again. The data lines then stay high, and the firmware never sees a device. An
-  external 4.7 kΩ pull-down on each of D+ and D- fixes it. It must be 8.2 kΩ or less to overcome
-  E9's leakage, and large enough that a device's 1.5 kΩ pull-up still wins. A4 chips don't need
-  these resistors. On an RP2350-PiZero with an A2 chip, the D+ pull-up adds to the problem: the
-  firmware sees a device only if it's there at power-up, so only a full-speed gamepad plugged in
-  directly, or a hub, works.
+  external 4.7 kΩ pull-down on each of D+ and D- fixes it. It must be 8.2 kΩ or less to overcome the
+  E9 leakage, and large enough that a device's 1.5 kΩ pull-up still wins. A4 chips don't need these
+  resistors. On an RP2350-PiZero with an A2 chip, the D+ pull-up adds to the problem: the firmware
+  sees a device only if it's there at power-up, so only a full-speed gamepad plugged in directly, or
+  a hub, works.
 
 ### Known problems
 

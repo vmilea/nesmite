@@ -1,6 +1,6 @@
 # Sourced by the scripts that judge pictures, with $root the repo: captures a game frame per scene of
 # the test plan's scenes list (scripts/test_plan.py), as raw colors. A scene is a line of the list: the
-# game's file name, the scene's name, the frame and the input that reaches it.
+# game's file name, the scene name, the frame and the input that reaches it.
 # $1: mite_headless, $2: where to put them.
 capture_scenes()
 {

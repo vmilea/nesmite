@@ -5,8 +5,8 @@
 
 namespace mite {
 
-// About the NES's timing, which clones are made for: the latch pulse, then each clock pulse's low and
-// high halves, after which the next button is on the data line
+// About the NES timing, which clones are made for: the latch pulse, then the low and high halves of
+// each clock pulse, after which the next button is on the data line
 static constexpr u32 LATCH_NS = 2000;
 static constexpr u32 CLOCK_HALF_NS = 1000;
 

@@ -7,7 +7,7 @@
 
 namespace mite {
 
-// The firmware's side of scripts/device.py's mailbox (control.hpp), which is read and written a few
+// The firmware side of the scripts/device.py mailbox (control.hpp), which is read and written a few
 // times per frame at most. C linkage keeps the name plain.
 extern "C" volatile Control device_control;
 

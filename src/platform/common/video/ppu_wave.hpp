@@ -4,9 +4,9 @@
 
 namespace mite {
 
-// The NES's video signal, from NESdev's NTSC video page: levels into 75 ohms, and the wave the PPU makes
-// of a color, a level per half clock of its color generator. One counter of 12 runs through the pixels
-// and the burst, 8 half clocks per pixel.
+// The NES video signal, from the NTSC video page on NESdev: levels into 75 ohms, and the wave the
+// PPU makes of a color, a level per half clock of its color generator. One counter of 12 runs
+// through the pixels and the burst, 8 half clocks per pixel.
 
 inline constexpr double BLANK_VOLTS = 0.312;
 inline constexpr double SYNC_VOLTS = 0.048;
@@ -39,7 +39,7 @@ constexpr double ppu_volts(u32 color, u32 emphasis, u32 phase)
     return attenuated ? (high ? HIGH_ATTENUATED : LOW_ATTENUATED)[row] : (high ? HIGH : LOW)[row];
 }
 
-// How much later each palette row's chroma comes, in half clocks: between the 2C02E's and the 2C02G's
+// How much later the chroma of each palette row comes, in half clocks: between 2C02E and 2C02G
 inline constexpr double PPU_ROW_TURN = 0.125;
 
 } // namespace mite

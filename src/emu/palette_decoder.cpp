@@ -26,7 +26,7 @@ MITE_ALWAYS_INLINE static void set_colors(const ScanlineColors& new_colors, u16 
     }
 }
 
-// PPUMASK's emphasis bits as red, green, blue: a Dendy's PPU swaps the first two, as a PAL one does
+// The PPUMASK emphasis bits as red, green, blue: a Dendy PPU swaps the first two, as a PAL one does
 MITE_ALWAYS_INLINE static u32 emphasis_of(u8 ppu_mask)
 {
     u32 emphasis = ppu_mask >> 5;

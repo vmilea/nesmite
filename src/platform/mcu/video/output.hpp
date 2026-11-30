@@ -89,8 +89,8 @@ void output_wait_near_line(u16 y, u32 lead);
 // The colors of the scanline begun last and of the ones after it.
 void output_set_colors(const ScanlineColors& colors);
 
-// Whether odd frames skip a dot (Frontend::odd_frames_skip_dot()), for composite's color pattern: set
-// before a frame's first scanline, for the output's next frame (later ones too, until set again).
+// Whether odd frames skip a dot (Frontend::odd_frames_skip_dot()), for the composite color pattern:
+// set before a frame's first scanline, for the next output frame (later ones too, until set again).
 void output_set_odd_frames_skip_dot(bool skip);
 
 // Whether a frame begun now would be shown next, not after the last frame written.

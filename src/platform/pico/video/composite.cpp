@@ -47,7 +47,7 @@ MITE_ALWAYS_INLINE static u32 next_line_slot(u32 slot)
     return slot == 0 ? 2 : slot - 1;
 }
 
-// A word's slot after one, and a line's after a line a word short
+// The slot of a word after one, and of a line after a line a word short
 static_assert((H_TOTAL - 1) % SLOTS == 1);
 MITE_ALWAYS_INLINE static u32 next_word_slot(u32 slot)
 {
@@ -80,7 +80,7 @@ static constinit const u32 __scratch_x("composite_tables") BLANK_WORD = DAC.blan
 static constexpr PpuTable __scratch_x("composite_tables") PPU = ppu_table();
 
 static constexpr u32 VIDEO_SM = 0;
-// The PIO's window of 32 GPIOs (from 0, or 16 on the RP2350) that holds the DAC's GPIOs
+// The PIO's window of 32 GPIOs (from 0, or 16 on the RP2350) that holds the DAC GPIOs
 static constexpr u32 PIO_GPIO_BASE = COMPOSITE_GPIO_BASE + DAC_BITS <= 32 ? 0 : 16;
 static_assert(COMPOSITE_GPIO_BASE + DAC_BITS <= PIO_GPIO_BASE + 32);
 // output lines before a frame's first window where core 1 takes the overlay and the palette
@@ -219,8 +219,8 @@ MITE_ALWAYS_INLINE static bool line_bright()
 }
 #endif
 
-// At the end of each line's active part (or a vertical sync line's sync), with the rest of the line
-// to send: points the control channel to the next line.
+// At the end of each line's active part (or the sync of a vertical sync line), with the rest of
+// the line to send: points the control channel to the next line.
 static void __scratch_x("composite") handle_dma_irq()
 {
     auto& o = output;

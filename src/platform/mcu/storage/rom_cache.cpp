@@ -90,8 +90,8 @@ MITE_COLD Result<const CachedRomHeader*> rom_cache_add_file(FileReader& file, co
     Span<byte> part = buffer.sub(PAGE_SIZE, (buffer.size() - PAGE_SIZE) / PAGE_SIZE * PAGE_SIZE);
     // an FDS image's sides, if the file has any (fds.hpp)
     FdsSides sides = {};
-    // Fills out with the ROM's next bytes after its iNES header: the file's, or an FDS image's sides,
-    // each padded to FDS_SIDE_STRIDE
+    // Fills out with the next ROM bytes after its iNES header: from the file, or the sides of an
+    // FDS image, each padded to FDS_SIDE_STRIDE
     auto read_part = [&](Span<byte> out, u32 offset) {
         if (sides.count == 0) {
             file.read(out);

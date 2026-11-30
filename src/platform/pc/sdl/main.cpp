@@ -84,7 +84,7 @@ struct App final
     DataBuffer nes20_db;
     FpsLogger fps_logger;
     u8 keyboard_state; // controller 1's buttons from the keyboard
-    SDL_Gamepad* gamepads[2]; // controller 1's (along with the keyboard) and 2's
+    SDL_Gamepad* gamepads[2]; // for controller 1 (along with the keyboard) and 2
     GamepadState gamepad_states[2]; // all 0 without a gamepad
     u8 stick_buttons[2]; // see gamepad_controller_buttons()
     bool light_gun; // on port 2, in place of controller 2
@@ -746,7 +746,7 @@ static void run()
         return state;
     };
 
-    // Refreshes the keyboard's, the gamepads' and the light gun's states.
+    // Refreshes the state of the keyboard, the gamepads and the light gun.
     auto read_input = [&] {
         static constexpr SDL_Scancode KEY_MAP[] = {
             SDL_SCANCODE_KP_5, // A
@@ -851,8 +851,8 @@ static void run()
             }
             if (event.type == SDL_EVENT_DROP_FILE) {
                 frontend.show_home(); // closes the game
-                // kept as recently opened by its path from Home's root, as Home's ROMs are (with "../"
-                // outside it), so that a ROM is listed once however it was opened
+                // kept as recently opened by its path from the Home root, as Home's ROMs are (with
+                // "../" outside it), so that a ROM is listed once however it was opened
                 std::error_code root_error;
                 std::filesystem::path root = std::filesystem::absolute(ROM_ROOT, root_error);
                 std::string recent_path = (ROM_ROOT / std::filesystem::path(event.drop.data).lexically_proximate(root)).generic_string();
@@ -981,8 +981,8 @@ static void run()
         }
     };
 
-    // The picture as shown, without its cropped borders, in screenshots/ as "<ROM's name> (<n>).png" (Home's
-    // as "Home (<n>).png") at the first free n
+    // The picture as shown, without its cropped borders, in screenshots/ as "<ROM name> (<n>).png"
+    // (Home as "Home (<n>).png") at the first free n
     auto save_screenshot = [](const SDL_FRect& where) {
         std::error_code error;
         std::filesystem::create_directories("screenshots", error);

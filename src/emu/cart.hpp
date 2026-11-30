@@ -48,9 +48,9 @@ struct CartConfig
     u8 prg_rom_bits; // Number of bits per PRG ROM bank
     u8 chr_bits; // Number of bits per CHR ROM / RAM bank
     u16 prg_ram_bits_mask;
-    u16 chip_ram_size; // Of the RAM inside a mapper chip: the Namco 163's, or a Bandai cart's serial EEPROM
+    u16 chip_ram_size; // Of the RAM inside a mapper chip: in the Namco 163, or a Bandai cart's serial EEPROM
     u16 chip_nvram_size; // Of the chip RAM, from its start, kept by the battery
-    u8 disk_side_count; // FDS: the header's PRG ROM, while prg_rom_size is the BIOS's
+    u8 disk_side_count; // FDS: the PRG ROM size in the header, while prg_rom_size is the BIOS size
 
     // From the INES_HEADER_SIZE bytes of a header, or why the emulator can't run the cart
     Result<void> parse(const byte* header);

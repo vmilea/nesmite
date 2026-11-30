@@ -102,7 +102,7 @@ private:
         }
     }
 
-    // the FM's level restarts at 0, as the APU's record of it
+    // the FM level restarts at 0, as the APU's record of it
     s32 resync_audio(u32 time) override
     {
         if (fm_) {

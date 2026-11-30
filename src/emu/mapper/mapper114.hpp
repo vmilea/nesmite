@@ -5,7 +5,7 @@
 
 namespace mite {
 
-// Mapper 115 behind scrambled registers, with the older MMC3's IRQ (Aladdin hangs on the newer one's)
+// Mapper 115 behind scrambled registers, with the older MMC3 IRQ (Aladdin hangs on the newer one)
 class Mapper114 final : public Mapper115
 {
 public:

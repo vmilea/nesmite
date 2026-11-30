@@ -31,8 +31,8 @@ static constexpr u32 IEC_BLOCK_FRAMES = 192; // of the channel status (IEC 60958
 static_assert(IEC_BLOCK_FRAMES % SAMPLES_PER_PACKET == 0); // a block starts with a packet
 
 // A video mode (CEA-861): a line's blanking pixels (front porch, sync, back porch) and active ones, a
-// frame's active lines, front porch, sync and lines in all, the syncs' active level, and the pixel
-// each line's island starts at. The rest follows from those and the output's timing (hdmi_mode()).
+// frame's active lines, front porch, sync and lines in all, the active sync level, and the pixel
+// each line's island starts at. The rest follows from those and the output timing (hdmi_mode()).
 struct HdmiMode final
 {
     u32 h_front_porch;

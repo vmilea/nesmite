@@ -15,8 +15,8 @@ namespace mite {
 
 void nes_gamepads_start();
 
-// The buttons as the NES reads them (bit 0 A, B, Select, Start, Up, Down, Left, bit 7 Right), set if
-// pressed: controller 1's in the low byte, controller 2's in the high one. Both are read at once, in
+// The buttons as the NES reads them (bit 0 A, B, Select, Start, Up, Down, Left, bit 7 Right), set
+// if pressed: controller 1 in the low byte, controller 2 in the high one. Both are read at once, in
 // about 18 us.
 u16 nes_gamepads_read();
 

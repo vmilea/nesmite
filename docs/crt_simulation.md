@@ -43,8 +43,8 @@ The CPU makes the signal and decodes it, and the GPU draws the tube.
 model's filters on it.
 
 * It works at a sample per half clock, 12 per subcarrier cycle, which fits the PPU's wave exactly.
-* Each palette row's color comes slightly later than the last (the PPU's differential phase), made
-  by mixing in a share of the half clock before.
+* Each palette row's color comes slightly later than the last (the PPU differential phase), made by
+  mixing in a share of the half clock before.
 * The filters are causal, so several lines run side by side with GCC's vector extensions: 8 with
   AVX2, which the PC build enables, and 4 without.
 * It needs no sync or burst to find: a line's phase is `4 * (line + frame) mod 12`.
@@ -82,12 +82,11 @@ Averaging happens in linear light throughout. `scripts/build_shaders.sh` compile
   apart. One phase per frame would make them shimmer at 30 Hz, and flicker on a display that isn't
   at a multiple of 60 Hz. Battletoads' 3 phases are averaged, which cancels its crawl.
 * **Menus and Home** go into the signal, as on the board's composite output. So they look like
-  what's around them, and the window keeps its shape when a game closes. The overlay's glyphs
-  replace a line's dots in the decoder's own copy, never in the frame buffer, and its dimming scales
-  the game's wave above blanking. These colors have no NES wave, so `rgb_wave()` makes one: a sine
-  that a standard matrix reads back as just that color, with full scale at a NES's `$20`. Red push
-  acts on it as on a game. Small text gets soft, with slight fringes, but stays readable on all
-  presets.
+  what's around them, and the window keeps its shape when a game closes. The overlay glyphs replace
+  dots in the decoder's own copy of a line, never in the frame buffer, and its dimming scales the
+  game's wave above blanking. These colors have no NES wave, so `rgb_wave()` makes one: a sine that
+  a standard matrix reads back as just that color, with full scale at a NES's `$20`. Red push acts
+  on it as on a game. Small text gets soft, with slight fringes, but stays readable on all presets.
 * **Brightness.** The screen shows 0.75 of the tube's light, on all presets and screen sizes, so
   that they look alike. Nothing compensates for the scanlines: a spot keeps its light, so before the
   0.75, white averages 1, and peaks at 1.04 to 1.12. The headroom is for the mask's bright stripes,
@@ -98,11 +97,11 @@ Averaging happens in linear light throughout. `scripts/build_shaders.sh` compile
   * Stripes finer than 3 screen pixels are left out, as they would beat against the pixels. Up to
     4K, that's all of the monitor's.
 * **Color.** Decoded by the burst alone, a NES shows less color than other palettes give it. So the
-  presets turn the TV's Color knob up to 1.2, where flat colors come nearest to FBX's Composite
-  Direct and PVM Style palettes. 1.32, which undoes the burst's scaling, overshoots them.
-* **Red push's white.** The matrix belongs on a set with a bluer white than the standard's, which
-  turns the red gun down. On a neutral white, it pushed reds too far. The white is 9300K + 27 MPCD
-  (x 0.281, y 0.311), from others' research, as no measurement of a Sony set's was found. The
+  presets turn the TV Color knob up to 1.2, where flat colors come nearest to FBX's Composite Direct
+  and PVM Style palettes. 1.32, which undoes the burst's scaling, overshoots them.
+* **The red push white.** The matrix belongs on a set with a bluer white than the standard one,
+  which turns the red gun down. On a neutral white, it pushed reds too far. The white is 9300K + 27
+  MPCD (x 0.281, y 0.311), from others' research, as no measurement of a Sony set's was found. The
   picture is shown as an eye adapted to that white sees it (Bradford), as it would look blue on a
   screen otherwise. Only the face shader's color matrix differs, at no cost.
 * **A PC that can't keep up.** SDL's present waits for the GPU, so the game slows down with it, and
@@ -135,7 +134,7 @@ capture of a NES on one was found. So the test also prints how far the colors ar
 palettes' (FBX, Mesen, Sony CXA, NESdev's 2C02G), in lightness and colorfulness. That's no pass or
 fail limit, because those palettes disagree with each other. And the Color knob sets the
 colorfulness here, so it isn't an independent check of that. The comparison undoes the screen's
-0.75, and scales color by the NES's burst, as a TV's automatic control does.
+0.75, and scales color by the NES burst, as a TV's automatic control does.
 
 
 ## Limits
@@ -159,7 +158,7 @@ colorfulness here, so it isn't an independent check of that. The comparison undo
 ## References
 
 * [Lola Retro](https://github.com/zoran123456/lola-retro) (MIT), a CRT shader with sourced figures
-  for TVs, tubes and consoles, in its `docs/sources/`. From it come the spot sizes, the masks'
-  pitches, the tube's gamma and phosphors, and the red push's reading of Sony's datasheet.
+  for TVs, tubes and consoles, in its `docs/sources/`. From it come the spot sizes, the mask
+  pitches, the tube gamma and phosphors, and the red push, as read from Sony's datasheet.
 * ["Correct" Color: Some Evidence Related to the NES](https://forums.libretro.com/t/correct-color-some-evidence-related-to-the-nes/48914/149),
   on the libretro forum: real sets' demodulators, and the white they were likely paired with.

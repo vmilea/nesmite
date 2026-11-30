@@ -25,8 +25,8 @@ The debug probe is a Raspberry Pi Pico running the
 On a Pico, SWCLK, SWDIO and GND go to its three debug pads, and the 5 V to its VBUS pin (pin 40).
 
 The probe powers the board. Don't also power a PiZero through its USB-C ports, because their 5 V is
-tied to the header's. The probe's 5 V also powers a gamepad plugged into either of a PiZero's USB-C
-ports through a USB-C OTG adapter. A powered USB hub for the probes is a good idea.
+tied to the header's. The probe's 5 V also powers a gamepad plugged into either USB-C port through a
+USB-C OTG adapter. A powered USB hub for the probes is a good idea.
 
 ### Several probes
 
@@ -52,12 +52,12 @@ use a probe at a time: a second one fails with "probe busy".
 ### Only the reset wired
 
 A board whose SWD pins can't be wired yet (the Feathers need a JST-SH cable for them) can still be
-flashed without pressing its buttons. Wire the probe's reset output (GP1) to the board's RUN pin
-(RST on the Feathers), and connect the grounds. Configure the build with
-`-DMITE_BOOTSEL_VIA_DOUBLE_RESET=ON`: its loader then enters BOOTSEL mode after two resets in a row,
-which adds a pause at every start. Copy that build's `mite.uf2` to the board once by hand. From then
-on, `scripts/usb_flash.py BUILD` builds the firmware, resets the board twice and loads the firmware
-with picotool. It picks the probe as `device.py` does.
+flashed without pressing its buttons. Wire the probe's reset output (GP1) to the RUN pin (RST on the
+Feathers), and connect the grounds. Configure the build with `-DMITE_BOOTSEL_VIA_DOUBLE_RESET=ON`:
+its loader then enters BOOTSEL mode after two resets in a row, which adds a pause at every start.
+Copy that build's `mite.uf2` to the board once by hand. From then on, `scripts/usb_flash.py BUILD`
+builds the firmware, resets the board twice and loads the firmware with picotool. It picks the probe
+as `device.py` does.
 
 
 ## Usage
@@ -100,7 +100,7 @@ What `--help` doesn't say:
   the settings for the run. `run` leaves the card alone unless given `--sd`, so that measurements
   don't depend on it. Without a card, saving is disabled.
 * **`--720p`** sends HDMI at 1280x720, on the boards with HDMI from the HSTX, at its clock and
-  voltage. The SD card's resolution doesn't apply to `device.py`'s runs.
+  voltage. The resolution saved on the SD card doesn't apply to `device.py` runs.
 * **`--live`** paces the run to the video output. The timing leaves out the waiting, so it still
   shows the emulation's cost. The signal only lasts while `device.py` runs: if the monitor shows
   nothing, check its input source.
@@ -144,8 +144,8 @@ firmware while a background run uses it.
   depends on where code falls within the chip's 16-byte fetch blocks. To judge a small change to a
   function, add `MITE_PROFILE_SHIFT(n)` at its top and average runs with n = 0 and 8. On ARM, an
   early constant pool may absorb shifts that aren't a multiple of 4. A shift of 8 keeps each
-  instruction's place within its 4-byte word, so it can't average out RISC-V's fetch alignment:
-  there, measure a change's parts as separate builds.
+  instruction at its place within its 4-byte word, so it can't average out the RISC-V fetch
+  alignment: there, measure each part of a change as a separate build.
 * **Fast-forward output can't be hashed.** Save a 1x and a 4x run with `--to-state` and `cmp` the
   files, on every core.
 * **A cleanup that shouldn't change the firmware:** compare the `objcopy -O binary` images.

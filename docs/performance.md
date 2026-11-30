@@ -14,11 +14,11 @@ and the RP2350's M33 (ARM) and Hazard3 (RISC-V).
 
 Games spend most of their instructions waiting: `LDA $10; BPL` for a flag that the NMI handler sets,
 `JMP *`, or `DEX; BNE` delays. Beyond that, a frame at normal speed goes roughly to the CPU loop,
-the background's drawing, the sprites, and the PPU's dot handlers.
+the background drawing, the sprites, and the PPU dot handlers.
 
 At 4x fast-forward, most frames are hidden ([architecture.md](architecture.md#hidden-frames)), and
 only one frame in four is drawn. The time then goes more to stops than to the 6502 instructions
-within the budget: the PPU's dot handlers, events (mostly the APU's), I/O registers and, for about a
+within the budget: the PPU dot handlers, events (mostly the APU's), I/O registers and, for about a
 tenth of the frame, the bookkeeping of each stop (catching up, and granting a new budget).
 
 
@@ -82,10 +82,10 @@ Each of these was measured to help, and the code depends on it.
   check of its 80 bytes costs about 2%, but a write counter would need every writer of nametable
   memory to bump it.
 * **Pre-shifted tile cache** on the M0+, Hazard3 and the PC, for 6 to 8% on the first two. The
-  background's tile cache is invalidated on every line, so a line's tiles share one byte offset
-  within a word. A cached tile holds its 8 pixels, already shifted to that offset, in 3 zero-padded
-  words. It's drawn with 3 aligned loads, an OR with the previous tile's last word, and 2 aligned
-  stores. The edge tiles overflow into margins around the line buffer. The tag combines the cache's
+  background tile cache is invalidated on every line, so a line's tiles share one byte offset within
+  a word. A cached tile holds its 8 pixels, already shifted to that offset, in 3 zero-padded words.
+  It's drawn with 3 aligned loads, an OR with the previous tile's last word, and 2 aligned stores.
+  The edge tiles overflow into margins around the line buffer. The tag combines the cache's
   generation with the palette (and MMC5's bank): one comparison per tile, and a change of palette
   alone is fixed in place.
 * **Byte slots on the M33.** The pre-shifted cache lost 2.6% there, as the fused tag comparison made
@@ -117,8 +117,8 @@ Each of these was measured to help, and the code depends on it.
 * **Small `memcpy` and `memset`** through pointers of unknown alignment may become library calls, or
   byte loops on RISC-V. GCC for ARM never inlines a fill past a few bytes. Use
   `mem_copy_aligned4()`, `mem_fill_aligned4()` or `std::assume_aligned`.
-* **Register saves.** GCC for ARM saves, on entry and for every path, the registers that a
-  function's heaviest path needs. ARM has 4 scratch registers against Hazard3's 15. So rare heavy
+* **Register saves.** GCC for ARM saves, on entry and for every path, the registers that the
+  heaviest path of a function needs. ARM has 4 scratch registers against Hazard3's 15. So rare heavy
   paths go out of line from short hot ones.
 
 
@@ -167,11 +167,11 @@ Don't retry these without a new idea.
   either worse, or won a code generation lottery that didn't survive a rebuild: comparing
   `tag ^ generation` against `ext`, one flag-setting `orrs` of two differences, separate
   `generation` and `ext` fields, or placement shifts.
-* **Keeping the background's tile cache across lines**, with the tile's fine Y and 4 KiB pattern
-  table in the tag, and invalidation on CHR bank changes and CHR RAM writes rather than on every
-  line. It was correct, but no faster. A tile's pattern row is its fine Y, which changes on every
-  scanline, so an entry is only reusable within its line. Reuse across lines would need all 8 rows
-  of a tile, about 24 KiB in the 3-word format, which isn't worth the RAM.
+* **Keeping the background tile cache across lines**, with the tile's fine Y and 4 KiB pattern table
+  in the tag, and invalidation on CHR bank changes and CHR RAM writes rather than on every line. It
+  was correct, but no faster. A tile's pattern row is its fine Y, which changes on every scanline,
+  so an entry is only reusable within its line. Reuse across lines would need all 8 rows of a tile,
+  about 24 KiB in the 3-word format, which isn't worth the RAM.
 * **Background tile stores with aligned slots, or a misaligned writer**, shifting at every draw: no
   gain. Hazard3 traps on misaligned loads, and fixing bytes with shifts costs about 4 instructions
   per word wherever it's done. The pre-shifted cache shifts once per miss instead.

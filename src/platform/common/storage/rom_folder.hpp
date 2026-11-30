@@ -102,7 +102,7 @@ private:
         return reinterpret_cast<u16*>(memory_.begin());
     }
 
-    // As kept: a ROM's title in a folder, or a recently opened ROM's path
+    // As kept: a ROM's title in a folder, or the path of a recently opened ROM
     MITE_COLD const char* name(u32 index) const
     {
         return reinterpret_cast<const char*>(memory_.begin()) + offsets()[index - first_];

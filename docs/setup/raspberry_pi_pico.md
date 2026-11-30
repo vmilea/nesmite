@@ -62,8 +62,8 @@ Controller 2 OUT --- GP11 | 15     26 | GP20
 
 ### Composite video and I2S audio
 
-The [composite video circuit](composite_video.md)'s C1 to C5, and the [I2S circuit](i2s_audio.md)'s
-BCLK, LRCK, and DIN:
+C1 to C5 of the [composite video circuit](composite_video.md), and BCLK, LRCK, and DIN of the
+[I2S circuit](i2s_audio.md):
 
 ```
                              USB port
@@ -93,8 +93,8 @@ Controller 2 OUT --- GP11 | 15     26 | GP20     --- C5
 
 ### Composite video and PWM audio
 
-The [composite video circuit](composite_video.md)'s C1 to C5, and the [PWM circuit](pwm_audio.md)'s
-L, R, 5 V, and preferred ground:
+C1 to C5 of the [composite video circuit](composite_video.md), and L, R, 5 V, and preferred ground
+of the [PWM circuit](pwm_audio.md):
 
 ```
                              USB port

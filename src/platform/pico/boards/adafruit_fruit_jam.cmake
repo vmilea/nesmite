@@ -2,8 +2,8 @@
 # ports. Only HDMI is supported, with the gamepads on the USB-A ports, which sit behind a hub on the
 # PIO-USB GPIOs. GP11 turns on their 5 V power. The firmware holds the headphone jack's DAC and the
 # Wi-Fi chip in reset with GP22 (main.cpp), as it uses neither. The header has a layout of its own,
-# as its D8 and D9 also go to the Wi-Fi chip's serial port, D9 through a resistor from the Wi-Fi
-# chip's output: D9 carries the gamepads' clock, an output, and D8 the light gun's light sensor.
+# as its D8 and D9 also go to the serial port of the Wi-Fi chip, D9 through a resistor from the
+# chip's output: D9 carries the gamepad clock, an output, and D8 the light gun's light sensor.
 # The HDMI port's DDC lines go to GP20-21. GP47 selects the PSRAM chip.
 set(PICO_BOARD adafruit_fruit_jam)
 set(MITE_DEFAULT_VIDEO_OUTPUT hdmi)

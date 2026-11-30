@@ -372,7 +372,7 @@ MITE_COLD void RomFolder::browse(Home& home, HomeAction action)
         home.focus(0);
         return;
     }
-    // the folder left's name stays past the parent's NUL, moved along at the root to keep its "/"
+    // the name of the folder left stays past the parent's NUL, shifted at the root to keep its "/"
     char* slash = path_ + length - 1;
     while (*slash != '/') {
         slash--;
@@ -458,7 +458,7 @@ MITE_COLD void RomFolder::update_recent(const char* path, bool opened, Span<byte
     if (recent_file_ == nullptr || path_length >= ENTRY_PATH_SIZE) {
         return;
     }
-    // the path's line first if opened, then the file's other lines, read in after it and moved up
+    // the path line first if opened, then the file's other lines, read in after it and moved up
     auto text = reinterpret_cast<char*>(buffer.begin());
     u32 start = opened ? path_length + 2 : 0;
     u32 capacity = (u32)buffer.size() - start - 1;

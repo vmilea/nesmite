@@ -19,10 +19,10 @@ namespace mite {
 // * the scanline IRQ assumes that rendering stays enabled through the frame
 //
 // Keep cold paths out of line (MITE_NEVER_INLINE): LTO speculatively inlines mem_read_low_range() into
-// the CPU's read path, and the audio drain into the MCU's per-scanline handover while it stays small.
+// the CPU read path, and the audio drain into the MCU per-scanline handover while it stays small.
 // Compare the `nm -S` sizes of begin_read_cycle<mem_read_inlined> and frontend_get_scanline with the
 // previous commit after touching them. Helpers called from several places stay out of line too, as
-// copies of them doubled the code's size.
+// copies of them doubled the code size.
 
 class Mapper5 final : public Mapper
 {
@@ -364,7 +364,7 @@ private:
         record_pulses(time);
     }
 
-    // the length counters; out of line, as the CPU's read path may inline this mapper's reads
+    // the length counters; out of line, as the CPU read path may inline this mapper's reads
     MITE_NEVER_INLINE u8 read_audio_status()
     {
         catch_up_audio(emu_device_time());

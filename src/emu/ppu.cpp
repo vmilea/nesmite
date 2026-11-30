@@ -1352,7 +1352,7 @@ MITE_ALWAYS_INLINE static void draw_scanline_background()
     }
 }
 
-// MMC5's vertical split: the MMC5 counts a line's tile fetches, so the split's columns stay at the
+// MMC5 vertical split: the MMC5 counts a line's tile fetches, so the split columns stay at the
 // same place on the screen, moved only by the fine X scroll. Returns the ExRAM offset of the tile
 // at a column (0-33, by fetch) of visible line y, or -1 outside the split.
 static s32 vertical_split_tile(u16 y, u32 column)
@@ -1381,7 +1381,7 @@ static u8 vertical_split_palette(u32 tile)
     return (u8)(((attr >> (((tile >> 4) & 0x04) | (tile & 0x02))) & 0x03) << 2);
 }
 
-// a split tile's pattern bytes, for the low 12 bits of addr: the fine Y is the PPU's (CL boards, as in all known games)
+// a split tile's pattern bytes, for the low 12 bits of addr: the PPU gives the fine Y (CL boards, as in all known games)
 static const u8* vertical_split_pattern(u16 addr)
 {
     return vertical_split.chr_data + (addr & 0x0FFF);
@@ -1500,7 +1500,7 @@ MITE_NEVER_INLINE static bool draw_scanline_until(u16 x)
 
 static constexpr u32 PIPELINE_NEXT_FRAME = UINT32_MAX; // regular_from: the pre-render line's dot 1
 
-// a dot's place among the frame's fetches, which start on the pre-render line
+// a dot's place among the frame fetches, which start on the pre-render line
 MITE_ALWAYS_INLINE static u32 pipeline_position(u16 y, u16 dot)
 {
     return (y == 261 ? 0u : y + 1u) * 341 + dot;
@@ -1841,7 +1841,7 @@ MITE_NEVER_INLINE static void pipeline_end_frame()
     }
 }
 
-// Before a change to what the background's fetches read, from the dot first_read of a tile's 8 (1: the
+// Before a change to what the background fetches read, from the dot first_read of a tile's 8 (1: the
 // nametable byte, 5: the pattern).
 static void draw_scanline_early(u8 first_read, const u8* const* new_bg_data = nullptr)
 {

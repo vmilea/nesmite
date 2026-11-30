@@ -7,7 +7,7 @@
 
 namespace mite {
 
-// Taito TC0690: the TC0190's banks and an MMC3's IRQ counter, whose IRQ comes later
+// Taito TC0690: the TC0190 banks and an MMC3 IRQ counter, whose IRQ comes later
 class Mapper48 final : public Mmc3Mapper<MAPPER_FAMILY_MMC3>
 {
 public:

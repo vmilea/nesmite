@@ -12,7 +12,7 @@
 namespace mite {
 
 // What the frontends people play on (the board's and the SDL window) share around the emulator: the
-// settings and their file, the game's saves, Home with the storage's ROMs, and the quick menu. A
+// settings and their file, the game's saves, Home with the ROMs in storage, and the quick menu. A
 // frontend derives from it, and adds what its output needs to the virtual functions.
 class Frontend
 {
@@ -67,7 +67,7 @@ public:
     void quick_save();
     void quick_load();
 
-    // Whether the picture's odd frames skip a dot, for a composite signal's color pattern: as the game
+    // Whether the picture's odd frames skip a dot, for the composite color pattern: as the game
     // has them (emu_odd_frames_skip_dot()), and in Home as most games do
     bool odd_frames_skip_dot() const;
 

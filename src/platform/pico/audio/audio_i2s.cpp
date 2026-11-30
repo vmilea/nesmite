@@ -19,7 +19,7 @@ static constexpr u32 SM = 1;
 static pio_hw_t* const PIO_BLOCK = pio1;
 static constexpr u32 SM = 0;
 #endif
-static_assert(I2S_DATA_GPIO < 32 && I2S_CLOCK_GPIO + 1 < 32, "I2S's GPIOs must be in the PIO's default window, below 32");
+static_assert(I2S_DATA_GPIO < 32 && I2S_CLOCK_GPIO + 1 < 32, "I2S GPIOs must be in the PIO's default window, below 32");
 
 struct I2sOutput final
 {

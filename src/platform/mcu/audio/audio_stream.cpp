@@ -4,7 +4,7 @@
 
 namespace mite {
 
-// The queue's level at which it takes the next stretched piece, the output's clock thus timing them:
+// The queue level at which it takes the next stretched piece, the output clock thus timing them:
 // high enough to outlast the longest stretch of emulation between checks, low enough to leave room
 // for the piece
 static constexpr u32 FAST_FORWARD_AUDIO_LOW = 320;

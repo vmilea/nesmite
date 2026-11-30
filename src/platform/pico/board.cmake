@@ -16,7 +16,7 @@
 #   MITE_HDMI_CLOCK_GPIO          red) and the clock, each a differential pair (P, then N on the
 #                                 next GPIO)
 #   MITE_HDMI_SWAPPED_PAIRS       1 if each HDMI pair is wired the other way round, N then P
-#   MITE_HDMI_DDC_GPIOS           HDMI's DDC (SCL, SDA), if the board's port has it: idled, not used
+#   MITE_HDMI_DDC_GPIOS           HDMI DDC (SCL, SDA), if the board's port has it: idled, not used
 #   MITE_HDMI_AUDIO_ONLY          1 if HDMI builds play sound over HDMI only: I2S and PWM audio may
 #                                 then share GPIOs with HDMI, and a build with both fails
 #   MITE_SD_CARD_SPI              the SD card in SPI mode, on that SPI instance: the clock, data out
@@ -27,8 +27,8 @@
 #                                 by PIO-USB builds
 #   MITE_NES_GAMEPAD1_GPIOS       each NES gamepad's clock, latch and data, below GPIO 32 (the two
 #   MITE_NES_GAMEPAD2_GPIOS       may share the clock and the latch), gamepad 2 only with gamepad 1
-#   MITE_LIGHT_GUN_SENSOR_GPIO    the light gun's light sensor (port 2's D3) and trigger (D4), which
-#   MITE_LIGHT_GUN_TRIGGER_GPIO   may be NES gamepad 2's data
+#   MITE_LIGHT_GUN_SENSOR_GPIO    the light gun's light sensor (D3 on port 2) and trigger (D4),
+#   MITE_LIGHT_GUN_TRIGGER_GPIO   which may be NES gamepad 2's data
 #   MITE_LIGHT_GUN_TEST_LED_GPIO  an LED in front of the light gun's lens, which stands in for a CRT
 #                                 (mite_light_gun_test, MITE_LIGHT_GUN_LED)
 #   MITE_COMPOSITE_GPIO_BASE      composite video: a GPIO per bit from this one up, least

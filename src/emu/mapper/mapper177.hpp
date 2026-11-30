@@ -6,8 +6,8 @@
 
 namespace mite {
 
-// Hengge's BxROM without bus conflicts, with larger ROMs, mirroring control and PRG RAM banks. Submapper 1's
-// CHR RAM mode and the speech chip of some educational carts aren't emulated.
+// Hengge's BxROM without bus conflicts, with larger ROMs, mirroring control and PRG RAM banks.
+// The CHR RAM mode of submapper 1 and the speech chip of some educational carts aren't emulated.
 class Mapper177 final : public Mapper
 {
 public:

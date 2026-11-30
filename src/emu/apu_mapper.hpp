@@ -6,10 +6,10 @@
 
 namespace mite {
 
-// Expansion audio: the cart's sound, mixed linearly after the APU's channels. Levels are in the
-// units of the APU's squares (SQUARE_WEIGHT per volume step, see apu_square.hpp), and the mix
-// makes them about 1.4 times as loud as the APU's. Changes must be recorded in time order, as the
-// APU's channels do: catch a channel up with its old settings before changing them.
+// Expansion audio: the cart's sound, mixed linearly after the APU channels. Levels are in the
+// units of the APU squares (SQUARE_WEIGHT per volume step, see apu_square.hpp), and the mix
+// makes them about 1.4 times as loud as in the APU. Changes must be recorded in time order, as the
+// APU channels do: catch a channel up with its old settings before changing them.
 MITE_MAPPER_API void apu_add_expansion_delta(u32 time, s32 delta);
 
 // For a synth that makes the output's samples rather than level changes at given times: the entries

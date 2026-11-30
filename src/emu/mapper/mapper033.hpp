@@ -7,7 +7,8 @@
 
 namespace mite {
 
-// The bank registers of Taito's TC0190 and TC0690, at $8000-$BFFF. Unlike the MMC3's, the 2 KiB banks count in 2 KiB.
+// The bank registers of Taito's TC0190 and TC0690, at $8000-$BFFF. Unlike on the MMC3, the 2 KiB
+// banks count in 2 KiB.
 MITE_ALWAYS_INLINE void write_taito_bank_register(u16 addr, u8 val)
 {
     u8 index = addr & 0x03;

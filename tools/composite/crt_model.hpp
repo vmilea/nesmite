@@ -1,8 +1,8 @@
 #pragma once
 
-// A consumer CRT TV in software, to judge a composite signal as a picture. It takes samples in volts
-// and finds everything in them, as a TV does: the syncs, the black level, and the burst, for the
-// color's phase and gain. So any console's timing works, whatever its cycles per line. Slow and
+// A consumer CRT TV in software, to judge a composite signal as a picture. It takes samples in
+// volts and finds everything in them, as a TV does: the syncs, the black level, and the burst, for
+// the color phase and gain. So any console's timing works, whatever its cycles per line. Slow and
 // complete, it's the reference for the live picture, sharing its figures (crt_figures.hpp).
 
 #include <platform/pc/sdl/crt_figures.hpp>
@@ -20,8 +20,8 @@ static constexpr int SAMPLES_PER_CYCLE = 24;
 static constexpr double SAMPLE_HZ = SUBCARRIER_HZ * SAMPLES_PER_CYCLE;
 static constexpr int COMB_SAMPLES = (int)(COMB_CYCLES * SAMPLES_PER_CYCLE);
 
-// Black's level is measured here, past any burst, and the burst inside its gate. Times from the sync's
-// start, in seconds.
+// The black level is measured here, past any burst, and the burst inside its gate. Times from the
+// start of the sync, in seconds.
 static constexpr double CLAMP_START = 8.4e-6;
 static constexpr double CLAMP_END = 9.2e-6;
 static constexpr double BURST_GATE_START = 5.6e-6;
@@ -168,7 +168,7 @@ static Decoded decode(const std::vector<float>& signal, const Tv& tv, size_t lin
         }
         out.bursts[l] = burst;
         // Colors are relative to a burst of 20 IRE at -U, whatever its size: the TV's automatic color
-        // control. The burst's phase is a slow loop's, so a bad line can't throw it.
+        // control. The burst phase comes from a slow loop, so a bad line can't throw it.
         const Complex gain = -0.2 * tv.color / burst;
         for (size_t i = start; i < end; i++) {
             double level = signal[i] - black, carrier = level;
@@ -263,7 +263,7 @@ static Picture scan(const Decoded& d, size_t first_line, int lines, double offse
     return picture;
 }
 
-// The light on the tube's face, of a picture's lines at ROWS_PER_LINE rows each, in the phosphors'
+// The light on the tube face, of a picture's lines at ROWS_PER_LINE rows each, in the phosphor
 // colors. A spot gets wider as it gets brighter, each point spreading its own light, which is kept:
 // this is what blends a bright dither and leaves a dark one sharp. `points_per_dot`: of a dot of
 // 256 per line.
@@ -275,7 +275,7 @@ static Picture raster(const Picture& picture, double points_per_dot, const Tv& t
         int radius;
         std::vector<float> weights;
     };
-    // `center`: where the spot's middle falls from a weight's point
+    // `center`: where the middle of the spot falls from a weight's point
     auto kernels = [&](double sigma_per_spot, double total, double center) {
         std::vector<Kernel> table;
         for (int w = 0; w < WIDTHS; w++) {

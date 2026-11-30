@@ -94,7 +94,7 @@ Pugsley's Scavenger Hunt corrupts its tiles when that happens. Three rules keep 
 Post-render lines end before the point where frames end and states are saved, and vblank lines start
 after it. So neither needs saved state, and a state loads with any setting.
 
-**The devices stand still.** The sound, the APU's frame counter and the mapper's timers see a normal
+**The devices stand still.** The sound, the APU frame counter and the mapper timers see a normal
 frame, as everything that keeps time is delayed by the lines' length. That length is rounded down to
 an even number of cycles, to keep the APU's cycle parity. Multiples of 6 lines need no rounding.
 
@@ -131,8 +131,8 @@ The devices stand still during these lines, while a Dendy's keep running, but th
 same. Against a build with the devices running through them, 38 of 41 games drew the same pictures.
 Without the lines, only 18 did, and a pirate Dragon Quest crashed at boot.
 
-A Dendy's PPU is like a PAL one in two ways: odd frames don't skip a dot, and PPUMASK's red and
-green emphasis bits are swapped.
+A Dendy PPU is like a PAL one in two ways: odd frames don't skip a dot, and PPUMASK's red and green
+emphasis bits are swapped.
 
 In these games, a `$2002` read just before vblank doesn't suppress the flag. Without the skipped
 dot, their frame is a whole number of CPU cycles, so a wait loop could otherwise hit that dot in
@@ -202,9 +202,9 @@ timing) is computed separately from the drawing.
 ### Background
 
 The lines of a tile row read the same nametable and attribute bytes. So most lines are drawn from a
-row plan: the row's distinct tiles, and which one goes at each position. Each line checks the plan's
-copy of those 80 bytes, and rebuilds the plan if they differ, so no writer has to invalidate it. It
-then decodes the distinct tiles at its fine Y, and copies them into place.
+row plan: the distinct tiles in the row, and which one goes at each position. Each line checks the
+plan's copy of those 80 bytes, and rebuilds the plan if they differ, so no writer has to invalidate
+it. It then decodes the distinct tiles at its fine Y, and copies them into place.
 
 Some backgrounds use a tile cache per line instead: those with pattern table switches in the middle
 of a line, CHR latches, or MMC5's extended attributes.
@@ -321,7 +321,7 @@ The supported mappers, with their bank sizes, are listed in `MAPPER_TYPES` (`map
   Company's) tells the PPU when it turns on or off (`ppu_update_chr_latch()`).
 * **MMC5** (mapper 5) is the most involved, and its header's comments list its limitations. Its
   scanline IRQ is approximated from a PPU dot (`ppu_set_scanline_counter_dot()`) rather than from
-  the PPU's address bus, and ExRAM's fill-mode page isn't saved but rebuilt on load.
+  the PPU address bus, and the ExRAM fill-mode page isn't saved but rebuilt on load.
 
 ### Adding a mapper
 
@@ -353,8 +353,8 @@ has cost time or gone wrong so far.
   `pause()`, for overclocking. A time that a game checks by counting its own cycles must keep
   running instead (`Mapper68`).
 * **Nametables at power-up.** `emu_hard_reset()` applies `cart.default_nametable_layout` after the
-  mapper's `hard_reset()`, which overwrites a layout set there. So a PCB's power-up layout belongs
-  in `CartConfig::parse()`.
+  mapper's `hard_reset()`, which overwrites a layout set there. So the power-up layout of a PCB
+  belongs in `CartConfig::parse()`.
 * **How far a test goes.** A title screen proves little. IRQ mistakes show in gameplay's screen
   splits, and a save only in a game whose second run plays differently. Mappers with timers are
   where runs with `--show-every` and `--overclock` find bugs.
@@ -388,10 +388,10 @@ head every 149 1/3 CPU cycles. So the drive costs nothing while its motor is off
 the disk's blocks. The gaps between them and their CRCs are made up as the head passes, which spares
 a 64 KiB copy of the side. A block's size comes from its type, or from its file header.
 
-When a file's data is followed by something other than a block or the side's blank end, the rest of
-the side runs on in the same block. Graphic Editor Hokusai and Jingorou hide their program there
-from the BIOS, behind a file that claims a single byte, and read it as one long block with their own
-loader.
+When a file's data is followed by something other than a block or the blank end of the side, the
+rest of the side runs on in the same block. Graphic Editor Hokusai and Jingorou hide their program
+there from the BIOS, behind a file that claims a single byte, and read it as one long block with
+their own loader.
 
 **Changing sides.** Side A is in the drive at power-on. Most games ask for the other side with their
 own message, then wait to see the drive empty and full again. So the quick menu's flip
@@ -423,7 +423,7 @@ modulation tables in the chip RAM, after the copies.
 
 States are taken between frames, so rendering state that only lives within a frame isn't saved. Keep
 them small: don't save what can be inferred or rebuilt after loading, such as the budget, the tile
-caches, the APU's synthesis state or MMC5's fill page. In debug builds, every save is loaded back
+caches, the APU synthesis state or the MMC5 fill page. In debug builds, every save is loaded back
 and saved again, and the bytes must match.
 
 ### Format
@@ -492,7 +492,7 @@ there, if it's the size of the battery RAM (`import_rom_sav()`). A file of anoth
 so that the game can still save. Disk games are left out.
 
 * The import happens before the cart is inserted, so the size comes from the header
-  (`mem_battery_ram_size()`). On the board, the ROM's path is kept in the cart's memory until then,
+  (`mem_battery_ram_size()`). On the board, the ROM path is kept in the cart's memory until then,
   and inserting the cart would overwrite it.
 * Once copied, it's an ordinary save: the game's own `battery.sav` wins from then on, a loaded save
   state overwrites it, and resets keep it.

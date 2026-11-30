@@ -41,7 +41,7 @@ static constexpr u32 LINE_WORDS = LEAD_WORDS + ACTIVE_WORDS;
 // The NES picture, centered: NES line y shows on output rows 2y and 2y + 1. Its pixels are doubled,
 // or wide, each group of 7 shown as 16 output pixels (585 wide in 37 groups, the last 3 pixels
 // black).
-// the picture's first word in a line's active part, by scaling
+// the first picture word in a line's active part, by scaling
 static constexpr u32 PICTURE_START[SCALING_MODES] = {(ACTIVE_WORDS - NES_WIDTH) / 2, 14};
 static_assert(PICTURE_START[SCALING_WIDE] + GROUPS_WIDE * 8 <= ACTIVE_WORDS);
 
@@ -269,7 +269,7 @@ MITE_ALWAYS_INLINE static void set_line_nes_color(u32 i, u32 emphasis, u32 color
 
 namespace mite {
 
-// Scales a line's unpacked pixels to the output's width, in a set of lane colors, into lanes. Not
+// Scales a line's unpacked pixels to the output width, in a set of lane colors, into lanes. Not
 // cloned for either set: scratch X has room for one copy (and with the colors fixed, the M33's loop
 // predicated the edges, 20% slower than branching over the pixels that match).
 static void MITE_NEVER_INLINE __attribute__((noclone)) __scratch_x("hdmi") scale_line(const u32 (&colors)[LANES][LINE_COLORS], ScalingMode scaling, u32 (&lanes)[LANES][LINE_WORDS])
@@ -353,8 +353,8 @@ static void MITE_NEVER_INLINE __attribute__((noclone)) __scratch_x("hdmi") scale
         u32 lane[LANES];
     };
 #ifdef __riscv
-    // Without indexed loads, a pixel's address in lane 1's colors is built once, the other lanes' as
-    // offsets from it, and the stores share a base (sw offsets reach +-2047 bytes).
+    // Without indexed loads, a pixel's address in the lane 1 colors is built once, those in the
+    // other lanes as offsets from it, and the stores share a base (sw offsets reach +-2047 bytes).
     const u8* colors1 = reinterpret_cast<const u8*>(colors[1]);
     static constexpr s32 LANE_BYTES = sizeof(colors[0]);
     auto load = [&](u32 offset) MITE_LAMBDA_ALWAYS_INLINE {
@@ -414,7 +414,7 @@ static void MITE_NEVER_INLINE __attribute__((noclone)) __scratch_x("hdmi") scale
 #endif
 }
 
-// Encodes line y, with the overlay's cells over it, scaled to the output's width, into the buffer of
+// Encodes line y, with the overlay cells over it, scaled to the output width, into the buffer of
 // its parity.
 static void MITE_NEVER_INLINE __scratch_x("hdmi") encode_scanline(u32 y, const FrameOverlay& f, const LineCells& cells)
 {
@@ -617,8 +617,8 @@ MITE_COLD static void start_signal()
             list[SEGMENT_ISLAND_PREAMBLE] = block(control(MODE.sync_active, 1), PREAMBLE / 2, false, false);
             list[SEGMENT_ISLAND] = block(o.islands[ISLAND_AVI][lane], ISLAND_WORDS, true, false); // the first line's
             list[SEGMENT_SYNC] = block(control(MODE.sync_active), (MODE.h_sync - PREAMBLE - ISLAND_WIDTH) / 2, false, false);
-            // the IRQ as the line's last block comes next: its active part, or a black row's black
-            // word, read throughout
+            // the IRQ as the line's last block comes next: its active part, or the black word of a
+            // black row, read throughout
             list[SEGMENT_BACK_PORCH] = block(control(MODE.sync_idle()), MODE.h_back_porch / 2 - LEAD_WORDS, false, lane == 0 && kind != LINE_BLACK);
             if (kind <= LINE_PICTURE_ODD || kind >= LINE_DIMMED) {
                 u32 buffer = kind <= LINE_PICTURE_ODD ? kind : 2 + kind - LINE_DIMMED;

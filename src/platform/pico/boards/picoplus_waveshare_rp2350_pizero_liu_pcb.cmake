@@ -1,5 +1,5 @@
-# Waveshare RP2350-PiZero on Liu Szuping's PCB, with its HDMI port, wired as pico-bootLoader's
-# HW_CONFIG 18 (pico_shared/BoardConfigs.cmake), using none of the GPIOs it leaves unused
+# Waveshare RP2350-PiZero on Liu Szuping's PCB, with its HDMI port, wired as HW_CONFIG 18 of
+# pico-bootLoader (pico_shared/BoardConfigs.cmake), using none of the GPIOs it leaves unused
 set(PICO_BOARD waveshare_rp2350_pizero)
 set(MITE_DEFAULT_VIDEO_OUTPUT hdmi)
 set(MITE_DEFAULT_AUDIO_OUTPUT hdmi)

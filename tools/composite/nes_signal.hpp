@@ -59,7 +59,7 @@ static constexpr u16 TAG_BLANK = 0x8000;
 static constexpr u16 TAG_SYNC = 0x8001;
 static constexpr u16 TAG_BURST = 0x8002;
 static std::vector<u16> tags;
-static u32 cycle_start; // added to a sample's index, it counts from a subcarrier cycle's first
+static u32 cycle_start; // added to a sample index, it counts from the start of a subcarrier cycle
 
 // Sends a frame through composite.cpp and works out what each sample stands for
 static void send_frame(const NesFrame& frame)
@@ -150,7 +150,7 @@ static size_t output_size()
     return (stream.size() + CYCLE_SAMPLES) * OUTPUT_PER_SAMPLE;
 }
 
-// The same frames from a modeled NES: the PPU's wave, each palette row's turned later, by the half
+// The same frames from a modeled NES: the PPU wave, turned later for each palette row, by the half
 // clocks of one counter that runs through the pixels and the burst
 struct Ppu final
 {
@@ -195,8 +195,8 @@ static Picture scan_frame(const Decoded& d, size_t frame)
     return crt::scan(d, d.frames[FIRST_FRAME + frame], V_ACTIVE, SCAN_OFFSET, SCAN_POINT, H_ACTIVE * POINTS_PER_DOT);
 }
 
-// Light per dot and line of the picture: what the beam and the eye leave of a signal's finer ripple,
-// such as the PPU's square wave's harmonics
+// Light per dot and line of the picture: what the beam and the eye leave of a signal's finer
+// ripple, such as the harmonics of the PPU's square wave
 static Picture face_cells(const Picture& face)
 {
     Picture cells(H_ACTIVE, V_ACTIVE);

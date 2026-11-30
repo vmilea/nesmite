@@ -27,7 +27,7 @@ describe them separately.
 
 ### Deadlines
 
-The APU's deadline is part of the core's events ([architecture.md](architecture.md#events)):
+The APU deadline is part of the core's events ([architecture.md](architecture.md#events)):
 `update_deadline()` calls `emu_update_next_event_time()`, and `apu_handle_deadline()` runs when
 `cpu_time` reaches it. What follows from that:
 
@@ -45,7 +45,7 @@ The APU's deadline is part of the core's events ([architecture.md](architecture.
 
 The `Apu` struct is the whole saved state: the register values (decoded where used), counters and
 absolute timestamps. A `pending` bitmask says which of the optional timestamps are set: the `$4017`
-apply (a `$4017` write takes effect a few cycles later), the IRQ flag's clear, the DMC's start and
+apply (a `$4017` write takes effect a few cycles later), the IRQ flag clear, the DMC start and
 disable delays, and delayed length counter writes. `earliest_deadline()` derives `apu_deadline` from
 them.
 
@@ -64,9 +64,9 @@ them.
   writes set the level directly. A `$4010` write on a bit's cycle sets the period that bit reloads,
   as on a console.
 * **Resets.** A hard reset starts the APU 8 cycles in the past, since the power-up reset sequence
-  doesn't run as real cycles. A soft reset clears the APU's IRQs, and keeps the triangle's length
-  counter, the frame counter's mode and the DMC's sample address and length. It restarts the
-  triangle's sequence at level 15.
+  doesn't run as real cycles. A soft reset clears the APU IRQs, and keeps the triangle length
+  counter, the frame counter mode and the DMC sample address and length. It restarts the triangle
+  sequence at level 15.
 * **Peeking.** `apu_mem_peek()` has no side effects.
 
 ### Save states
@@ -97,7 +97,7 @@ index, the rest the fraction). A level change `d` at position `k + f` adds `d * 
 level over each sample: cheap anti-aliasing, without drift. Each channel records in time order, so
 the running sums stay within the mixer's tables.
 
-Levels are integers, in 1/32 steps of the mixer's inputs, with NESdev's exact weights: square 32,
+Levels are integers, in 1/32 steps of the mixer inputs, with NESdev's exact weights: square 32,
 triangle 88, noise 59, and 32 per DMC step. The common approximation
 `3 * triangle + 2 * noise + DMC` left a 5-9% residual in `apu_mixer/triangle.nes`.
 
@@ -145,7 +145,7 @@ recount their instructions after touching them
   take a per-sample path instead, which sums a sample's changes with a popcount. It differs from
   recording each change only by rounding, by at most 1 LSB of output.
 * **Steady channels** aren't stepped: squares and noise at volume 0 or muted, and the halted or
-  ultrasonic triangle. `skip()` advances the timer's phase with one division, and the sequence's
+  ultrasonic triangle. `skip()` advances the timer phase with one division, and the sequence
   position where the sequence still moves (squares, the ultrasonic triangle). The `apu_mixer` tests
   rely on the phase. The noise's shift register pauses.
 
@@ -204,7 +204,7 @@ The chips:
 * **Sunsoft 5B.** Its squares are louder than the others'.
 * **VRC7** follows emu2413 (`vrc7_fm.hpp`, `scripts/test_vrc7.sh`), at NSFe's level: its "pseudo
   square" instrument is 11 dB louder than an APU square, and the 2.7 dB gain above doesn't apply. It
-  computes samples at the output's rate rather than the chip's, which is faster, and averaging the
+  computes samples at the output rate rather than the chip's, which is faster, and averaging the
   chip's samples down added audible false tones. It also multiplies a sine by a volume rather than
   adding logarithms. So its phases depend on the output's rate and aren't saved. Feedback makes its
   waveforms drift from emu2413's, though each frequency band stays within 0.25 dB. Rejected: writing

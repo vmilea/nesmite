@@ -42,7 +42,7 @@ public:
     virtual u32 first_loaded() const = 0;
     virtual u32 loaded_count() const = 0;
 
-    // As shown: a ROM's file name as rom_title() gives it, or a folder's name
+    // As shown: a ROM's file name as rom_title() gives it, or a folder name
     virtual std::string_view title(u32 index) const = 0;
 
     virtual RomEntryKind kind(u32 index) const = 0;
@@ -160,7 +160,7 @@ private:
 // The colors of line y, the same for each band of HOME_BAND_HEIGHT lines
 ScanlineColors home_colors(u32 y);
 
-// Gives Home the UI's colors (past the NES's), before it draws.
+// Gives Home the UI colors (past the NES ones), before it draws.
 void select_home_palette();
 
 } // namespace mite

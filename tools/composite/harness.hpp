@@ -1,7 +1,7 @@
 #pragma once
 
 // composite.cpp on a PC, with its DMA played here: what the tools in this folder share, along with a
-// model of the PPU's wave from nesdev's measured levels.
+// model of the PPU wave from the levels nesdev measured.
 
 #include "composite.cpp"
 #include <emu/palette.hpp>

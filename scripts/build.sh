@@ -1,10 +1,10 @@
 #!/bin/sh
-# Builds the named builds, by default those below, in parallel, each in ../mite_build_<name>/. A name
-# is the PC's debug, release or checked, or a firmware's (src/platform/pico/build_name.cmake). Prints
-# the output of those that failed or warned, in order, or with --verbose of all of them. For the PC
-# programs, it also creates ../mite_run, where they run, and keeps its copy of assets/nes20.db up to
-# date (see docs/pc.md). Builds in the same folder wait for each other, as the test scripts each
-# bring the release build up to date first.
+# Builds the named builds, by default those below, in parallel, each in ../mite_build_<name>/. A
+# name is a firmware name (src/platform/pico/build_name.cmake) or, for the PC, debug, release or
+# checked. Prints the output of those that failed or warned, in order, or with --verbose of all of
+# them. For the PC programs, it also creates ../mite_run, where they run, and keeps its copy of
+# assets/nes20.db up to date (see docs/pc.md). Builds in the same folder wait for each other, as the
+# test scripts each bring the release build up to date first.
 #
 # Usage: scripts/build.sh [-v | --verbose] [name...]
 case "$1" in -h | --help) sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; exit 0 ;; esac

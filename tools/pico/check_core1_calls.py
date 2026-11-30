@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Checks that core 1's code (in .scratch_x) only branches within it.
 
-A call into core 0's banks (e.g. a memset or a division GCC emitted, through the SDK's wrappers)
-contends with core 0, and can make the output's lines late. The linker's NOCROSSREFS misses the
+A call into core 0's banks (e.g. a memset or a division GCC emitted, through the SDK wrappers)
+contends with core 0, and can make the output lines late. The linker's NOCROSSREFS misses the
 wrapped functions. Indirect calls aren't checked (core 1 makes none).
 """
 

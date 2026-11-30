@@ -11,15 +11,15 @@ PSRAM in `src/platform/pico/storage/`.
 
 ## Files
 
-Everything NESmite writes goes under `mite/`, on the card or in the PC's folder, except the PC's
-screenshots ([pc.md](pc.md#keys)):
+Everything NESmite writes goes under `mite/`, on the card or in the PC's folder, except screenshots
+on the PC ([pc.md](pc.md#keys)):
 
 | Path | Holds |
 | --- | --- |
 | `mite/settings.cfg` | The settings |
 | `mite/recent.txt` | The ROMs opened last from Home ([ui.md](ui.md#home-1)) |
 | `mite/bios/disksys.rom` | The Famicom Disk System's BIOS ([architecture.md](architecture.md#famicom-disk-system)) |
-| `mite/store/<crc>/` | A game's saves: `quick_save.mss`, the menu's slots `save1.mss` to `save8.mss`, and `battery.sav` |
+| `mite/store/<crc>/` | A game's saves: `quick_save.mss`, the menu slots `save1.mss` to `save8.mss`, and `battery.sav` |
 
 Files are rewritten in place, and opened only at the first write, so a save that fails before
 writing anything leaves the old file intact. A save state cut short by a power loss fails to load,
@@ -84,7 +84,7 @@ depend on it. The menus' selections aren't saved.
 FatFs (`third_party/fatfs/`, configured by `ffconf.h`) reads FAT16, FAT32 and exFAT from the card's
 first partition, with long names in UTF-8. `storage.cpp` mounts it at startup when the run uses the
 card: when running standalone, in `device.py play`, or in `run --sd`. Paths always start from the
-card's root, and Home keeps track of the current folder's path itself.
+card root, and Home keeps track of the current folder path itself.
 
 Saving stalls the game briefly. The sound runs dry meanwhile, and core 1 handles that.
 
@@ -118,10 +118,10 @@ meanwhile. `RomFolder` lists the card's files, and `rom_cache.cpp` does the rest
 Each entry (`CachedRomHeader`) starts on a sector boundary with a header page, which ends with the
 ROM's iNES header, so that the ROM is contiguous in flash. The rest of the ROM follows.
 
-To find the entries, the firmware walks from the cache's start, jumping over each entry's extent and
-stepping over sectors without a valid header, which are free. Free sectors may hold old data, so
-writers erase them first. An entry is written once, header last. So an interrupted write leaves no
-valid header: the entries around it survive, and the next ROM goes to the same place.
+To find the entries, the firmware walks from the start of the cache, jumping over each entry's
+extent and stepping over sectors without a valid header, which are free. Free sectors may hold old
+data, so writers erase them first. An entry is written once, header last. So an interrupted write
+leaves no valid header: the entries around it survive, and the next ROM goes to the same place.
 
 The cache is a circular log. A new entry takes only the sectors it needs, right after the newest
 entry, or at the cache's start if it doesn't fit before the end. It replaces the entries it

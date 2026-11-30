@@ -9,7 +9,7 @@ namespace mite {
 // Controller 1 from power-on as text, e.g. "60 A6 54 TR10": steps of the buttons held (letters of
 // INPUT_LETTERS, or none) and for how many frames. After the last step, none are held.
 inline constexpr char INPUT_LETTERS[] = "ABSTUDLRM"; // A B Select sTart Up Down Left Right, M: quick menu
-// M's bit, past the controller's buttons
+// M's bit, past the controller buttons
 inline constexpr u16 INPUT_MENU = 1 << 8;
 
 struct InputStep final

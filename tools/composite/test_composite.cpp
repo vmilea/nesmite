@@ -3,7 +3,7 @@
 // - Each color of the palette, at all emphasis settings, from one subcarrier cycle at system clock
 //   resolution. A display only uses its average (brightness) and its fundamental (color, relative to
 //   the burst, scaled by it): those give the decoded color, compared in CIE76 delta E.
-// - Each NES color the same way, against a model of the PPU's wave from nesdev's measured levels.
+// - Each NES color the same way, against a model of the PPU wave from the levels nesdev measured.
 // - The stream of samples that composite.cpp sends over a few frames, from its DMA lists, through its
 //   IRQ and line encoding: the syncs, the subcarrier's phase, and a test picture of NES colors.
 

@@ -88,7 +88,7 @@ u32 mem_pool_size(const CartConfig& cart); // needed by the cart, at most MEM_PO
 // The whole pool (4-byte aligned), for other uses while no cart is loaded
 Span<byte> mem_pool();
 
-// The part of the cart's PRG RAM kept by its battery, and on some carts the chip's RAM after it, in
+// The part of the cart's PRG RAM kept by its battery, and on some carts the chip RAM after it, in
 // the pool (empty without a battery)
 MITE_MAPPER_API Span<byte> mem_battery_ram();
 

@@ -32,7 +32,7 @@ endif ()
 if (MITE_HDMI_AUDIO_ONLY AND MITE_VIDEO_OUTPUT STREQUAL "hdmi" AND NOT MITE_AUDIO_OUTPUT STREQUAL "hdmi")
     message(FATAL_ERROR "HDMI video on this board has only HDMI audio: its I2S and PWM GPIOs are shared with HDMI's (${MITE_BOARD_FILE})")
 endif ()
-# The first of each output's GPIOs in a board's file
+# The first GPIO of each output in a board file
 set(hdmi_gpios MITE_HDMI_LANE_GPIOS)
 set(composite_gpios MITE_COMPOSITE_GPIO_BASE)
 set(i2s_gpios MITE_I2S_DATA_GPIO)
@@ -53,7 +53,7 @@ if (MITE_PIO_USB AND PICO_RP2040 AND MITE_VIDEO_OUTPUT STREQUAL "hdmi" AND MITE_
     message(FATAL_ERROR "MITE_PIO_USB takes the RP2040's second PIO, which I2S audio needs with HDMI video")
 endif ()
 
-# HDMI from the RP2350's HSTX if the board wires it to the HSTX's GPIOs (12-19), or else from the PIO.
+# HDMI from the RP2350's HSTX if the board wires it to the HSTX GPIOs (12-19), or else from the PIO.
 # The HSTX can also send 1280x720, which the menu offers.
 set(hdmi_hstx OFF)
 if (MITE_VIDEO_OUTPUT STREQUAL "hdmi" AND NOT PICO_RP2040)
@@ -211,7 +211,7 @@ pico_enable_stdio_uart(mite_pico 0)
 pico_enable_stdio_usb(mite_pico 0)
 
 # The banks each part of the firmware uses: on the RP2350, code (and cold data) in SRAM0-3, data and
-# core 0's stack in SRAM4-7; on the RP2040, SRAM0-3 unstriped, a bank for the HDMI output's data and
+# core 0's stack in SRAM4-7; on the RP2040, SRAM0-3 unstriped, a bank for the HDMI output data and
 # core 0's stack on top. Scratch X spans both scratch banks (SRAM8-9, SRAM4-5) for core 1 and the
 # DMA, its stack on top.
 pico_set_binary_type(mite_pico no_flash)
@@ -237,7 +237,7 @@ set_source_files_properties(${PROJECT_SOURCE_DIR}/src/emu/mapper/mapper.cpp
     PROPERTIES COMPILE_OPTIONS "$<$<NOT:$<CONFIG:Debug>>:-fno-lto;-ffunction-sections;-fdata-sections;-fno-ipa-icf>")
 
 # Fails if a mapper function or vtable sits outside the group its name selects (not grouped in
-# Debug), or if core 1's code calls outside scratch X, into core 0's banks
+# Debug), or if core 1 code calls outside scratch X, into core 0's banks
 if (NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_custom_command(TARGET mite_pico POST_BUILD
         COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tools/pico/check_mapper_groups.py ${CMAKE_OBJDUMP}

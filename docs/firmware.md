@@ -25,12 +25,12 @@ of that:
   first waits until the output is within 8 lines. A light gun's reads wait until it's closer still
   ([peripherals.md](peripherals.md#light-gun)).
 * **Overclocking** adds lines between the pictures of two frames
-  ([architecture.md](architecture.md#overclocking)). If a frame's first line misses the output's
-  next frame, the frame waits for the one after, which halves the game's speed. With 8 lines of
-  lead, the extra lines would have to fit in about an eighth of a frame. So once a frame's first
-  line is written, core 0 may run further ahead: the more extra lines there are, the further. The
-  sound's delay grows by the same amount, and the latch doesn't wait. Dendy games, which also add
-  lines, work the same way.
+  ([architecture.md](architecture.md#overclocking)). If a frame's first line misses the next output
+  frame, the frame waits for the one after, which halves the game's speed. With 8 lines of lead, the
+  extra lines would have to fit in about an eighth of a frame. So once a frame's first line is
+  written, core 0 may run further ahead: the more extra lines there are, the further. The sound's
+  delay grows by the same amount, and the latch doesn't wait. Dendy games, which also add lines,
+  work the same way.
 * **Fast-forwarding**, core 0 may write a line as soon as the output has shown it in the previous
   frame, so a frame drawn faster than it's shown doesn't tear. At half speed, a frame is spread over
   two output frames ([fast_forward.md](fast_forward.md)).
@@ -70,16 +70,16 @@ each bank serves one master:
 
 | Bank | Holds |
 | --- | --- |
-| SRAM0 | The frame buffer and the video output's other buffers (`.bss.output`). Core 0 only writes scanlines there. Also `device.py`'s mailbox (`device_control`), which has no room in core 0's banks. Not zeroed at startup: `output_start()` and `main()` clear them |
+| SRAM0 | The frame buffer and the other video output buffers (`.bss.output`). Core 0 only writes scanlines there. Also the `device.py` mailbox (`device_control`), which has no room in core 0's banks. Not zeroed at startup: `output_start()` and `main()` clear them |
 | SRAM1-3 | Core 0's code and data, with its stack on top |
-| SRAM4-5 | Scratch X: core 1's code and stack, and the DMA's data |
+| SRAM4-5 | Scratch X: core 1's code and stack, and the DMA data |
 
-Striped banks, the chip's default, spread every master's accesses over all banks, and made core 0
-about 2% slower.
+Striped banks, the default, spread every master's accesses over all banks, and made core 0 about 2%
+slower.
 
 The firmware has no heap and links no allocator. The mapper object is built in a static buffer. Logs
-go straight to the SDK's stdio, because newlib's buffered stdio would bring `malloc` back. The
-stacks are small: 2 KiB for core 0, and 512 bytes for core 1.
+go straight to the SDK stdio, because newlib's buffered stdio would bring `malloc` back. The stacks
+are small: 2 KiB for core 0, and 512 bytes for core 1.
 
 To free RAM on the RP2040 during development, lower `MITE_CART_RAM_KIB`
 (`cmake/mite_options.cmake`). Carts that need more cart RAM then don't load. PIO-USB
@@ -105,8 +105,8 @@ reads hit the cache, so copying a ROM to SRAM makes no difference.
 
 **Read mode.** The firmware is a RAM image, without the boot stage that usually sets up the flash.
 So it sets up quad reads itself, at 104 MHz and half the system clock at most. On the RP2040 it
-follows the SDK's `boot2_w25q080`, and on the RP2350 the bootrom's `flash_select_xip_read_mode()`.
-It does so twice:
+follows the SDK's `boot2_w25q080`, and on the RP2350 `flash_select_xip_read_mode()` from the
+bootrom. It does so twice:
 
 * At startup, for the boot clock, before the static constructors run (`flash_start()`). When the
   RP2350's bootrom starts a RAM image, flash reads as zeros until then.
@@ -114,14 +114,14 @@ It does so twice:
   flash runs out of spec, so the code that changes the clock (`setup_clocks()` in `main.cpp`) can't
   be cold or read constants from flash.
 
-**Quad mode** needs the flash's quad enable bit (QE), which turns two of its pins into data lines.
-Winbond's usual chips leave the factory with it set, GigaDevice's and Puya's without, and the
-RP2350's bootrom doesn't set it. So at startup (`probe_flash()`) the firmware sets it where the
-chip's SFDP table (a standard self-description) says. Older tables leave that out: then it uses the
-place nearly all chips use, status register 2, which some chips write along with register 1 and
-others alone, so it tries both. It writes the bit only if it reads as unset, since the register
-wears like flash, and clears the chip's write protection along the way. Chips without quad mode
-aren't supported.
+**Quad mode** needs the quad enable bit (QE) of the flash, which turns two of its pins into data
+lines. Winbond's usual chips leave the factory with it set, GigaDevice's and Puya's without, and the
+RP2350 bootrom doesn't set it. So at startup (`probe_flash()`) the firmware sets it where the chip's
+SFDP table (a standard self-description) says. Older tables leave that out: then it uses the place
+nearly all chips use, status register 2, which some chips write along with register 1 and others
+alone, so it tries both. It writes the bit only if it reads as unset, since the register wears like
+flash, and clears the chip's write protection along the way. Chips without quad mode aren't
+supported.
 
 **Clock.** Nearly every chip is rated for 104 MHz in this mode, some for 133 MHz. The ID can't tell
 them apart, because revisions that share an ID differ, nor can the SFDP table. Since nearly all
@@ -158,7 +158,7 @@ flash whenever it changed, which most new builds do.
 ### Cold code
 
 Setup, reset, save states and error paths (`.text.unlikely`, where `MITE_COLD` puts them) run from
-flash. So do TinyUSB's and PIO-USB's host setup, FatFs, and the SDK's setup calls, which
+flash. So do the host setup of TinyUSB and PIO-USB, FatFs, and the SDK setup calls, which
 `section_flash_text.incl` picks by name.
 
 The log messages' formats and the C++ code's string literals (about 3 KiB) are kept there too,
@@ -183,8 +183,8 @@ needs in RAM.
   without LTO, and without folding identical functions (`-fno-ipa-icf`), which could put a function
   in another group.
 * **RISC-V.** Its toolchain has no linker plugin to tell LTO what those two files use. So what they
-  use from the rest of the program is tagged `MITE_MAPPER_API`, and an untagged symbol fails that
-  build's link. The slot fits the largest group as RISC-V's linker measures it, before it shortens
+  use from the rest of the program is tagged `MITE_MAPPER_API`, and an untagged symbol fails the
+  link. The slot fits the largest group as the RISC-V linker measures it, before it shortens
   (relaxes) calls.
 * **Expansion audio's buffer** takes the end of the slot. Games without expansion audio may run code
   there, so the APU doesn't touch the buffer unless the cart has expansion audio.
@@ -249,8 +249,8 @@ what `install` writes: the loader, the cold code, the image and the header datab
 writes it to flash when the file is copied to the board's USB drive. The ROM cache and the FDS BIOS
 stay as they are.
 
-The bootrom writes in the file's order, so the image's header page isn't last. But the header holds
-the CRCs of the rest, so an interrupted copy leaves an image that the loader refuses.
+The bootrom writes in file order, so the image's header page isn't last. But the header holds the
+CRCs of the rest, so an interrupted copy leaves an image that the loader refuses.
 
 The file holds whole sectors. The RP2040's bootrom erases a sector only at every 16th block of the
 file: the sector that this block goes to. If a sector's data started in the middle of such a group

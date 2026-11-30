@@ -9,7 +9,7 @@ namespace mite {
 // that they can be checked on a PC. Samples run at 6 times the subcarrier (the NES's master clock):
 // a color is one subcarrier cycle of 6 samples, each a DAC code, repeated. As a NES pixel is 4
 // samples, one DMA word, it starts at sample 0, 4 or 2 of the cycle: its 3 slots. Sample k spans half
-// clocks 2k and 2k + 1 of the PPU's color generator, whose burst rises on a pixel's edge.
+// clocks 2k and 2k + 1 of the PPU color generator, whose burst rises on a pixel edge.
 
 inline constexpr u32 DAC_BITS = 5;
 inline constexpr u32 DAC_CODES = 1 << DAC_BITS;
@@ -90,7 +90,7 @@ MITE_ALWAYS_INLINE constexpr u32 nearest_code(const DacTable& dac, s32 level)
     return code + (level >= dac.midpoints[code + 1] ? 1 : 0);
 }
 
-// A color's samples as a pixel's word, by slot
+// A color's samples as a pixel word, by slot
 struct SlotWords final
 {
     u32 words[SLOTS];
@@ -191,7 +191,7 @@ constexpr s16 ppu_level(double volts)
 
 struct PpuTable final
 {
-    // the NES's measured levels, by palette row, | 4 at a color's high half, | 8 when attenuated
+    // the measured NES levels, by palette row, | 4 at a color's high half, | 8 when attenuated
     s16 levels[16];
     // sin(30 p + 75) of half clock p, with cos(30 p + 75) 3 entries on, times 353: half clocks' sum
     // gives U / 2 times 16, with the square wave's fundamental as a sine at 6 samples per cycle
@@ -253,7 +253,7 @@ MITE_ALWAYS_INLINE constexpr ColorSignal nes_color_signal(const PpuTable& ppu, u
     u32 row = color >> 4;
     s32 mean = 0, u = 0, v = 0;
     if (emphasis == 0) {
-        // A hue's entry replaces the sum below, too slow on the M0+ when a menu dims all of a line's
+        // A hue entry replaces the sum below, too slow on the M0+ when a menu dims all of a line's
         // colors
         s32 low = ppu.levels[row];
         s32 high = ppu.levels[row | 4];
@@ -284,7 +284,7 @@ MITE_ALWAYS_INLINE constexpr ColorSignal nes_color_signal(const PpuTable& ppu, u
     return {(y * (s32)brightness) >> 7, (half_u * (s32)brightness) >> 7, (v_cos30 * (s32)brightness) >> 7};
 }
 
-// The color burst, the display's hue reference, at -U: the NES's square wave, which unlike a sine on
+// The color burst, the display's hue reference, at -U: the NES square wave, which unlike a sine on
 // these few codes has its phase exact
 constexpr SlotWords burst_words(const DacTable& dac)
 {

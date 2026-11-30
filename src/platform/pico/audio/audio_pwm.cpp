@@ -10,16 +10,16 @@
 namespace mite {
 
 // A PWM slice's two channels, the same samples on both, for an analog filter to smooth. The right
-// channel's pulses end where the left's begin: near silence, the current drawn from the buffer's
+// channel's pulses end where the left's begin: near silence, the current the buffer draws from its
 // supply stays level rather than switching at the carrier, which would otherwise reach the shared
 // ground.
 // A slice has no FIFO: the line IRQ fills a ring of levels, which the DMA sends one per period.
 static_assert(PWM_AUDIO_GPIO % 2 == 0); // a slice's channel A
 static constexpr u32 PERIODS_PER_SAMPLE = 3;
-// Over 3 of composite's lines, in whole samples: a sample's words never wrap
+// Over 3 composite lines, in whole samples: a sample's words never wrap
 static constexpr u32 WORDS = 10 * PERIODS_PER_SAMPLE;
 // The level of silence (half the period), reached from low (as the pins start) over a moment, slowly
-// enough that the output's coupling capacitor charging makes no pop
+// enough that the output coupling capacitor charging makes no pop
 static constexpr u32 RAMP_FEEDS = 4096;
 
 struct PwmOutput final
@@ -56,7 +56,7 @@ MITE_COLD void audio_output_start()
     pwm_config_set_wrap(&config, a.period - 1);
     pwm_config_set_output_polarity(&config, false, true);
     pwm_init(slice, &config, false);
-    // both low: inverted, the right channel's level is the period minus the left's
+    // both low: inverted, the right level is the period minus the left
     for (u32 i = 0; i < WORDS; i++) {
         a.words[i] = a.period << 16;
     }

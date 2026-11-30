@@ -15,7 +15,7 @@ namespace mite {
 
 #ifdef MITE_PSRAM_CS_GPIO
 
-// Chip select 1's window follows the flash's 16 MiB
+// The window of chip select 1 follows the 16 MiB of flash
 static constexpr u32 PSRAM_OFFSET = 16u << 20;
 static constexpr u32 PSRAM_MAX_SIZE = 16u << 20;
 
@@ -24,7 +24,7 @@ static MITE_COLD_BSS u32 psram_size;
 // The modes and limits that the usual QSPI PSRAM chips share: commands, addresses and data on four
 // lines (QPI), reads (EBh) with 6 wait cycles, writes (38h), a clock of at most 133 MHz within 1 KiB
 // pages, high and low for at least 3.15 ns each, a select of at most 4 µs, held 20 ns after the
-// clock's last rising edge (the QMI's longest, near enough), and 50 ns between two.
+// last rising clock edge (the QMI maximum, near enough), and 50 ns between two.
 static void set_modes(u32 sys_khz)
 {
     static constexpr u32 MAX_PSRAM_KHZ = 133000;

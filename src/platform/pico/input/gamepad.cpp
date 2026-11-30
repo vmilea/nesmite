@@ -41,8 +41,8 @@ extern "C" MITE_EXPORT void tuh_event_hook_cb(u8, u32, bool)
 }
 
 #ifdef MITE_PIO_USB
-// The CPU sends each 1 ms frame's packets itself, in this alarm's IRQ: the start of frame, then the
-// pending transfers, waiting for each to end.
+// The CPU sends the packets of each 1 ms frame itself, in this alarm's IRQ: the start of frame,
+// then the pending transfers, waiting for each to end.
 static void pio_usb_frame(uint alarm)
 {
     static absolute_time_t next;

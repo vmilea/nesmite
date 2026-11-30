@@ -29,7 +29,7 @@ private:
     static constexpr u8 NO_ROM_PAGE = 0xFF; // these bank numbers select nametable RAM
     static constexpr u32 CHANNEL_CYCLES = 15;
     // Levels per wave step at full volume, shared by the channels playing, in 1/16 steps: a single
-    // channel's full range is about 6 times an APU square's (15.5 dB, as carts range from 11 to 19.5 dB)
+    // channel's full range is about 6 times that of an APU square (15.5 dB, as carts range from 11 to 19.5 dB)
     static constexpr s32 FULL_WEIGHT = 150;
 
     MITE_COLD void hard_reset() override

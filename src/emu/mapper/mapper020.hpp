@@ -27,7 +27,7 @@ static constexpr MITE_HOT_RODATA_ALONE s8 FDS_MOD_STEPS[8] = {0, 1, 2, 4, 0, -4,
 // CRCs are always taken as good.
 //
 // Saving: games write blocks the way they're read, through the BIOS: a gap, the $80 mark, then the
-// block's bytes. Those bytes replace the side's data from the head's position on.
+// block's bytes. They replace the side's data from the head position on.
 //
 // The disk itself is read-only (in flash, on the boards). So when a game changes a byte, the piece of
 // the side holding it (FDS_PIECE_SIZE bytes) is copied to the chip RAM, and the copy changes instead.
@@ -36,8 +36,8 @@ static constexpr MITE_HOT_RODATA_ALONE s8 FDS_MOD_STEPS[8] = {0, 1, 2, 4, 0, -4,
 // unused and a blank save holds none. The battery keeps the copies and their tags.
 //
 // Sound: a 64-step wave whose pitch a modulator bends, with envelopes for its volume and the
-// modulation's depth. The wave and the modulator step every 16 CPU cycles, as on the chip, and volume changes take effect where the wave restarts. The chip's 2 kHz low-pass
-// filter isn't modeled.
+// modulation depth. The wave and the modulator step every 16 CPU cycles, as on the chip, and volume
+// changes take effect where the wave restarts. The chip's 2 kHz low-pass filter isn't modeled.
 class Mapper20 final : public Mapper
 {
 public:
@@ -812,7 +812,7 @@ private:
         }
     }
 
-    // the wave's step per tick: its pitch, bent by the modulator's counter times its gain
+    // the wave step per tick: its pitch, bent by the modulator counter times its gain
     MITE_NEVER_INLINE void update_wave_pitch()
     {
         const auto& s = state_;
@@ -931,7 +931,7 @@ private:
 
     State state_ = {};
     u8* copies_ = nullptr; // the chip RAM's start: the copies, then their tags
-    u8* wave_ = nullptr; // after the copies: the wave's 64 steps, then the modulation table's 32 entries
+    u8* wave_ = nullptr; // after the copies: the 64 wave steps, then the 32 modulation table entries
     bool full_logged_ = false; // not saved
     u32 wave_pitch_ = 0; // not saved: rebuilt by update_wave_pitch()
     s32 level_ = 0; // not saved: rebuilt by resync_audio()

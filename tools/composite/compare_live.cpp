@@ -68,7 +68,7 @@ static double from_srgb(double c)
     return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
 }
 
-// A picture of the screen's light, by point and row of the model's face, as sRGB as a screen shows it
+// A picture of the screen light, by point and row of the model's face, as sRGB as a screen shows it
 static Picture model_screen(const Picture& face, const Tv& tv)
 {
     Picture screen(face.width, face.height);
@@ -281,7 +281,7 @@ static void check_ui()
     expect(std::abs(glyph - ((overlay_color(RAMP_TEXT, LEVEL_TEXT, LINE % CELL_HEIGHT) >> 8) & 0xFF) / 255.0) < 0.1, "the overlay's glyph shows in its color, where it belongs");
 }
 
-// As NESdev's wiki generates it for a 2C02G (2C02G_U_wiki.pal), the one reference not among the emulator's palettes
+// As the NESdev wiki generates it for a 2C02G (2C02G_U_wiki.pal), the one reference not among the emulator's palettes
 static constexpr u32 NESDEV_2C02G[NES_COLORS] = {
     0x575757,
     0x000C8E,

@@ -144,7 +144,7 @@ private:
     struct State final
     {
         u8 rom_pages[2]; // the registers
-        u8 prg_bank; // the register's bank bits, as an add-on's bank can't be told from the bank in mem_banks
+        u8 prg_bank; // the register's bank bits, as an add-on bank can't be told from the bank in mem_banks
         bool rom_nametables;
         bool addon_answers;
     };

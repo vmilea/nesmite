@@ -88,9 +88,9 @@ void CrtDecoder::set_tv(const crt::Tv& tv)
     peaking_tap_ = (u32)std::lround(SAMPLE_HZ / (2 * crt::PEAKING_HZ));
 }
 
-// Fills a wave for an RGB color, as the board's color_signal() makes it, and returns it. Full scale is a
-// NES's $20, and color what this TV's burst and knob read back as this color through a standard matrix, so
-// that a red push shifts it as it does a game's.
+// Fills a wave for an RGB color, as the board's color_signal() makes it, and returns it. Full scale
+// is a NES $20, and color what the burst and knob of this TV read back as this color through a
+// standard matrix, so that a red push shifts it as it does a game's.
 const float* CrtDecoder::rgb_wave(u32 rgb, float* wave) const
 {
     const float r = (float)((rgb >> 16) & 0xFF) / 255, g = (float)((rgb >> 8) & 0xFF) / 255, b = (float)(rgb & 0xFF) / 255;

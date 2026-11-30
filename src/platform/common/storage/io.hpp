@@ -7,7 +7,7 @@
 
 namespace mite {
 
-// The storage's folders and files: the current folder's on the PC (pc/storage/io.cpp), the SD card's
+// Folders and files in storage: in the current folder on the PC (pc/storage/io.cpp), on the SD card
 // on the board (storage.cpp). They log their failures, except IO_NOT_FOUND, which callers often
 // expect.
 

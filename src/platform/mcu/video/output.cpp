@@ -33,7 +33,7 @@ static u32 next_frame_base()
     return (next & 0xFF) == 0 ? next : (next | 0xFF) + 1;
 }
 
-// The output's row, counted from row 0 of frame_base's picture
+// The output row, counted from row 0 of frame_base's picture
 static s32 output_row()
 {
     const OutputTiming& t = output_timing();
@@ -48,7 +48,7 @@ static s32 output_row()
 
 u32 output_row_at(u32 lines)
 {
-    // Read after lines, the frame's start can be a frame later, or a frame earlier between the IRQ's
+    // Read after lines, the frame start can be a frame later, or a frame earlier between the IRQ's
     // two stores: counting lines wraps at no multiple of the frame's.
     s32 frame_lines = (s32)output_timing().frame_lines;
     s32 row = (s32)(lines - output_frame_line_count());
@@ -150,7 +150,7 @@ bool output_next_frame_free()
 
 MITE_COLD void output_wait_for_blank()
 {
-    // once it sends the blank's first line, core 1 being done with the picture (it takes the next
+    // once it sends the first blank line, core 1 being done with the picture (it takes the next
     // one's overlay and palette near the blank's end)
     u32 lines = output_line_count();
     u32 blank = lines - output_row_at(lines) + output_timing().picture_lines();

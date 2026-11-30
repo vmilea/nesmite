@@ -72,7 +72,7 @@ struct Commands final
     u32 words[9];
     u32 count;
 
-    // the blanking's pixels [from, to), split at the hsync's edges, with CTL bits by lane
+    // the blanking pixels [from, to), split at the hsync edges, with CTL bits by lane
     constexpr void add_control(const HdmiMode& m, u32 from, u32 to, u32 vsync, u32 ctl1 = 0, u32 ctl2 = 0)
     {
         u32 sync_start = m.h_front_porch, sync_end = m.h_front_porch + m.h_sync;
@@ -213,10 +213,10 @@ static constexpr std::array<WidePixel, WIDTH> WIDE_PIXELS = [] {
     return pixels;
 }();
 
-// Scales a line's unpacked pixels to a resolution's width, in a set of colors, into a row: centered,
-// each pixel as many output pixels wide as the line has rows, or in Wide, each group of 7 as 8 times
-// that (in 37 groups, the last 3 pixels black). Not cloned for either set, which scratch X has no room
-// for.
+// Scales a line's unpacked pixels to the width of a resolution, in a set of colors, into a row:
+// centered, each pixel as many output pixels wide as the line has rows, or in Wide, each group of 7
+// as 8 times that (in 37 groups, the last 3 pixels black). Not cloned for either set, which scratch
+// X has no room for.
 template <Resolution R>
 static void MITE_NEVER_INLINE __attribute__((noclone)) __scratch_x("hdmi") scale_line(const u32 (&colors)[LINE_COLORS], ScalingMode scaling, u32* row)
 {
@@ -262,7 +262,7 @@ MITE_ALWAYS_INLINE static void scale_line(const u32 (&colors)[LINE_COLORS], Scal
     }
 }
 
-// Encodes line y, with the overlay's cells over it, scaled to the output's width, into the row of its
+// Encodes line y, with the overlay cells over it, scaled to the output width, into the row of its
 // parity.
 static void MITE_NEVER_INLINE __scratch_x("hdmi") encode_scanline(u32 y, const FrameOverlay& f, const LineCells& cells)
 {

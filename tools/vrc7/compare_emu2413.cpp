@@ -1,8 +1,8 @@
-// Runs the VRC7's synth beside emu2413 on random register writes, see scripts/test_vrc7.sh, with the
-// output at the chip's rate so that their samples line up. Writes land between the synth's batches of
-// envelope steps, where the two can agree exactly. Its phases and envelopes are compared directly, as
-// the output's sine by volume only comes close to the chip's, and feedback then carries small
-// differences on until the waveforms part, with the same tone.
+// Runs the VRC7 synth beside emu2413 on random register writes, see scripts/test_vrc7.sh, with the
+// output at the chip's rate so that their samples line up. Writes land between the synth's batches
+// of envelope steps, where the two can agree exactly. Its phases and envelopes are compared
+// directly, as the output sine by volume only comes close to the chip's, and feedback then carries
+// small differences on until the waveforms part, with the same tone.
 
 #include <emu/mapper/vrc7_fm.hpp>
 #include <emu2413.h>

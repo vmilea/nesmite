@@ -4,7 +4,7 @@
 
 namespace mite {
 
-// The RP2350's PSRAM, on the flash's QSPI bus with its own chip select (the board's
+// The RP2350's PSRAM, on the flash QSPI bus with its own chip select (the board's
 // MITE_PSRAM_CS_GPIO). flash.cpp calls these, from SRAM: memory-mapped reads stall meanwhile.
 
 // Looks for a chip, from flash_start(): resets it, sets its modes, then measures it.

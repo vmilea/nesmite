@@ -32,8 +32,8 @@ if [ -z "$old" ]; then
 fi
 git -C "$clone" -c advice.detachedHead=false checkout -q "$new" || exit 1
 
-# What the Pico SDK's TinyUSB CMake (src/rp2_common/tinyusb/) and the firmware read: the stack, the
-# RP2040 family's CMake for the SDK's own board, and the drivers for the chip's port and PIO-USB.
+# What the TinyUSB CMake in the Pico SDK (src/rp2_common/tinyusb/) and the firmware read: the stack,
+# the RP2040 family CMake for the SDK's own board, and the drivers for the chip's port and PIO-USB.
 keep="LICENSE src hw/bsp/family_support.cmake hw/bsp/sysview_manifest.cmake hw/bsp/board_api.h
     hw/bsp/ansi_escape.h hw/bsp/rp2040/family.cmake hw/bsp/rp2040/family.c
     hw/bsp/rp2040/pico_sdk_import.cmake hw/bsp/rp2040/boards/pico_sdk"

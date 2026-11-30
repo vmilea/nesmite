@@ -1,6 +1,6 @@
-// FatFs's disk driver (diskio.h) for the SD card on the board's SD_CARD GPIOs (board.hpp): SPI mode,
-// polled, with CRCs checked both ways. Blocking, with timeouts, so that a missing card (MISO pulled up,
-// reading 0xFF) fails at once.
+// The FatFs disk driver (diskio.h) for the SD card on the board's SD_CARD GPIOs (board.hpp): SPI
+// mode, polled, with CRCs checked both ways. Blocking, with timeouts, so that a missing card (MISO
+// pulled up, reading 0xFF) fails at once.
 
 #include <platform/mcu/storage/sd_card.hpp>
 #include <base/log.hpp>

@@ -160,8 +160,8 @@ inline double chroma_lag(double sample_hz)
     return filter_lag(chroma_filter(sample_hz), SUBCARRIER_HZ, sample_hz) + filter_lag(demodulator_filter(sample_hz), 0, sample_hz);
 }
 
-// The cathode amplifiers, a pole each, as they drive the tube's capacitance: a sample's step towards
-// their input, and how long that lags
+// The cathode amplifiers, a pole each, as they drive the tube capacitance: the step per sample
+// towards their input, and how long that lags
 inline double amp_rate(double sample_hz)
 {
     return 1 - std::exp(-TAU * VIDEO_AMP_HZ / sample_hz);

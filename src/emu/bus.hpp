@@ -9,8 +9,8 @@ namespace mite {
 u8 dma_open_bus_read(u16 addr);
 #endif
 
-// What the CPU last read stays on the bus: usually an instruction's last byte, the address's
-// high byte.
+// What the CPU last read stays on the bus: usually an instruction's last byte, the high byte
+// of the address.
 MITE_ALWAYS_INLINE u8 open_bus_read(u16 addr)
 {
 #ifndef MITE_MCU

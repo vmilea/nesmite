@@ -31,11 +31,11 @@ namespace mite {
 struct Vrc7FmProbe; // scripts/test_vrc7.sh
 
 // The VRC7's sound: six channels of two-operator FM, a Yamaha YM2413 with its own instruments and
-// without the drums. It follows emu2413, with two departures for speed. It makes the output's samples
-// rather than the chip's, in tune and with the envelopes on the chip's clock, so that nothing needs
-// resampling, which would add false tones. And it multiplies a sine by a volume where the chip adds
-// logarithms and looks up the result, within a few steps of it. It lives in the chip RAM, with tables
-// built there from flash so that only these carts pay for them.
+// without the drums. It follows emu2413, with two departures for speed. It makes samples at the
+// output rate rather than the chip's, in tune and with the envelopes on the chip clock, so that
+// nothing needs resampling, which would add false tones. And it multiplies a sine by a volume where
+// the chip adds logarithms and looks up the result, within a few steps of it. It lives in the chip
+// RAM, with tables built there from flash so that only these carts pay for them.
 class Vrc7Fm final
 {
     friend struct Vrc7FmProbe;
@@ -236,8 +236,8 @@ private:
     static constexpr u8 CHANNELS = 6;
     static constexpr u8 SLOTS = CHANNELS * 2; // each channel's modulator, then its carrier
     static constexpr u8 SINE_SHIFT = 22; // of a phase, to its index in a sine
-    static constexpr u8 PRODUCT_SHIFT = 19; // of a sine's value by a volume, to a slot's output, up to 4084
-    static constexpr u32 STEP_BITS = 19; // of a phase in Voice::step's units, which the chip's phases have
+    static constexpr u8 PRODUCT_SHIFT = 19; // of a sine value by a volume, to a slot output, up to 4084
+    static constexpr u32 STEP_BITS = 19; // of a phase in Voice::step units, which the chip's phases have
     static constexpr u8 KEY_ON = 0x10;
     static constexpr u8 SUSTAIN_ON = 0x20;
     static constexpr u8 EG_MAX = 123;
@@ -259,7 +259,7 @@ private:
         u8 eg_state;
     };
 
-    // What makes a channel's samples, its modulator's and its carrier's. Not saved: a load restarts
+    // What makes the samples of a channel's modulator and carrier. Not saved: a load restarts
     // the phases, which keeps a note's tone, as both restart together.
     struct Voice final
     {
@@ -283,7 +283,7 @@ private:
         u8 instrument[CHANNELS]; // $30-$35: instrument, volume
         u8 address;
         bool muted;
-        u16 am_origin; // the counter's value, in the tremolo's period, when the tremolo restarted
+        u16 am_origin; // the counter value, within the tremolo period, when the tremolo restarted
         u8 padding_[2]; // saved
     };
 
@@ -659,7 +659,7 @@ private:
     SlotCache cache_[SLOTS];
     u32 eg_any_mask_; // of all slots' eg_mask
     u32 cycles_per_sample_; // the output's, as of phase_scale_
-    u32 phase_scale_; // the chip's samples per output sample, in 1/8192: from Voice::step to a phase's top bits
+    u32 phase_scale_; // chip samples per output sample, in 1/8192: from Voice::step to the top bits of a phase
     s32 last_sum_; // of the channels, in the last sample
     u8 am_level_;
     u8 pm_step_;

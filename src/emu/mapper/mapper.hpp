@@ -22,7 +22,7 @@ enum MapperFamily : u8
     MAPPER_FAMILY_RAMBO,
     MAPPER_FAMILY_NAMCO,
     MAPPER_FAMILY_CYCLE_IRQ, // a register per bank, and CycleIrq
-    MAPPER_FAMILY_SACHEN, // Sachen's and TXC's registers at $4100
+    MAPPER_FAMILY_SACHEN, // the Sachen and TXC registers at $4100
     MAPPER_FAMILY_VRC7,
     MAPPER_FAMILY_FK23,
     MAPPER_FAMILY_FDS,
@@ -35,7 +35,7 @@ class Mapper
 {
 public:
     static constexpr MapperFamily FAMILY = MAPPER_FAMILY_OTHER;
-    // Of state() and of what else only this mapper's games save (e.g. their chip RAM's layout): bumped
+    // Of state() and of what else only this mapper's games save (e.g. their chip RAM layout): bumped
     // when it changes, so that only their save states stop loading. Code shared by several mappers
     // bumps each one's.
     static constexpr u8 STATE_VERSION = 1;

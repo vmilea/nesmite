@@ -155,7 +155,7 @@ void set_setting_value(Settings& settings, u32 id, u32 value);
 // Sets the emulator's palette, sprite limit and overclock.
 void apply_settings(const Settings& settings);
 
-// A volume's gain, times 65536: squared, as loudness follows the amplitude's logarithm
+// A volume's gain, times 65536: squared, as loudness follows the logarithm of the amplitude
 u32 volume_gain(u32 percent);
 
 // The settings file: a "key = value" line per setting, named as the fields and their values (e.g.

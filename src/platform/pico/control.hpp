@@ -70,7 +70,7 @@ struct Control final
     u32 from_state_size; // if not 0, the initial state, streamed in (STATUS_STATE_IN)
 
     // results
-    u32 entry_addr; // of the ROM's cache entry (the game's), or if missing, of the space reserved for it
+    u32 entry_addr; // of the game's ROM cache entry, or if missing, of the space reserved for it
     u32 xip_clkdiv;
     u32 xip_rxdelay;
     u32 frames_done;

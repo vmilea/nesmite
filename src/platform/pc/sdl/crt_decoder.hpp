@@ -13,7 +13,7 @@ inline constexpr u32 CRT_LANES = 4;
 #endif
 
 // A TV's decoder, live: the signal a NES would send for a frame, straight from its colors, through the
-// reference model's filters (see crt_figures.hpp) at a sample per half clock, which fits the PPU's wave
+// reference model filters (see crt_figures.hpp) at a sample per half clock, which fits the PPU wave
 // exactly. The filters run over a few lines at a time, as they're causal and so can't vectorize along a
 // line. Timings are the console's, known here, so there's no need to find them in the signal.
 class CrtDecoder final
@@ -41,7 +41,7 @@ private:
     static_assert(LINES % LANES == 0);
     static constexpr u32 BLOCKS = LINES / LANES;
     static constexpr u32 WAVE_PHASES = 24; // on from a phase past 12, to read a dot's samples in one go
-    // A line's colors: its own, then the overlay's text in each ramp, and its shadow
+    // A line's colors: its own, then the overlay text in each ramp, and its shadow
     static constexpr u32 SLOT_TEXT = 32;
     static constexpr u32 SLOT_SHADOW = SLOT_TEXT + OVERLAY_RAMPS;
     static constexpr u32 LINE_COLORS = SLOT_SHADOW + 1;
@@ -68,8 +68,8 @@ private:
     float luma_taps_[4], chroma_share_;
     u32 peaking_tap_;
 
-    // A block's lines as dots with the overlay's over them, and the waves of the colors that aren't in
-    // waves_: the UI's, the overlay's, and those dimmed behind it
+    // A block's lines as dots with the overlay over them, and the waves of the colors that aren't
+    // in waves_: the UI colors, the overlay colors, and those dimmed behind it
     u8 pixels_[LANES][256];
     float line_waves_[LANES][LINE_COLORS][WAVE_PHASES];
     // A block's lines by sample, the line before its first ahead of them, for the comb

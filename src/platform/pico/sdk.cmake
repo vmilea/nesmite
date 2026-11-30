@@ -26,7 +26,7 @@ foreach (_mite_path IN ITEMS PICO_SDK_PATH PICO_TOOLCHAIN_PATH)
     endif ()
 endforeach ()
 
-# TinyUSB's master, newer than the SDK's, and kept here so that SDK updates don't change it
+# The TinyUSB master branch, newer than the SDK's, and kept here so that SDK updates don't change it
 set(PICO_TINYUSB_PATH ${_mite_source_dir}/third_party/tinyusb)
 
 include(${PICO_SDK_PATH}/pico_sdk_init.cmake)

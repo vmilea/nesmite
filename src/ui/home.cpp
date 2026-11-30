@@ -31,7 +31,7 @@ static constexpr u32 BANDS = HEIGHT / HOME_BAND_HEIGHT;
 // Indices in a line's colors (home_colors())
 enum ColorSlot : u8
 {
-    SLOT_BACKGROUND, // the line's band's shade
+    SLOT_BACKGROUND, // the shade of the line's band
     SLOT_SHADOW,
     SLOT_BEVEL_LIGHT,
     SLOT_BEVEL_FACE,
@@ -108,7 +108,7 @@ static constexpr u32 NAME_WIDTH = (HIGHLIGHT_RIGHT - 2 - NAME_X) / CELL_WIDTH * 
 // Text ends here, as a letter leaves its last pixel column empty
 static constexpr u32 TEXT_RIGHT = CONTENT_RIGHT + 1;
 
-// The list's row of hints, under a separator with the same room above and below: the folder's path
+// The list's hint row, under a separator with the same room above and below: the folder path
 // on the left, then the hints on the right, if the path leaves them room
 static constexpr u32 HINTS_TOP = CONTENT_BOTTOM - CELL_HEIGHT;
 static constexpr u32 HINTS_SEPARATOR_TOP = (LIST_BOTTOM + HINTS_TOP - SEPARATOR_HEIGHT) / 2;

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Compares the VRC7's synth with emu2413, with its output at the chip's rate. See
+# Compares the VRC7 synth with emu2413, with its output at the chip's rate. See
 # tools/vrc7/compare_emu2413.cpp.
 #
 # Usage: scripts/test_vrc7.sh EMU2413-DIR

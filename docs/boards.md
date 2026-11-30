@@ -116,8 +116,8 @@ are uploaded to GitHub by hand, for example with
 ### pico-bootLoader
 
 [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader) starts a program picked from an
-RP2350 board's SD card, and keeps the flash's first 512 KiB. The CMake option `MITE_PICO_BOOTLOADER`
-(ARM cores only) moves NESmite's flash layout past them.
+RP2350 board's SD card, and keeps the first 512 KiB of flash. The CMake option
+`MITE_PICO_BOOTLOADER` (ARM cores only) moves NESmite's flash layout past them.
 
 pico-bootLoader numbers the boards it supports (`HW_CONFIG`), and its programs share their wiring
 (`pico_shared/BoardConfigs.cmake`), which differs from NESmite's. The `picoplus_` boards follow it,
@@ -135,9 +135,9 @@ BIOS, which NESmite checks and writes again. `device.py` refuses these builds.
 ### Your own board
 
 Start from a copy of the closest file in `src/platform/pico/boards/`.
-`src/platform/pico/board.cmake` lists what a board's file sets: the Pico SDK's board, which gives
-the chip and the flash; the GPIOs of each function the board has; and, optionally, the default
-outputs. Build it with the options above, for example:
+`src/platform/pico/board.cmake` lists what a board file sets: the Pico SDK board, which gives the
+chip and the flash; the GPIOs of each function the board has; and, optionally, the default outputs.
+Build it with the options above, for example:
 
 ```sh
 cmake -S . -B ../mite_build_my_board -G Ninja -DMITE_BOARD=path/to/my_board.cmake \
@@ -345,10 +345,10 @@ The setup pages cover the wiring. A few points apply to other boards and setups:
   as
   [Adafruit shows](https://learn.adafruit.com/using-dvi-video-in-circuitpython/adafruit-hardware).
   Otherwise the display gets no signal.
-* **The Pico DVI Sock** works with the Pico firmware, sound included, as the firmware's HDMI uses
-  the Sock's GPIOs. On a Pico 2, these are the HSTX's. The Sock leaves DDC, CEC, hot-plug detect and
-  +5 V unconnected. The firmware needs none of them, but most displays show nothing until the +5 V
-  pad gets power (3.3 V is likely enough).
+* **The Pico DVI Sock** works with the Pico firmware, sound included, as the firmware sends HDMI on
+  the Sock's GPIOs. On a Pico 2, these are the HSTX ones. The Sock leaves DDC, CEC, hot-plug detect
+  and +5 V unconnected. The firmware needs none of them, but most displays show nothing until the +5
+  V pad gets power (3.3 V is likely enough).
 * **The light gun's lines** need no resistors: the gun only pulls them low, and the firmware pulls
   them up. On the Adafruit boards, the trigger shares NES gamepad 2's data GPIO, so unplug that
   gamepad when using the light gun.
