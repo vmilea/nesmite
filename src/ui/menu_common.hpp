@@ -40,9 +40,35 @@ u32 step_setting(u32 setting, bool quick_menu, bool forward);
 // next listed
 u32 focusable_setting(u32 setting, bool quick_menu);
 
+// Updates held_frames, the d-pad's frames held since one of its buttons was pressed (from 1, 0 once
+// released), with the buttons held and those pressed since the last update
+u32 dpad_held_frames(u32 held_frames, u32 buttons, u32 pressed);
+
+// Frames between repeats of a held button: in the ROM list and for numbers, and in the menus, whose
+// lists are short and easier to overshoot
+inline constexpr u32 LIST_REPEAT_FRAMES = 4;
+inline constexpr u32 MENU_REPEAT_FRAMES = 8;
+
 // Whether a button held since its press (held_frames from 1, 0 if released since) acts this frame: on
-// the press, then repeating after a pause, and faster later on if fast
-bool autorepeat(u32 held_frames, bool fast);
+// the press, then every period frames after a pause, and every frame later on if fast
+bool autorepeat(u32 held_frames, u32 period, bool fast);
+
+// Moves a focus along a list as the d-pad held does (held_frames and period as for autorepeat()),
+// with step(focus, forward), which wraps around: on the press, then repeating, but around the list's
+// ends only on the press, so that holding stops there. Returns whether it moved.
+template <typename Focus, typename Step>
+bool hold_step(Focus& focus, bool forward, u32 held_frames, u32 period, Step step)
+{
+    if (!autorepeat(held_frames, period, false)) {
+        return false;
+    }
+    u32 next = step(focus, forward);
+    if (next == focus || (held_frames != 1 && (forward ? next < focus : next > focus))) {
+        return false;
+    }
+    focus = (Focus)next;
+    return true;
+}
 
 // Changes a setting as Left and Right do, a number repeating while they're held (held_frames: since
 // pressed, as for autorepeat()), and as A does: it resets Overclock lines. Returns whether it changed.

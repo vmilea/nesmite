@@ -47,6 +47,7 @@ MITE_COLD void Menu::open(bool can_save, u32 used_slots, u32 newest_slot, u8 spe
 {
     screen_ = SCREEN_QUICK;
     buttons_ = 0xFF; // those held count once pressed again
+    held_frames_ = 0;
     can_save_ = can_save;
     disk_sides_ = disk_sides;
     disk_side_ = disk_side;
@@ -105,11 +106,9 @@ MITE_COLD MenuAction Menu::update(u8 raw_buttons, Settings& settings)
     u32 pressed = buttons & ~previous;
     buttons_ = buttons;
     bool forward = (pressed & (BUTTON_DOWN | BUTTON_RIGHT)) != 0;
-    bool vertical_pressed = (pressed & (BUTTON_UP | BUTTON_DOWN)) != 0;
     bool horizontal_pressed = (pressed & (BUTTON_LEFT | BUTTON_RIGHT)) != 0;
-    u32 horizontal = buttons & (BUTTON_LEFT | BUTTON_RIGHT);
-    held_frames_ = (u8)(horizontal_pressed ? 1 : (horizontal != 0 && held_frames_ != 0) ? min(held_frames_ + 1, 0xFF)
-                                                                                        : 0);
+    u32 vertical = buttons & (BUTTON_UP | BUTTON_DOWN);
+    held_frames_ = (u16)dpad_held_frames(held_frames_, buttons, pressed);
     bool redraw = drawn_crt_picture_ != crt_picture;
     drawn_crt_picture_ = crt_picture;
     // in the picker, loading only reaches used slots (if any)
@@ -128,14 +127,7 @@ MITE_COLD MenuAction Menu::update(u8 raw_buttons, Settings& settings)
     if ((buttons & menu_combo) == menu_combo && (pressed & menu_combo) != 0) {
         action = MENU_RESUME;
     } else if (screen_ == SCREEN_QUICK) {
-        if (vertical_pressed) {
-            do {
-                quick_focus_ = (u8)wrap_step(quick_focus_, QUICK_ENTRIES, forward);
-            } while (!quick_entry_enabled(quick_focus_));
-        } else if (horizontal_pressed && quick_focus_ == QUICK_SPEED) {
-            speed_ = (u8)wrap_step(speed_, max_speed_ + 1, forward);
-            action = MENU_SPEED_CHANGED;
-        } else if ((pressed & BUTTON_B) != 0) {
+        if ((pressed & BUTTON_B) != 0) {
             action = MENU_RESUME;
         } else if ((pressed & BUTTON_A) != 0) {
             switch (quick_focus_) {
@@ -167,6 +159,16 @@ MITE_COLD MenuAction Menu::update(u8 raw_buttons, Settings& settings)
             default:
                 break;
             }
+        } else if (vertical != 0) {
+            redraw |= hold_step(quick_focus_, (vertical & BUTTON_DOWN) != 0, held_frames_, MENU_REPEAT_FRAMES, [&](u32 entry, bool down) {
+                do {
+                    entry = wrap_step(entry, QUICK_ENTRIES, down);
+                } while (!quick_entry_enabled(entry));
+                return entry;
+            });
+        } else if (horizontal_pressed && quick_focus_ == QUICK_SPEED) {
+            speed_ = (u8)wrap_step(speed_, max_speed_ + 1, forward);
+            action = MENU_SPEED_CHANGED;
         }
     } else if (screen_ == SCREEN_SAVE || screen_ == SCREEN_LOAD) {
         if (horizontal_pressed) {
@@ -180,8 +182,10 @@ MITE_COLD MenuAction Menu::update(u8 raw_buttons, Settings& settings)
     } else if (screen_ == SCREEN_SETTINGS) {
         if ((pressed & BUTTON_B) != 0) {
             screen_ = SCREEN_QUICK;
-        } else if (vertical_pressed) {
-            settings_focus_ = (u8)step_setting(settings_focus_, true, forward);
+        } else if (vertical != 0) {
+            redraw |= hold_step(settings_focus_, (vertical & BUTTON_DOWN) != 0, held_frames_, MENU_REPEAT_FRAMES, [](u32 setting, bool down) {
+                return step_setting(setting, true, down);
+            });
         } else if (change_setting(settings, settings_focus_, buttons, pressed, held_frames_)) {
             action = MENU_SETTINGS_CHANGED;
             redraw = true; // a number repeats while held

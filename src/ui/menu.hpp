@@ -114,7 +114,7 @@ private:
     bool can_save_ = true;
     bool drawn_crt_picture_ = false; // the window's size can change the settings listed
     u8 buttons_ = 0; // last update's
-    u8 held_frames_ = 0; // the d-pad's left or right, since pressed (counting from 1)
+    u16 held_frames_ = 0; // the d-pad's, since pressed (counting from 1)
     u8 quick_focus_ = 0;
     u8 settings_focus_ = 0;
     u8 speed_ = 1;

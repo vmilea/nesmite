@@ -61,12 +61,19 @@ MITE_COLD u32 focusable_setting(u32 setting, bool quick_menu)
     return setting_listed(setting, quick_menu) ? setting : step_setting(setting, quick_menu, true);
 }
 
-MITE_COLD bool autorepeat(u32 held_frames, bool fast)
+MITE_COLD u32 dpad_held_frames(u32 held_frames, u32 buttons, u32 pressed)
+{
+    u32 dpad = BUTTON_UP | BUTTON_DOWN | BUTTON_LEFT | BUTTON_RIGHT;
+    return (pressed & dpad) != 0 ? 1 : (buttons & dpad) != 0 && held_frames != 0 ? min(held_frames + 1, (u32)0xFFFF)
+                                                                                 : 0;
+}
+
+MITE_COLD bool autorepeat(u32 held_frames, u32 period, bool fast)
 {
     if (held_frames <= 16) {
         return held_frames == 1;
     }
-    return (fast && held_frames > 64) || held_frames % 4 == 0;
+    return (fast && held_frames > 64) || held_frames % period == 0;
 }
 
 MITE_COLD bool change_setting(Settings& settings, u32 id, u32 buttons, u32 pressed, u32 held_frames)
@@ -78,7 +85,7 @@ MITE_COLD bool change_setting(Settings& settings, u32 id, u32 buttons, u32 press
     u32 changed = value;
     if (id == SETTING_OVERCLOCK_LINES && (pressed & BUTTON_A) != 0) {
         changed = 0;
-    } else if (entry.value_labels == nullptr && horizontal != 0 && autorepeat(held_frames, true)) {
+    } else if (entry.value_labels == nullptr && horizontal != 0 && autorepeat(held_frames, LIST_REPEAT_FRAMES, true)) {
         // a number stops at its ends
         bool up = (horizontal & BUTTON_RIGHT) != 0;
         changed = up ? min(value + 1, (u32)entry.max_value) : value - min(value, (u32)1);

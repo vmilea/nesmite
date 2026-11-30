@@ -15,9 +15,10 @@ with the buttons' icons.
 * Input takes effect on the next frame.
 * Opening and closing menus, and switching between a game and Home, never drops the video signal or
   flickers.
-* Up and Down move the focus, wrapping around. Left and Right change a value: a choice wraps around,
-  a number (Volume, Overclock lines) stops at its ends. A activates an entry. It changes no value,
-  except that it resets Overclock lines to 0.
+* Up and Down move the focus, repeating while held. They wrap around only on a new press, so holding
+  stops at the first or last entry. Left and Right change a value: a choice wraps around, a number
+  (Volume, Overclock lines) stops at its ends. A activates an entry. It changes no value, except
+  that it resets Overclock lines to 0.
 * Text too long for its place slides back and forth: a list's entry only while focused, Home's hints
   row always.
 

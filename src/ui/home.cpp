@@ -421,9 +421,7 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
     u8 buttons = menu_input(raw_buttons, settings);
     u32 pressed = buttons & ~buttons_;
     buttons_ = buttons;
-    u32 dpad = buttons & (BUTTON_UP | BUTTON_DOWN | BUTTON_LEFT | BUTTON_RIGHT);
-    held_frames_ = (u16)((pressed & dpad) != 0 ? 1 : (dpad != 0 && held_frames_ != 0) ? min(held_frames_ + 1, 0xFFFF)
-                                                                                      : 0);
+    held_frames_ = (u16)dpad_held_frames(held_frames_, buttons, pressed);
     u32 vertical = buttons & (BUTTON_UP | BUTTON_DOWN);
     u32 horizontal = buttons & (BUTTON_LEFT | BUTTON_RIGHT);
     slide_frames_ = (u16)min(slide_frames_ + 1, 0xFFFF);
@@ -488,16 +486,15 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
             return HOME_START_ROM;
         }
         if (vertical != 0) {
-            // wrapping around only when pressed
-            bool down = (vertical & BUTTON_DOWN) != 0;
-            if (autorepeat(held_frames_, false) && (held_frames_ == 1 || focus != (down ? count - 1 : 0))) {
-                focus = wrap_step(focus, count, down);
-            }
+            hold_step(focus, (vertical & BUTTON_DOWN) != 0, held_frames_, LIST_REPEAT_FRAMES, [&](u32 entry, bool down) {
+                return wrap_step(entry, count, down);
+            });
         } else if (horizontal != 0) {
-            // a page, the view moving along, repeating and wrapping like above
-            bool right = (horizontal & BUTTON_RIGHT) != 0;
-            if (autorepeat(held_frames_, false) && (held_frames_ == 1 || focus != (right ? count - 1 : 0))) {
-                focus = right ? (focus == count - 1 ? 0 : min(focus + LIST_ROWS, count - 1)) : (focus == 0 ? count - 1 : focus - min(focus, LIST_ROWS));
+            // a page, the view moving along
+            auto page = [&](u32 entry, bool right) {
+                return right ? (entry == count - 1 ? 0 : min(entry + LIST_ROWS, count - 1)) : (entry == 0 ? count - 1 : entry - min(entry, LIST_ROWS));
+            };
+            if (hold_step(focus, (horizontal & BUTTON_RIGHT) != 0, held_frames_, LIST_REPEAT_FRAMES, page)) {
                 first = (u32)clamp((s32)first + (s32)focus - (s32)list_focus_, (s32)0, (s32)(count - min(count, LIST_ROWS)));
             }
         }
@@ -523,12 +520,15 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
         return HOME_NONE;
     }
     settings_focus_ = (u8)focusable_setting(settings_focus_, false);
-    if ((pressed & (BUTTON_UP | BUTTON_DOWN)) != 0) {
-        settings_focus_ = (u8)step_setting(settings_focus_, false, (pressed & BUTTON_DOWN) != 0);
+    bool moved = false;
+    if (vertical != 0) {
+        moved = hold_step(settings_focus_, (vertical & BUTTON_DOWN) != 0, held_frames_, MENU_REPEAT_FRAMES, [](u32 setting, bool down) {
+            return step_setting(setting, false, down);
+        });
     } else {
         change_setting(settings, settings_focus_, buttons, pressed, held_frames_);
     }
-    if (try_resolution && (pressed & (BUTTON_UP | BUTTON_DOWN | BUTTON_A)) != 0) {
+    if (try_resolution && (moved || (pressed & BUTTON_A) != 0)) {
         return HOME_TRY_RESOLUTION;
     }
     return HOME_NONE;
