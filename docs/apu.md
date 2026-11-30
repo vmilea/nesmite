@@ -61,7 +61,8 @@ them.
 * **The DMC.** `dmc_advance(time)` runs its output bits up to and including `time`: the level, the
   shift register and, at byte boundaries, the buffer's reload and the DMA request. Only the
   boundaries that request a DMA are deadlines, and the other bits are caught up lazily. `$4011`
-  writes set the level directly.
+  writes set the level directly. A `$4010` write on a bit's cycle sets the period that bit reloads,
+  as on a console.
 * **Resets.** A hard reset starts the APU 8 cycles in the past, since the power-up reset sequence
   doesn't run as real cycles. A soft reset clears the APU's IRQs, and keeps the triangle's length
   counter, the frame counter's mode and the DMC's sample address and length. It restarts the

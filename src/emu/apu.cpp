@@ -96,6 +96,8 @@ static MITE_HOT_BSS_ALONE Apu apu;
 
 // not saved: derived
 MITE_HOT_BSS u32 apu_deadline;
+// not saved: only compared within its cycle, and forgotten by resync()
+static MITE_HOT_BSS u32 dmc_last_bit_time;
 
 static u32 earliest_deadline()
 {
@@ -523,6 +525,7 @@ MITE_ALWAYS_INLINE static void mix_samples(u32 time)
 // Restarts synthesis after a jump in time or state. The DMC and the cart's sound must be caught up.
 static void resync(u32 time)
 {
+    dmc_last_bit_time = time - 1;
     synth.base_time = time;
     synth.base_fraction = 0;
     for (u8 i = 0; i < 4; i++) {
@@ -669,6 +672,7 @@ static void dmc_advance(u32 time)
                 }
             }
         }
+        dmc_last_bit_time = apu.dmc_bit_time;
         apu.dmc_bit_time += apu.dmc_period;
     }
 }
@@ -974,6 +978,10 @@ void apu_mem_write(u16 addr, u8 val)
         apu.dmc_irq_enabled = val & 0x80;
         apu.dmc_loop = val & 0x40;
         apu.dmc_period = DMC_PERIODS[val & 0x0F];
+        if (dmc_last_bit_time == time) {
+            // the bit ran before the write, but on a console the timer reloads after it
+            apu.dmc_bit_time = time + apu.dmc_period;
+        }
         if (!apu.dmc_irq_enabled) {
             emu_remove_irq_source(IRQ_SOURCE_DMC);
         }
