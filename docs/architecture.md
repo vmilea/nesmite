@@ -169,9 +169,10 @@ approximations cover them, away from the hot paths:
 * **CPU.** Unmapped reads return the address's high byte, which is usually the last byte the
   instruction fetched. That's why `$4016` and `$4017` read `$40` or `$41`, which six Mindscape games
   insist on (Paperboy), and why `$6000-$7FFF` reads as `$60-$7F` on carts without PRG RAM (Low G
-  Man). It's wrong after a page crossing or a DMC read, with no known harm. At worst, a DMC read
-  that lands on the last controller read costs an extra read in games that compare the whole byte
-  and read until two reads match (The Last Starfighter).
+  Man). It's wrong after a page crossing or a DMA, with no known harm. At worst, a DMC read that
+  lands on the last controller read costs an extra read in games that compare the whole byte and
+  read until two reads match (The Last Starfighter). The PC build returns the DMA's last byte to the
+  read right after it, as test ROMs (AccuracyCoin) time the DMC by it.
 * **PPU registers.** `ppu.io_bus` holds the last value that went through them. The write-only
   registers return it, as do the unused bits of `$2002` and of palette reads. Its low 5 bits are
   kept in `ppu.status` too, so polling `$2002` needs no merging. It doesn't decay as on a console,

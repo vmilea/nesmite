@@ -22,6 +22,17 @@ struct Dma final
 
 extern Dma dma;
 
+#ifndef MITE_MCU
+// What the DMA last read, which stays on the bus for the CPU's next read (test ROMs time the DMA by it)
+struct DmaOpenBus final
+{
+    u32 time;
+    u8 value;
+};
+
+extern DmaOpenBus dma_open_bus;
+#endif
+
 MITE_ALWAYS_INLINE bool is_oam_dma_running()
 {
     return dma.oam_running;

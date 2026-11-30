@@ -24,6 +24,9 @@ MITE_ALWAYS_INLINE static bool dma_tick(u16 repeated_read_addr)
                 dma_running = false;
             }
             apu_dmc_set_read_buffer(value);
+#ifndef MITE_MCU
+            dma_open_bus.value = value;
+#endif
         } else if (is_oam_dma_running()) [[likely]] {
             // DMC DMA is not running or not ready, so run OAM DMA. Note that OAM DMA cycles count as
             // halt / dummy cycles for the DMC DMA when both run at the same time.
@@ -35,6 +38,9 @@ MITE_ALWAYS_INLINE static bool dma_tick(u16 repeated_read_addr)
                 dma.oam_value = mem_read(addr);
             }
             dma.oam_progress++;
+#ifndef MITE_MCU
+            dma_open_bus.value = dma.oam_value;
+#endif
         } else {
             // halt / dummy cycle
             mem_read(repeated_read_addr);
@@ -71,9 +77,21 @@ MITE_ALWAYS_INLINE static bool dma_tick(u16 repeated_read_addr)
     return dma_running;
 }
 
+#ifndef MITE_MCU
+DmaOpenBus dma_open_bus;
+
+u8 dma_open_bus_read(u16 addr)
+{
+    return emu.cpu_time == dma_open_bus.time ? dma_open_bus.value : (u8)(addr >> 8);
+}
+#endif
+
 MITE_COLD void dma_reset()
 {
     memset(&dma, 0, sizeof(dma));
+#ifndef MITE_MCU
+    dma_open_bus = {~0u, 0};
+#endif
 }
 
 void dma_start_dmc_transfer()

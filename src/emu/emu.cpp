@@ -61,6 +61,9 @@ MITE_NEVER_INLINE void handle_dma(bool cpu_is_reading, u16 addr)
     mem_read(addr);
     dma_execute(addr == 0x4016 || addr == 0x4017 ? emu_detail::SIDE_EFFECT_FREE_ADDR : addr);
     emu_detail::dma_cycle_second_phase<emu_detail::TICK_SKIP_NOTHING>();
+#ifndef MITE_MCU
+    dma_open_bus.time = emu.cpu_time + 1;
+#endif
 }
 
 MITE_NEVER_INLINE void handle_events()
