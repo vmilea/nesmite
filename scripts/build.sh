@@ -3,7 +3,8 @@
 # is the PC's debug, release or checked, or a firmware's (src/platform/pico/build_name.cmake). Prints
 # the output of those that failed or warned, in order, or with --verbose of all of them. For the PC
 # programs, it also creates ../mite_run, where they run, and keeps its copy of assets/nes20.db up to
-# date (see docs/pc.md).
+# date (see docs/pc.md). Builds in the same folder wait for each other, as the test scripts each
+# bring the release build up to date first.
 #
 # Usage: scripts/build.sh [-v | --verbose] [name...]
 case "$1" in -h | --help) sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
@@ -28,7 +29,8 @@ trap 'rm -rf "$logs"' EXIT
 trap 'kill 0' INT TERM
 
 for p in $builds; do
-    (configure_build "$p" "../mite_build_$p" && cmake --build "../mite_build_$p") >"$logs/$p.log" 2>&1 </dev/null &
+    (dir="../mite_build_$p" && mkdir -p "$dir" && exec 9<"$dir" && flock 9 &&
+        configure_build "$p" "$dir" && cmake --build "$dir") >"$logs/$p.log" 2>&1 </dev/null &
     echo "$!" >"$logs/$p.pid"
 done
 
