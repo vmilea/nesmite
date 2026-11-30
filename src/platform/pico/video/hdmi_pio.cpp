@@ -32,7 +32,7 @@ MITE_ALWAYS_INLINE static constexpr const HdmiMode& mode()
 // HDMI from PIO state machines, which shift out a bit of each lane per system clock cycle: a pixel's
 // symbol takes 10 cycles, at 480p only, each island in the sync pulse. DMA words hold two symbols
 // (pixels).
-static_assert(MODE.pixel_cycles == 10 && MODE.island_start == MODE.h_front_porch && MODE.island_hsync() == MODE.sync_active);
+static_assert(MODE.pixel_khz * 10 == OUTPUT_CLOCK_KHZ && MODE.island_start == MODE.h_front_porch && MODE.island_hsync() == MODE.sync_active);
 static constexpr u32 ACTIVE_WORDS = MODE.h_active / 2;
 static constexpr u32 ISLAND_WORDS = ISLAND_WIDTH / 2;
 static constexpr u32 LEAD_WORDS = (PREAMBLE + GUARD_BAND) / 2; // of the active part

@@ -47,7 +47,7 @@ static constexpr const char* SCANLINES_LABELS[] = {"OFF", "ON"};
 static constexpr const char* SPRITE_LIMIT_LABELS[] = {"FLICKER-FREE", "CLASSIC"};
 static constexpr const char* TIMING_LABELS[] = {"BEFORE VBLANK", "AFTER VBLANK"};
 
-static constexpr const char* RESOLUTION_TIP[] = {"720P IS SHARPER, HAS LESS LAG ON SOME", "TVS, BUT THE CPU RUNS HOTTER."};
+static constexpr const char* RESOLUTION_TIP[] = {"720P IS SHARPER, HAS LESS LAG ON SOME", "TVS, BUT IS MORE PRONE TO NOISE."};
 static constexpr const char* SCALING_TIP[] = {"KEEP PIXEL PERFECT FOR BEST RESULTS", "WITH AN EXTERNAL SCALER."};
 static constexpr const char* CRT_TIP[] = {"A NES ON A CRT, OVER COMPOSITE."};
 static constexpr const char* CRT_COLORS_TIP[] = {"RED PUSH: THE WARMER COLORS OF MANY", "US SETS."};

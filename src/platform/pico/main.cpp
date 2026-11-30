@@ -417,22 +417,11 @@ MITE_COLD void BoardFrontend::wait_for_blank()
     }
 }
 
-// By resolution, the output's clock (also the highest), and the core voltage for it and the highest:
-// known stable on the test board (252 MHz needs 1.20 V, and 372 MHz for HDMI at 720p 1.30 V), or for
-// composite video, 1.20 V tried first.
-struct OutputClock final
-{
-    u32 sys_clock_khz;
-    u32 voltage_mv;
-    u32 max_voltage_mv;
-};
-#if MITE_FEATURE_COMPOSITE_VIDEO
-static constexpr OutputClock OUTPUT_CLOCKS[] = {{COMPOSITE_TIMING.sys_clock_khz, 1200, 1300}};
-#elif MITE_FEATURE_HDMI_720P
-static constexpr OutputClock OUTPUT_CLOCKS[] = {{HDMI_TIMINGS[RESOLUTION_480P].sys_clock_khz, 1200, 1300}, {HDMI_TIMINGS[RESOLUTION_720P].sys_clock_khz, 1300, 1300}};
-#else
-static constexpr OutputClock OUTPUT_CLOCKS[] = {{HDMI_TIMINGS[RESOLUTION_480P].sys_clock_khz, 1200, 1300}};
-#endif
+// The core voltage at the output's clock, stable on the boards tested, and the highest the host may ask
+// for
+static constexpr u32 OUTPUT_VOLTAGE_MV = 1200;
+static constexpr u32 MAX_VOLTAGE_MV = 1300;
+static constexpr u32 OUTPUT_RESOLUTIONS = MITE_FEATURE_HDMI_720P ? RESOLUTIONS : 1;
 
 // A restart for a resolution, in watchdog scratch[1], which a reset keeps (the boot ROM may use 2 and
 // up, as the loader starts the firmware): RESTART_TAG, then a byte of the resolution | flags.
@@ -484,22 +473,25 @@ static void run()
 
     // Raises the voltage before the clock, giving it time to settle. Not cold: flash is out of spec
     // from the clock change until flash_set_clock(), and cold code runs from flash.
-    auto setup_clocks = [&](const OutputClock& limits) {
-        u32 sys_clock_khz = ctl.sys_clock_khz;
-        u32 voltage_mv = ctl.voltage_mv;
-        if (limits.sys_clock_khz < sys_clock_khz) {
-            fail("Clock above %u kHz", (uint)limits.sys_clock_khz);
+    auto setup_clocks = [&]() {
+        u32 sys_clock_khz = ctl.sys_clock_khz != 0 ? ctl.sys_clock_khz : OUTPUT_CLOCK_KHZ;
+        u32 voltage_mv = ctl.voltage_mv != 0 ? ctl.voltage_mv : OUTPUT_VOLTAGE_MV;
+        if (OUTPUT_CLOCK_KHZ < sys_clock_khz) {
+            fail("Clock above %u kHz", (uint)OUTPUT_CLOCK_KHZ);
         }
-        if (voltage_mv != 0 && (voltage_mv < 850 || limits.max_voltage_mv < voltage_mv || voltage_mv % 50 != 0)) {
+        if (app.live && sys_clock_khz != OUTPUT_CLOCK_KHZ) {
+            fail("The output needs a %u kHz clock", (uint)OUTPUT_CLOCK_KHZ);
+        }
+        if (voltage_mv < 850 || MAX_VOLTAGE_MV < voltage_mv || voltage_mv % 50 != 0) {
             fail("Unsupported voltage %u mV", (uint)voltage_mv);
         }
         auto voltage = (vreg_voltage)((voltage_mv - 550) / 50);
-        bool raise_voltage = voltage_mv != 0 && vreg_get_voltage() < voltage;
+        bool raise_voltage = vreg_get_voltage() < voltage;
         if (raise_voltage) {
             vreg_set_voltage(voltage);
             sleep_ms(10);
         }
-        if (sys_clock_khz != 0 && !set_sys_clock_khz(sys_clock_khz, false)) {
+        if (!set_sys_clock_khz(sys_clock_khz, false)) {
             fail("Unsupported clock %u kHz", (uint)sys_clock_khz);
         }
         ctl.sys_clock_khz = clock_get_hz(clk_sys) / 1000;
@@ -507,9 +499,20 @@ static void run()
         ctl.xip_clkdiv = timing.clkdiv;
         ctl.xip_rxdelay = timing.rxdelay;
         // Under pico-bootLoader, never below the voltage it set
-        if (voltage_mv != 0 && !raise_voltage && !MITE_FEATURE_PICO_BOOTLOADER) {
+        if (!raise_voltage && !MITE_FEATURE_PICO_BOOTLOADER) {
             vreg_set_voltage(voltage);
         }
+#if MITE_FEATURE_HDMI_720P
+        // The HSTX takes the USB PLL (start_signal()). USB and the ADC move to the system PLL, at 48 MHz,
+        // and the peripherals to a third of it, the most their divider takes.
+        static_assert(OUTPUT_CLOCK_KHZ * 1000 % USB_CLK_HZ == 0);
+        if (app.live) {
+            u32 sys_hz = OUTPUT_CLOCK_KHZ * 1000;
+            clock_configure_int_divider(clk_usb, 0, CLOCKS_CLK_USB_CTRL_AUXSRC_VALUE_CLKSRC_PLL_SYS, sys_hz, sys_hz / USB_CLK_HZ);
+            clock_configure_int_divider(clk_adc, 0, CLOCKS_CLK_ADC_CTRL_AUXSRC_VALUE_CLKSRC_PLL_SYS, sys_hz, sys_hz / USB_CLK_HZ);
+            clock_configure_int_divider(clk_peri, 0, CLOCKS_CLK_PERI_CTRL_AUXSRC_VALUE_CLKSRC_PLL_SYS, sys_hz, 3);
+        }
+#endif
     };
 
     // Looks up the ROM in the cache and checks it. If it's missing, reserves space for the host to
@@ -540,6 +543,9 @@ static void run()
     };
 
     app.hash_output = (ctl.flags & FLAG_HASH_OUTPUT) != 0;
+    app.live = (ctl.flags & FLAG_LIVE) != 0;
+    // the same at each resolution: set before the SD card's SPI
+    setup_clocks();
     // The card settings (with FLAG_SD) or the defaults, with the host's options given (not 0) over
     // them. Returns false if the card's couldn't be read.
     auto load_settings = [&]() MITE_COLD {
@@ -576,34 +582,25 @@ static void run()
         }
         return read;
     };
-    // at the boot clock: standalone, outside a restart, they choose the resolution and so the clock
+    // standalone, outside a restart, they choose the resolution
     bool settings_read = load_settings();
-    if (frontend.standalone) {
 #if MITE_FEATURE_HDMI_720P
-        if (frontend.restart_flags == 0 && settings_read) {
-            ctl.resolution = frontend.settings.resolution;
-        }
-#endif
-        ctl.sys_clock_khz = OUTPUT_CLOCKS[ctl.resolution].sys_clock_khz;
-        ctl.voltage_mv = OUTPUT_CLOCKS[ctl.resolution].voltage_mv;
+    if (frontend.standalone && frontend.restart_flags == 0 && settings_read) {
+        ctl.resolution = frontend.settings.resolution;
     }
-    if (ctl.resolution >= std::size(OUTPUT_CLOCKS)) {
+#endif
+    if (ctl.resolution >= OUTPUT_RESOLUTIONS) {
         fail("Unsupported resolution %u", (uint)ctl.resolution);
     }
-    auto resolution = (Resolution)ctl.resolution;
 #if MITE_FEATURE_HDMI_720P
+    auto resolution = (Resolution)ctl.resolution;
     output_resolution = resolution;
     frontend.settings.resolution = resolution;
     frontend.home.output_resolution = resolution;
 #endif
-    setup_clocks(OUTPUT_CLOCKS[resolution]);
     frontend.in_home = (ctl.flags & FLAG_HOME) != 0;
     if (!frontend.in_home) {
         find_rom();
-    }
-    app.live = (ctl.flags & FLAG_LIVE) != 0;
-    if (app.live && ctl.sys_clock_khz != OUTPUT_CLOCKS[resolution].sys_clock_khz) {
-        fail("The output needs a %u kHz clock", (uint)OUTPUT_CLOCKS[resolution].sys_clock_khz);
     }
     MITE_LOGI("Running at %u kHz, XIP clkdiv %u, PSRAM %u KiB", (uint)ctl.sys_clock_khz, (uint)ctl.xip_clkdiv, (uint)(psram().size() / 1024));
 
@@ -876,9 +873,6 @@ static void start_before_constructors()
 {
     memset(__cold_bss_start__, 0, (size_t)(__cold_bss_end__ - __cold_bss_start__));
     flash_start();
-    // On the USB PLL, where set_sys_clock_khz() moves it: the SD card's SPI, set up before the clock
-    // change, keeps its rate
-    clock_configure_undivided(clk_peri, 0, CLOCKS_CLK_PERI_CTRL_AUXSRC_VALUE_CLKSRC_PLL_USB, USB_CLK_HZ);
 }
 PICO_RUNTIME_INIT_FUNC(start_before_constructors, "00510");
 
@@ -913,7 +907,7 @@ int main()
         request = (request & 0xFFFFFF) == RESTART_TAG ? (request >> 24) | RESTARTED : 0;
         u32 resolution = request & 3;
         u32 previous = request >> 2 & 3;
-        if (resolution >= std::size(OUTPUT_CLOCKS) || previous >= std::size(OUTPUT_CLOCKS)) {
+        if (resolution >= OUTPUT_RESOLUTIONS || previous >= OUTPUT_RESOLUTIONS) {
             resolution = 0;
             previous = 0;
             request = RESTARTED;

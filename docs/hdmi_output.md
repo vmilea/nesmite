@@ -35,8 +35,8 @@ symbol to bring that back toward 0.
 
 The firmware sends one of two standard modes at 60 Hz (`HDMI_MODES` in `hdmi_signal.inc`), with the
 NES picture centered: 640x480 (480p), each NES pixel doubled both ways, or 1280x720 (720p), tripled.
-A lane carries 252 Mb/s at 480p, 744 at 720p. The system clock is 10 times the pixel clock at 480p
-(252 MHz), 5 times at 720p (372 MHz).
+A lane carries 252 Mb/s at 480p, 744 at 720p. From the PIO, the system clock is 10 times the pixel
+clock (252 MHz). From the HSTX, it's 288 MHz at either resolution.
 
 ### From the PIO
 
@@ -51,10 +51,17 @@ line's picture starts, an IRQ points the control channels to the list for the ne
 
 ### From the HSTX
 
-The HSTX shifts out 2 bits per lane per cycle of its clock, the system clock halved at 480p: 5
-cycles per pixel. A single DMA channel feeds it commands with a pixel count: RGB words, which it
-encodes, or raw symbols for the blanking and the islands. A control channel and the line IRQ manage
-its lists as in the PIO driver. Core 1 writes RGB words, so none of the PIO tricks are needed.
+The HSTX shifts out 2 bits per lane per cycle of its clock: 5 cycles per pixel, so 126 MHz at 480p
+and 372 MHz at 720p. Taken from the system clock, that clock held the CPU at 372 MHz for 720p, which
+needed 1.30 V (at 1.25 V, a game froze within seconds). So the USB PLL makes it instead, and the CPU
+runs at 288 MHz and 1.20 V at either resolution, with more fast-forward headroom at 480p. USB, the
+ADC and the peripherals move to the system PLL (`setup_clocks()` in `main.cpp`). The USB PLL then
+runs past its rated 48 MHz, as the system PLL already runs past its 150 MHz. A line is no longer a
+whole number of CPU cycles, so the output's timing rounds it (`hdmi_timing()` in `output.hpp`).
+
+A single DMA channel feeds it commands with a pixel count: RGB words, which it encodes, or raw
+symbols for the blanking and the islands. A control channel and the line IRQ manage its lists as in
+the PIO driver. Core 1 writes RGB words, so none of the PIO tricks are needed.
 
 
 ## Wide scaling
@@ -218,26 +225,23 @@ Displays scale 640x480 softly. At 1280x720, each NES pixel is tripled, and 1440p
 scale the picture evenly: it looks visibly sharper. Some TVs also show it with less lag. The HSTX
 boards offer it in Settings ([ui.md](ui.md#home)).
 
-It's harder to drive. The 372 MHz clock needs 1.30 V (at 1.25 V, a game froze within seconds), and
-the pins 12 mA. With three times 480p's bit rate, the signal also has less margin for the wiring:
-depending on the cables and adapters, some displays show noise or don't sync. So 480p stays the
-default.
+It's harder to drive. The pins need 12 mA, and with three times 480p's bit rate, the signal has less
+margin for the wiring: depending on the cables and adapters, some displays show noise or don't sync.
+So 480p stays the default.
 
-The clock, the core voltage and the signal are set at startup, and changing the clock live would
-mean setting up the flash, the SD card's SPI, PIO-USB and the audio again. So the board restarts for
-a new resolution, through the watchdog's timer (so that pico-bootLoader starts NESmite again, not
-its menu), with the resolution in watchdog scratch register 1 (`restart_at()` in `main.cpp`). It
-then asks whether to keep it, and goes back after 10 seconds, so a display that can't show it
-doesn't leave the player stuck. The settings file only gets a resolution once kept, so cutting the
-power during the question goes back too.
+The signal is set up at startup, and switching it live would mean stopping core 1, its DMA and the
+HSTX, then setting them up again. So the board restarts for a new resolution, through the watchdog's
+timer (so that pico-bootLoader starts NESmite again, not its menu), with the resolution in watchdog
+scratch register 1 (`restart_at()` in `main.cpp`). It then asks whether to keep it, and goes back
+after 10 seconds, so a display that can't show it doesn't leave the player stuck. The settings file
+only gets a resolution once kept, so cutting the power during the question goes back too.
 
-At power-up, the board reads the settings file before it sets the clock, so it starts at the file's
-resolution, or 480p without a card.
+At power-up, the board starts at the settings file's resolution, or 480p without a card.
 
 The HSTX's driver copies the mode it sends into its state. Only `scale_line()` is compiled for each,
 as its loops unroll by the scale. The line buffers have room for 1280 pixels at either resolution.
-The pixel clock is 0.2% above the standard: displays accept it, and the audio clock packets follow
-it.
+The pixel clock is 0.2% above the standard, which no PLL setting makes: displays accept it, and the
+audio clock packets follow it.
 
 
 ## Signal quality
@@ -252,7 +256,7 @@ it.
 * **Bus priority** for core 0 (`busctrl_hw->priority`) saved as much as separating code and data,
   but starved the DMA, and the picture wobbled. To find what makes a picture wobble, run one variant
   at a time and look.
-* **252 MHz** is stable at 1.20 V.
+* **The system clock**, 252 MHz from the PIO and 288 MHz from the HSTX, is stable at 1.20 V.
 * **Pin drive:** fast slew, for a steadier signal. 2 mA is enough at 480p, 720p needs 12 mA.
 
 
@@ -279,14 +283,8 @@ it.
   rebuilds all 32 colors (and on the RP2350 their dimmed copies), with the menu's text over it, run
   with dimmed scanlines. Games only hint at the margin, and `output_late_lines()` shows a missed
   deadline, not how close one came.
-* **A faster system clock at 480p from the HSTX**, for more fast-forward headroom (4x keeps only
-  10-20%). Run the HSTX from the USB PLL at 126 MHz, and the system PLL at 288 MHz, which also gives
-  USB 48 MHz (divided by 6) and the peripherals 96 MHz (by 3: the SDK's default clocks them from the
-  USB PLL). This was tried and worked, with 30-40% headroom at 4x, but wasn't needed. It runs the
-  USB PLL past its rated 48 MHz, as the system PLL already runs past its 150 MHz. The output's
-  timing then has to count the frame in CPU cycles and the pixels in HSTX cycles, since a line is no
-  longer a whole number of CPU cycles. The PIO's HDMI and composite video stay tied to the system
-  clock.
+* **Switching the resolution without a restart**, now that the system clock stays the same: stop
+  core 1, its DMA and the HSTX, set the USB PLL, and start the output again.
 
 
 ## References

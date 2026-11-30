@@ -9,7 +9,7 @@ namespace mite {
 // layout: keep both in sync and bump CONTROL_VERSION on changes.
 
 inline constexpr u32 CONTROL_MAGIC = 0x43444D4E; // "NMDC"
-inline constexpr u32 CONTROL_VERSION = 4;
+inline constexpr u32 CONTROL_VERSION = 5;
 
 inline constexpr u32 INPUT_CAPACITY = 256;
 // an input entry: (frame << INPUT_FRAME_SHIFT) | INPUT_MENU | controller 1's buttons
@@ -55,8 +55,8 @@ struct Control final
 
     // set by the host before COMMAND_RUN
     u32 command;
-    u32 sys_clock_khz; // 0: keep, replaced with the actual clock
-    u32 voltage_mv;
+    u32 sys_clock_khz; // 0: the output's, replaced with the actual clock
+    u32 voltage_mv; // 0: the output's
     u32 frames;
     u32 flags;
     u32 capture_frame; // or NO_CAPTURE

@@ -31,8 +31,8 @@ static constexpr u32 IEC_BLOCK_FRAMES = 192; // of the channel status (IEC 60958
 static_assert(IEC_BLOCK_FRAMES % SAMPLES_PER_PACKET == 0); // a block starts with a packet
 
 // A video mode (CEA-861): a line's blanking pixels (front porch, sync, back porch) and active ones, a
-// frame's active lines, front porch, sync and lines in all, the active sync level, and the pixel
-// each line's island starts at. The rest follows from those and the output timing (hdmi_mode()).
+// frame's active lines, front porch, sync and lines in all, the active sync level, the pixel each
+// line's island starts at, and the pixel clock. The rest follows from those (hdmi_mode()).
 struct HdmiMode final
 {
     u32 h_front_porch;
@@ -45,10 +45,10 @@ struct HdmiMode final
     u32 v_total;
     u32 sync_active;
     u32 island_start;
+    u32 pixel_khz;
     u8 vic;
     u8 picture_aspect; // as coded
     u32 rows_per_line; // of each NES line, each of its pixels as many output pixels wide
-    u32 pixel_cycles; // system clock cycles per pixel
     u32 audio_cts;
     u32 clock_packet_rows; // between audio clock packets: about a millisecond, the time of N / 128 samples
 
@@ -90,29 +90,27 @@ struct HdmiMode final
     }
 };
 
-static constexpr HdmiMode hdmi_mode(HdmiMode m, const OutputTiming& t)
+static constexpr HdmiMode hdmi_mode(HdmiMode m)
 {
-    m.rows_per_line = t.rows_per_line;
-    m.pixel_cycles = t.line_cycles / m.h_total();
+    m.rows_per_line = m.v_active / NES_HEIGHT;
     m.audio_cts = (u32)((u64)AUDIO_N * m.h_total() * m.v_total / (128 * SAMPLES_PER_FRAME));
-    m.clock_packet_rows = (t.sys_clock_khz / m.pixel_cycles + m.h_total() / 2) / m.h_total();
+    m.clock_packet_rows = (m.pixel_khz + m.h_total() / 2) / m.h_total();
     return m;
 }
 
 // By resolution
 static constexpr HdmiMode HDMI_MODES[RESOLUTIONS] = {
-    // 640x480 at 60 Hz (VIC 1), negative syncs, each island at the start of the sync pulse. 25.2 MHz
-    // pixels at 252 MHz.
-    hdmi_mode({.h_front_porch = 16, .h_sync = 96, .h_back_porch = 48, .h_active = 640, .v_active = 480, .v_front_porch = 10, .v_sync = 2, .v_total = 525, .sync_active = 0, .island_start = 16, .vic = 1, .picture_aspect = 0x18}, HDMI_TIMINGS[RESOLUTION_480P]),
+    // 640x480 at 60 Hz (VIC 1), negative syncs, each island at the start of the sync pulse. Pixels
+    // 0.1% above the standard 25.175 MHz, as the PLLs can't make it.
+    hdmi_mode({.h_front_porch = 16, .h_sync = 96, .h_back_porch = 48, .h_active = 640, .v_active = 480, .v_front_porch = 10, .v_sync = 2, .v_total = 525, .sync_active = 0, .island_start = 16, .pixel_khz = 25200, .vic = 1, .picture_aspect = 0x18}),
     // 1280x720 at 60 Hz (VIC 4), positive syncs, each island after the sync pulse (too short for it).
-    // 74.4 MHz pixels at 372 MHz, 0.2% above the standard 74.25.
-    hdmi_mode({.h_front_porch = 110, .h_sync = 40, .h_back_porch = 220, .h_active = 1280, .v_active = 720, .v_front_porch = 5, .v_sync = 5, .v_total = 750, .sync_active = 1, .island_start = 150, .vic = 4, .picture_aspect = 0x28}, HDMI_TIMINGS[RESOLUTION_720P]),
+    // Pixels 0.2% above the standard 74.25 MHz.
+    hdmi_mode({.h_front_porch = 110, .h_sync = 40, .h_back_porch = 220, .h_active = 1280, .v_active = 720, .v_front_porch = 5, .v_sync = 5, .v_total = 750, .sync_active = 1, .island_start = 150, .pixel_khz = 74400, .vic = 4, .picture_aspect = 0x28}),
 };
 static_assert([] {
     for (u32 r = 0; r < RESOLUTIONS; r++) {
         const HdmiMode& m = HDMI_MODES[r];
-        const OutputTiming& t = HDMI_TIMINGS[r];
-        bool timed = m.h_total() * m.pixel_cycles == t.line_cycles && m.v_total == t.frame_lines && m.v_active == t.picture_lines() && t.picture_lines() == m.rows_per_line * NES_HEIGHT;
+        bool timed = m.v_active == m.rows_per_line * NES_HEIGHT && (r >= std::size(HDMI_TIMINGS) || HDMI_TIMINGS[r] == hdmi_timing(m.pixel_khz, m.h_total(), m.v_total, m.rows_per_line));
         bool island = m.hsync_at(m.island_end() - 1) == m.island_hsync() && (m.island_hsync() == m.sync_idle() || m.island_start >= m.h_front_porch);
         bool video = m.island_end() + 12 <= m.video_lead() + PREAMBLE && m.hsync_at(m.video_lead()) == m.sync_idle();
         bool audio = (u64)m.audio_cts * 128 * SAMPLES_PER_FRAME == (u64)AUDIO_N * m.h_total() * m.v_total;

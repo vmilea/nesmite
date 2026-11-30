@@ -11,11 +11,10 @@ namespace mite {
 // which paces the emulator to the output and keeps showing the last frame. Core 1 also sends the
 // audio (audio/audio_queue.hpp).
 
-// The output's system clock, and its lines: system clock cycles in each, in a frame, and those each
-// NES line of the picture shows on
+// The output's lines: system clock cycles in each, in a frame, and those each NES line of the picture
+// shows on
 struct OutputTiming final
 {
-    u32 sys_clock_khz;
     u32 line_cycles;
     u32 frame_lines;
     u32 rows_per_line;
@@ -25,16 +24,34 @@ struct OutputTiming final
     {
         return rows_per_line * 240;
     }
+
+    constexpr bool operator==(const OutputTiming&) const = default;
 };
 
 #if MITE_FEATURE_COMPOSITE_VIDEO
 // 88 cycles per subcarrier cycle, a NES line per output line, frames averaging a dot short
-inline constexpr OutputTiming COMPOSITE_TIMING = {315000, 20005, 262, 1, 5241368};
+inline constexpr u32 OUTPUT_CLOCK_KHZ = 315000;
+inline constexpr OutputTiming COMPOSITE_TIMING = {20005, 262, 1, 5241368};
 #else
-// By resolution: 10 cycles per pixel at 640x480, 5 at 1280x720
-inline constexpr OutputTiming HDMI_TIMINGS[RESOLUTIONS] = {
-    {252000, 8000, 525, 2, 8000 * 525},
-    {372000, 8250, 750, 3, 8250 * 750},
+// 10 cycles per pixel from the PIO, and from the HSTX, which has a clock of its own, the same at
+// either resolution
+inline constexpr u32 OUTPUT_CLOCK_KHZ = MITE_FEATURE_HDMI_720P ? 288000 : 252000;
+
+// An HDMI mode's timing from its pixel clock and totals, rounded to whole cycles
+constexpr OutputTiming hdmi_timing(u32 pixel_khz, u32 h_total, u32 v_total, u32 rows_per_line)
+{
+    auto cycles = [&](u64 pixels) {
+        return (u32)((pixels * OUTPUT_CLOCK_KHZ + pixel_khz / 2) / pixel_khz);
+    };
+    return {cycles(h_total), v_total, rows_per_line, cycles((u64)h_total * v_total)};
+}
+
+// By resolution, those the build sends (checked against the modes in hdmi_signal.inc)
+inline constexpr OutputTiming HDMI_TIMINGS[] = {
+    hdmi_timing(25200, 800, 525, 2),
+#if MITE_FEATURE_HDMI_720P
+    hdmi_timing(74400, 1650, 750, 3),
+#endif
 };
 #endif
 

@@ -1,3 +1,4 @@
+#include <base/assert.hpp>
 #include <base/mem.hpp>
 #include <base/min_max.hpp>
 #include <emu/palette.hpp>
@@ -7,6 +8,7 @@
 #include <hardware/dma.h>
 #include <hardware/gpio.h>
 #include <hardware/irq.h>
+#include <hardware/pll.h>
 #include <hardware/structs/dma_debug.h>
 #include <hardware/structs/hstx_ctrl.h>
 #include <hardware/structs/hstx_fifo.h>
@@ -22,9 +24,9 @@ namespace mite {
 // HDMI from the RP2350's HSTX, which shifts out 2 bits of each lane per cycle of its clock, and
 // TMDS-encodes the pixels itself: a pixel takes 5 cycles. Its DMA stream is one word per pixel, or a
 // command with its count: raw symbols (the blanking and the islands, a 10-bit symbol per lane) or RGB
-// pixels. Its clock is the system clock, halved at 480p.
+// pixels. Its clock comes from the USB PLL, which leaves the system clock the same at either
+// resolution.
 static constexpr u32 HSTX_PIXEL_CYCLES = 5; // HSTX clock cycles per pixel (and period of its clock)
-static_assert(HDMI_MODES[RESOLUTION_480P].pixel_cycles % HSTX_PIXEL_CYCLES == 0 && HDMI_MODES[RESOLUTION_720P].pixel_cycles % HSTX_PIXEL_CYCLES == 0);
 static constexpr u32 MAX_H_ACTIVE = HDMI_MODES[RESOLUTION_720P].h_active;
 
 // TMDS data lanes (see board.cmake), and the clock, from HSTX bit 0 (GPIO 12) up
@@ -355,11 +357,17 @@ MITE_COLD static void start_signal()
     const HdmiMode& m = o.mode;
     prepare_signal();
 
-    // The HSTX, off while set up: from the system clock (divided), TMDS-encoding a 0x00RRGGBB word per
-    // pixel (blue on lane 0), or sending a raw word of 3 symbols, each shifted out 2 bits per cycle (5
-    // cycles per pixel, and per period of the clock)
+    // The HSTX, off while set up: from the USB PLL, which run() left to it, TMDS-encoding a 0x00RRGGBB
+    // word per pixel (blue on lane 0), or sending a raw word of 3 symbols, each shifted out 2 bits per
+    // cycle (5 cycles per pixel, and per period of the clock)
     hstx_ctrl_hw->csr = 0;
-    clock_configure_int_divider(clk_hstx, 0, CLOCKS_CLK_HSTX_CTRL_AUXSRC_VALUE_CLK_SYS, clock_get_hz(clk_sys), m.pixel_cycles / HSTX_PIXEL_CYCLES);
+    u32 hstx_khz = m.pixel_khz * HSTX_PIXEL_CYCLES;
+    uint vco_hz, post_div1, post_div2;
+    // the system PLL's settings, as for any PLL with its reference divider
+    [[maybe_unused]] bool reachable = check_sys_clock_khz(hstx_khz, &vco_hz, &post_div1, &post_div2);
+    MITE_ASSERT(reachable);
+    pll_init(pll_usb, PLL_SYS_REFDIV, vco_hz, post_div1, post_div2);
+    clock_configure_undivided(clk_hstx, 0, CLOCKS_CLK_HSTX_CTRL_AUXSRC_VALUE_CLKSRC_PLL_USB, hstx_khz * 1000);
     hstx_ctrl_hw->expand_tmds = (7 << HSTX_CTRL_EXPAND_TMDS_L2_NBITS_LSB) | (16 << HSTX_CTRL_EXPAND_TMDS_L2_ROT_LSB) | (7 << HSTX_CTRL_EXPAND_TMDS_L1_NBITS_LSB) | (8 << HSTX_CTRL_EXPAND_TMDS_L1_ROT_LSB) | (7 << HSTX_CTRL_EXPAND_TMDS_L0_NBITS_LSB);
     hstx_ctrl_hw->expand_shift = (1 << HSTX_CTRL_EXPAND_SHIFT_ENC_N_SHIFTS_LSB) | (1 << HSTX_CTRL_EXPAND_SHIFT_RAW_N_SHIFTS_LSB);
     // each pair P then N, inverted (or N then P)

@@ -67,8 +67,8 @@ NESmite is designed to work well on both RP2040 and RP2350 based boards:
   a couple of seconds, recent games load instantly, and flash wear isn't a concern in normal use.
   Boards with larger flash (4 MiB+) can hold more recent games.
 * Overclock: core voltage never exceeds 1.3 V, so the CPU remains stable without a heatsink.
-  Frequency depends on video output: 252 MHz for default HDMI, 315 MHz for composite, 372 MHz for
-  720p HDMI.
+  Frequency depends on video output: 252 MHz for HDMI over PIO, 288 MHz for HDMI over HSTX, 315 MHz
+  for composite.
 
 ### Instructions
 

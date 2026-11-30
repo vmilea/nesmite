@@ -55,7 +55,7 @@ import subprocess
 import tempfile
 import time
 import zlib
-from collections import Counter, namedtuple
+from collections import Counter
 
 from lib import nes20_db, paths, test_plan
 from lib.common import fail, read_file, write_file
@@ -67,10 +67,8 @@ from lib.probe import OpenOcd, add_build_options, enable_xip_reads, firmware_bui
 
 # OpenOCD's target by CPU
 TARGETS = {"rp2040": "rp2040", "rp2350-arm": "rp2350", "rp2350-riscv": "rp2350-riscv"}
-# Each build's video output: the system clock it runs on (MHz), its lines per frame, and the core
-# voltage it's tried with first
-Output = namedtuple("Output", "clock frame_lines voltage")
-OUTPUTS = {"hdmi": Output(252, 525, 1.2), "hdmi_720p": Output(372, 750, 1.3), "composite": Output(315, 262, 1.2)}
+# Lines per frame of each build's video output
+FRAME_LINES = {"hdmi": 525, "hdmi_720p": 750, "composite": 262}
 
 ROM_CACHE_MAGIC = 0x43524D4E  # "NMRC"
 # Mirror src/emu/cart.hpp and src/platform/common/storage/fds.cpp
@@ -85,7 +83,7 @@ HOST_MAGIC = 0x52484D4E  # "NMHR"
 ZERO_SIZE = PAGE - 6 * 4 - INES_HEADER_SIZE
 CACHED_ROM_HEADER = struct.Struct(f"<6I{ZERO_SIZE}x{INES_HEADER_SIZE}s")  # magic check seq extent size crc (zeros) ines_header
 CONTROL_MAGIC = 0x43444D4E  # "NMDC"
-CONTROL_VERSION = 4
+CONTROL_VERSION = 5
 CONTROL_FIELDS = """magic version status command sys_clock_khz voltage_mv frames flags
     capture_frame input_count speed overclock overclock_vblank scaling scanlines resolution from_state_size entry_addr xip_clkdiv xip_rxdelay
     frames_done frames_paused cycles_lo cycles_hi min_frame_cycles max_frame_cycles frames_shown uneven_frames output_lines late_lines unfinished_lines audio_underruns xip_accesses xip_hits video_hash
@@ -471,8 +469,8 @@ def run_firmware(args, elf, control, rtt, rom_header, inputs, from_state, probe,
         if rom_header:
             ocd.write_bytes(field("rom"), rom_header)
         params = {
-            "sys_clock_khz": round(args.clock * 1000),
-            "voltage_mv": round(args.voltage * 1000),
+            "sys_clock_khz": round((args.clock or 0) * 1000),  # 0 for the output's
+            "voltage_mv": round((args.voltage or 0) * 1000),
             "frames": args.frames,
             "flags": (FLAG_HASH_OUTPUT if args.verify else 0) | (FLAG_REWRITE_ROM if rewrite else 0)
             | (FLAG_LIVE if args.live else 0) | (FLAG_GAMEPAD if args.play else 0) | (FLAG_TO_STATE if args.to_state else 0)
@@ -567,7 +565,7 @@ def run_firmware(args, elf, control, rtt, rom_header, inputs, from_state, probe,
         print(f"XIP cache: {accesses / frames:,.0f} accesses/frame, {(accesses - hits) / frames:,.0f} misses/frame, "
               f"{100 * hits / max(accesses, 1):.2f}% hits")
         if args.live:
-            output_frames = r["output_lines"] / args.output.frame_lines
+            output_frames = r["output_lines"] / args.frame_lines
             print(f"{frames / output_frames:.2f} frames and {r['frames_shown'] / output_frames:.2f} shown per output frame "
                   f"(speed {args.speed:g}, {r['uneven_frames']} uneven), {r['late_lines']} late lines, {r['unfinished_lines']} unfinished, {r['audio_underruns']} audio underruns")
             print("(Timing excludes waiting for the video output)")
@@ -672,8 +670,8 @@ def main():
     run.add_argument("--frames", type=int, default=600)
     run.add_argument("--input", help='controller 1 input, e.g. "60 T6", as mite_headless '
                      '(default: the game\'s in the test plan, as scripts/headless.py plays it; "" for none)')
-    run.add_argument("--clock", type=float, help="system clock in MHz, up to the output's: 252, 372 with --720p, or 315 for composite video (default: that)")
-    run.add_argument("--voltage", type=float, help="core voltage, up to 1.30 V (default: 1.20, or 1.30 with --720p)")
+    run.add_argument("--clock", type=float, help="system clock in MHz, up to the output's: 252 for HDMI from the PIO, 288 from the HSTX, or 315 for composite video (default: that)")
+    run.add_argument("--voltage", type=float, help="core voltage, up to 1.30 V (default: 1.20)")
     run.add_argument("--live", action="store_true", help="show the video and play the audio on the build's output, at its pace (needs its clock)")
     run.add_argument("--speed", type=float, choices=[0.5, 1, 2, 3, 4], default=1,
                      help="live: 0.5 for half speed, or fast-forward: up to as many frames per output frame, "
@@ -702,11 +700,7 @@ def main():
     args.build = paths.chosen_build(args)
     cache, probe = firmware_build(args.build, args.probe)
     output = cache.get("MITE_VIDEO_OUTPUT", "hdmi")
-    args.output = OUTPUTS["hdmi_720p" if output == "hdmi" and getattr(args, "hdmi_720p", False) else output]
-    if args.command in ("run", "play") and args.clock is None:
-        args.clock = args.output.clock
-    if args.command in ("run", "play") and args.voltage is None:
-        args.voltage = args.output.voltage
+    args.frame_lines = FRAME_LINES["hdmi_720p" if output == "hdmi" and getattr(args, "hdmi_720p", False) else output]
     if args.command == "run" and args.capture:
         args.capture[0] = int(args.capture[0])
     if args.command == "run" and args.speed > 1 and (args.verify or args.capture):
