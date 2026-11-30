@@ -27,7 +27,7 @@ else ()
 endif ()
 
 project(mite
-    VERSION 1.0.0
+    VERSION 1.0.1
     DESCRIPTION "NES emulator for microcontrollers"
     LANGUAGES ${_mite_languages})
 
