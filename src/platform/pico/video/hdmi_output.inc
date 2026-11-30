@@ -165,7 +165,7 @@ MITE_ALWAYS_INLINE static void start_next_line(auto point)
 
 // Encodes each NES scanline into the line buffer not being sent, while the output lines before it
 // are. Returns only for a restart, at the start of a frame.
-MITE_HOT static void MITE_NEVER_INLINE __scratch_x("hdmi") encode_scanlines()
+MITE_HOT static void MITE_NEVER_INLINE __scratch_x("hdmi") scanline_loop()
 {
     auto& o = output;
     const HdmiMode& m = mode();
@@ -296,14 +296,14 @@ MITE_COLD static void prepare_signal()
 
 // The setup and the loop are separate calls, so that their stack frames don't add up on core 1's
 // small stack.
-static void run_output()
+static void core1_main()
 {
     for (;;) {
 #if MITE_FEATURE_EXTERNAL_AUDIO
         audio_output_start();
 #endif
         start_signal();
-        encode_scanlines();
+        scanline_loop();
 #if MITE_FEATURE_HDMI_720P
         stop_signal();
 #if MITE_FEATURE_EXTERNAL_AUDIO
@@ -323,11 +323,11 @@ MITE_COLD void output_start()
 {
     output_init_screen();
     new (&output) HdmiOutput();
-    multicore_launch_core1(run_output);
+    multicore_launch_core1(core1_main);
 }
 
 #if MITE_FEATURE_HDMI_720P
-// Core 1 restarts its output (run_output()), while core 0 waits as it touches the audio queue.
+// Core 1 restarts its output (core1_main()), while core 0 waits as it touches the audio queue.
 // Resetting core 1 instead (multicore_reset_core1()) made the RISC-V cores miss line IRQs.
 MITE_COLD void output_set_resolution(Resolution resolution)
 {

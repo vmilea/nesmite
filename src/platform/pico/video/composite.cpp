@@ -269,7 +269,7 @@ static void __scratch_x("composite") handle_dma_irq()
 
 // Encodes each NES scanline once the last line of its parity has been sent, into that buffer. The
 // other one is shown meanwhile.
-[[noreturn]] MITE_HOT static void MITE_NEVER_INLINE __scratch_x("composite") encode_scanlines()
+[[noreturn]] MITE_HOT static void MITE_NEVER_INLINE __scratch_x("composite") scanline_loop()
 {
     auto& o = output;
     // zeroed inline: on the M0+, initializers would call memset, in core 0's banks
@@ -411,11 +411,11 @@ MITE_COLD static void start_signal()
     pio_sm_set_enabled(pio, SM, true);
 }
 
-static void run_output()
+static void core1_main()
 {
     audio_output_start();
     start_signal();
-    encode_scanlines();
+    scanline_loop();
 }
 
 MITE_COLD void output_start()
@@ -426,7 +426,7 @@ MITE_COLD void output_start()
     gpio_init(LIGHT_GUN_TEST_LED_GPIO);
     gpio_set_dir(LIGHT_GUN_TEST_LED_GPIO, GPIO_OUT);
 #endif
-    multicore_launch_core1(run_output);
+    multicore_launch_core1(core1_main);
 }
 
 u32 output_line_count()
