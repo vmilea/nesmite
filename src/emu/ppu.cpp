@@ -1129,26 +1129,11 @@ MITE_NEVER_INLINE void draw_scanline_background_t()
     }
 }
 
-// The lines of a tile row read the same nametable and attribute bytes, so they draw the same few
-// distinct tiles at the same positions, each at its own fine Y. The plan, made when a line's bytes
-// differ from the previous plan's, lists them for the common background (one pattern table, no CHR
-// latch or extended attributes).
-static MITE_HOT_BSS_ALONE struct
-{
-    u32 key; // start_v's coarse X, coarse Y and nametable, plus 1: 0 is no plan yet
-    // the tile rows of start_v's nametable and the next one, then their attribute rows
-    alignas(4) u8 nametable_bytes[80];
-    u32 slot_palettes[33]; // the palette offset in each byte
-    u16 tile_slots[33]; // byte offsets into background_slots, from coarse X
-    u8 slot_tiles[33];
-    u8 slot_count;
-} background_row_plan;
-// tile index to the palette in bits 6-7 and slot + 1 below while planning, else 0
-static MITE_HOT_BSS_ALONE u8 background_slot_map[256];
-
-// a tile of the plan, decoded for the current line as in the tile cache
+// a distinct tile of the plan, and its pixels for the current line as in the tile cache
 struct BackgroundSlot final
 {
+    u32 palette; // the palette offset in each byte
+    u8 tile;
 #if PRE_SHIFTED_TILE_CACHE
     u32 words[3];
 #else
@@ -1156,6 +1141,21 @@ struct BackgroundSlot final
 #endif
 };
 static MITE_HOT_BSS_ALONE BackgroundSlot background_slots[33];
+
+// The lines of a tile row read the same nametable and attribute bytes, so they draw the same few
+// distinct tiles at the same positions, each at its own fine Y. The plan, made when a line's bytes
+// differ from the previous plan's, lists them for the common background (one pattern table, no CHR
+// latch or extended attributes).
+static MITE_HOT_BSS_ALONE struct
+{
+    u32 key; // start_v's coarse X, coarse Y and nametable, plus 1: 0 is no plan yet
+    u8 slot_count; // in background_slots
+    // the tile rows of start_v's nametable and the next one, then their attribute rows
+    alignas(4) u8 nametable_bytes[80];
+    const BackgroundSlot* tile_slots[33]; // from coarse X
+} background_row_plan;
+// tile index to the palette in bits 6-7 and slot + 1 below while planning, else 0
+static MITE_HOT_BSS_ALONE u8 background_slot_map[256];
 
 MITE_NEVER_INLINE static void plan_background_row(u32 v, const u8* const (&rows)[4])
 {
@@ -1180,17 +1180,18 @@ MITE_NEVER_INLINE static void plan_background_row(u32 v, const u8* const (&rows)
         return ((attrs[column >> 2] >> ((column & 0x02) | attr_y_shift)) & 0x03) << 6;
     };
     u32 slot_count = 0;
-    u16* p_tile_slot = plan.tile_slots;
+    const BackgroundSlot** p_tile_slot = plan.tile_slots;
     auto add_tile = [&](u32 column, u32 palette) MITE_LAMBDA_ALWAYS_INLINE {
         u8 tile = tiles[column];
         u32 entry = background_slot_map[tile] ^ palette;
         if (entry - 1 >= 0x3F) [[unlikely]] { // not mapped, or with another palette
-            plan.slot_tiles[slot_count] = tile;
-            plan.slot_palettes[slot_count] = (palette >> 4) * 0x01010101u;
+            BackgroundSlot& slot = background_slots[slot_count];
+            slot.palette = (palette >> 4) * 0x01010101u;
+            slot.tile = tile;
             entry = ++slot_count;
             background_slot_map[tile] = (u8)(palette | entry);
         }
-        *p_tile_slot++ = (u16)((entry - 1) * sizeof(BackgroundSlot));
+        *p_tile_slot++ = &background_slots[entry - 1];
     };
 
     // the 33 columns are a single one and 16 pairs sharing an attribute quadrant
@@ -1210,7 +1211,7 @@ MITE_NEVER_INLINE static void plan_background_row(u32 v, const u8* const (&rows)
     }
     plan.slot_count = (u8)slot_count;
     for (u32 i = 0; i < slot_count; i++) {
-        background_slot_map[plan.slot_tiles[i]] = 0;
+        background_slot_map[background_slots[i].tile] = 0;
     }
 }
 
@@ -1244,45 +1245,40 @@ MITE_NEVER_INLINE static void draw_scanline_background_from_row_plan()
     s32 x = -(s32)scanline.background_fine_x;
     u32 pattern_base_addr = (scanline.background_pattern_table_selection[0] << 12) | (v >> 12);
     for (u32 i = 0; i < plan.slot_count; i++) {
+        BackgroundSlot& slot = background_slots[i];
         u8 pattern_lo, pattern_hi;
-        get_bg_chr_bytes(pattern_base_addr | (plan.slot_tiles[i] << 4), pattern_lo, pattern_hi);
+        get_bg_chr_bytes(pattern_base_addr | (slot.tile << 4), pattern_lo, pattern_hi);
         u32 left, right;
-        pattern_pixel_words(pattern_lo, pattern_hi, plan.slot_palettes[i], left, right);
+        pattern_pixel_words(pattern_lo, pattern_hi, slot.palette, left, right);
 #if PRE_SHIFTED_TILE_CACHE
-        shift_tile_words(background_slots[i].words, left, right, (x & 3) * 8);
+        shift_tile_words(slot.words, left, right, (x & 3) * 8);
 #else
-        memcpy(background_slots[i].color, &left, 4);
-        memcpy(background_slots[i].color + 4, &right, 4);
+        memcpy(slot.color, &left, 4);
+        memcpy(slot.color + 4, &right, 4);
 #endif
     }
 
     // from the whole buffer, as the first tile may start in the left margin
     u8* pixels = reinterpret_cast<u8*>(&scanline_buffer_with_margins) + sizeof(scanline_buffer_with_margins.left_margin);
-    const u16* p_tile_slot = plan.tile_slots;
-    auto next_slot = [&]() MITE_LAMBDA_ALWAYS_INLINE -> const BackgroundSlot& {
-        return *reinterpret_cast<const BackgroundSlot*>(reinterpret_cast<const u8*>(background_slots) + *p_tile_slot++);
-    };
+    // the last tile may overflow into the right margin
 #if PRE_SHIFTED_TILE_CACHE
     u8* dst = pixels + (x & ~3);
     u32 spill = 0; // the previous tile's last word
-    while (true) {
-        u32 w0, w1, w2;
-        mem_load3_words(next_slot().words, w0, w1, w2);
-        u32 word = w0 | spill;
-        memcpy(std::assume_aligned<4>(dst), &word, 4);
-        memcpy(std::assume_aligned<4>(dst + 4), &w1, 4);
-        spill = w2;
-        dst += 8;
-        if (pixels + 256 <= dst) {
-            break;
-        }
-    }
-#else
-    // the last tile may overflow into the right margin
-    for (u8* dst = pixels + x; dst < pixels + 256; dst += 8) {
-        memcpy(dst, next_slot().color, 8);
-    }
 #endif
+#pragma GCC unroll 33
+    for (u32 i = 0; i < 33; i++) {
+        const BackgroundSlot& slot = *plan.tile_slots[i];
+#if PRE_SHIFTED_TILE_CACHE
+        u32 w0, w1, w2;
+        mem_load3_words(slot.words, w0, w1, w2);
+        u32 word = w0 | spill;
+        memcpy(std::assume_aligned<4>(dst + i * 8), &word, 4);
+        memcpy(std::assume_aligned<4>(dst + i * 8 + 4), &w1, 4);
+        spill = w2;
+#else
+        memcpy(pixels + x + i * 8, slot.color, 8);
+#endif
+    }
 
     if (scanline.background_clip) {
         u32 zero = 0;

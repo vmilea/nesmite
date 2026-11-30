@@ -94,6 +94,7 @@ Each of these was measured to help, and the code depends on it.
   `ScanlineBackgroundLoader`, selected by `PRE_SHIFTED_TILE_CACHE`. The M33's cycles don't follow
   its instruction count here: its unaligned stores were cheap, and paired `ldrd` / `strd` made it
   much slower.
+* **The row plan's tile copy unrolled**, from slot pointers: 2 to 3%.
 * **64-slot tile cache**, down from 256, which frees 3 KiB. It only serves the rare backgrounds now.
   The worst game lost about 3%, and reading ExRAM at an offset from the nametable pointer won back
   the M0+'s loss on Gemfire.
@@ -157,8 +158,8 @@ Don't retry these without a new idea.
 * **A read-modify-write's slow path as two write cycles**, each catching up, for 1.4 KiB less code.
   Punch-Out took 0.5% more cycles on both ARM cores.
 * **Moving forward small fields that sit behind larger ones** (`Cpu::stop_requested`, `Synth`'s two
-  `u16`s, the row plan's `slot_count`): slightly slower on the RP2040, and unchanged elsewhere. They
-  aren't read often enough to pay, so hot structs only need their hot fields within reach.
+  `u16`s): slightly slower on the RP2040, and unchanged elsewhere. They aren't read often enough to
+  pay, so hot structs only need their hot fields within reach.
 
 **PPU**
 
