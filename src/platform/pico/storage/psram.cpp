@@ -23,8 +23,9 @@ static MITE_COLD_BSS u32 psram_size;
 
 // The modes and limits that the usual QSPI PSRAM chips share: commands, addresses and data on four
 // lines (QPI), reads (EBh) with 6 wait cycles, writes (38h), a clock of at most 133 MHz within 1 KiB
-// pages, high and low for at least 3.15 ns each, a select of at most 4 µs, held 20 ns after the
-// last rising clock edge (the QMI maximum, near enough), and 50 ns between two.
+// pages (the APS6404L rates 109 MHz at 3.3 V, yet runs fine at 133), high and low for at least
+// 3.15 ns each, a select of at most 4 µs, held 20 ns after the last rising clock edge (the QMI
+// maximum, near enough), and 50 ns between two.
 static void set_modes(u32 sys_khz)
 {
     static constexpr u32 MAX_PSRAM_KHZ = 133000;

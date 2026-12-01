@@ -66,8 +66,8 @@ static u32 __no_inline_not_in_flash_func(command)(std::initializer_list<u8> byte
 static FlashTiming __no_inline_not_in_flash_func(enter_xip)()
 {
     // Nearly every chip rates quad reads with 6 wait cycles for 104 MHz. Some reach 133 MHz, but
-    // neither the ID nor the SFDP table tells them apart.
-    static constexpr u32 MAX_FLASH_KHZ = 104000;
+    // neither the ID nor the SFDP table tells them apart. 1% over lets 315 MHz divide by 3.
+    static constexpr u32 MAX_FLASH_KHZ = 105000;
     u32 clkdiv = (sys_khz + MAX_FLASH_KHZ - 1) / MAX_FLASH_KHZ;
     clkdiv = clkdiv < 2 ? 2 : clkdiv;
 #if PICO_RP2040

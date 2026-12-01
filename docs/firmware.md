@@ -104,7 +104,7 @@ build's `PICO_FLASH_SIZE_BYTES`.
 reads hit the cache, so copying a ROM to SRAM makes no difference.
 
 **Read mode.** The firmware is a RAM image, without the boot stage that usually sets up the flash.
-So it sets up quad reads itself, at 104 MHz and half the system clock at most. On the RP2040 it
+So it sets up quad reads itself, at 105 MHz and half the system clock at most. On the RP2040 it
 follows the SDK's `boot2_w25q080`, and on the RP2350 `flash_select_xip_read_mode()` from the
 bootrom. It does so twice:
 
@@ -124,9 +124,10 @@ flash, and clears the chip's write protection along the way. Chips without quad 
 supported.
 
 **Clock.** Nearly every chip is rated for 104 MHz in this mode, some for 133 MHz. The ID can't tell
-them apart, because revisions that share an ID differ, nor can the SFDP table. Since nearly all
-reads hit the cache, 104 MHz instead of 126 slows games by under half a percent. Calibrating the
-clock at startup was rejected: a marginal setting can pass, then fail once the chip warms up.
+them apart, because revisions that share an ID differ, nor can the SFDP table. The limit is 105 MHz,
+1% over, so that 315 MHz divides by 3. Thanks to the XIP cache, a lower clock barely affects speed.
+Calibrating the clock at startup was rejected: a marginal setting can pass, then fail once the chip
+warms up.
 
 **Erasing and writing.** Flash can't be read during an erase or a write, so `flash_erase()` and
 `flash_program()` run from SRAM, as do the interrupt handlers and core 1. They also leave XIP, so
