@@ -91,4 +91,7 @@ inline constexpr u32 FLASH_RESERVED_END = MITE_FLASH_RESERVED_END;
 inline constexpr u32 FLASH_RESERVED_END = 0;
 #endif
 
+// First thing at startup
+void board_start();
+
 } // namespace mite

@@ -857,11 +857,7 @@ int main()
 {
     using namespace mite;
 
-#ifdef ADAFRUIT_FRUIT_JAM
-    // The Wi-Fi chip and the headphone DAC, unused: in reset, they draw no power and leave D8-9 alone
-    gpio_init(ADAFRUIT_FRUIT_JAM_PERIPH_RESET_PIN); // low
-    gpio_set_dir(ADAFRUIT_FRUIT_JAM_PERIPH_RESET_PIN, GPIO_OUT);
-#endif
+    board_start();
     stdio_init_all();
     cycle_counter_start();
 

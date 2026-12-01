@@ -1,5 +1,8 @@
-// Checks the board's wiring (board.hpp), once per firmware rather than in each file that includes it
+// Checks the board's wiring (board.hpp), once per firmware rather than in each file that includes it,
+// and sets up its power
 #include <platform/pico/board.hpp>
+#include <hardware/adc.h>
+#include <hardware/gpio.h>
 #include <initializer_list>
 
 namespace mite {
@@ -26,8 +29,8 @@ static_assert([] {
 // Two functions share no GPIO, unless no build uses both. A build has one video output and one
 // audio output, so two video outputs may share, as two audio outputs may, and the light gun test
 // LED (for composite) with HDMI. HDMI and I2S or PWM may too, if the board's HDMI builds play sound
-// over HDMI only.
-static_assert([] {
+// over HDMI only. All of the board's GPIOs, or ~0 if this fails.
+static constexpr u64 BOARD_GPIOS = [] {
     // The outputs a function is for, a bit each: 0 if it is in every build
     struct Builds final
     {
@@ -44,6 +47,7 @@ static_assert([] {
     };
     Use uses[16] = {};
     u32 count = 0;
+    u64 all = 0;
     bool fine = true;
     // Whether no build has both (a 0 is in every build)
     auto apart = [](u32 a, u32 b) {
@@ -62,6 +66,7 @@ static_assert([] {
             fine = fine && ((uses[i].mask & mask) == 0 || never_together);
         }
         uses[count++] = {mask, builds};
+        all |= mask;
     };
 #ifdef MITE_HDMI_LANE_GPIOS
 #ifdef MITE_HDMI_AUDIO_ONLY
@@ -116,10 +121,41 @@ static_assert([] {
     use(ALWAYS, {PSRAM_CS_GPIO});
 #endif
 #ifdef ADAFRUIT_FRUIT_JAM
-    use(ALWAYS, {ADAFRUIT_FRUIT_JAM_PERIPH_RESET_PIN}); // held low (main.cpp)
+    use(ALWAYS, {ADAFRUIT_FRUIT_JAM_PERIPH_RESET_PIN}); // held low (board_start())
 #endif
-    return fine;
-}(),
-    "two functions share a GPIO, or one the chip doesn't have");
+    return fine ? all : ~0ull;
+}();
+static_assert(BOARD_GPIOS != ~0ull, "two functions share a GPIO, or one the chip doesn't have");
+
+MITE_COLD void board_start()
+{
+#ifdef ADAFRUIT_FRUIT_JAM
+    // The Wi-Fi chip and the headphone DAC, unused: in reset, they draw no power and leave D8-9 alone
+    gpio_init(ADAFRUIT_FRUIT_JAM_PERIPH_RESET_PIN); // low
+    gpio_set_dir(ADAFRUIT_FRUIT_JAM_PERIPH_RESET_PIN, GPIO_OUT);
+#endif
+#ifdef PICO_SMPS_MODE_PIN
+    // High takes the 3.3 V regulator out of power-save mode, so that its output ripples less. Some SDK
+    // board headers name a GPIO that the board wires to something else.
+    if constexpr ((BOARD_GPIOS >> PICO_SMPS_MODE_PIN & 1) == 0) {
+#if defined(RASPBERRYPI_PICO) || defined(RASPBERRYPI_PICO2)
+        // On a Pico W or Pico 2 W, the GPIO powers the Wi-Fi chip, which has the regulator's mode pin.
+        // There, GPIO25 low disconnects VSYS / 3 from GPIO29, which then reads near 0 V. A Pico powered
+        // through its 3V3 pin reads near 0 V too and is skipped, which is fine: its regulator is off.
+        gpio_init(25);
+        gpio_set_dir(25, GPIO_OUT); // low
+        adc_init();
+        adc_gpio_init(PICO_VSYS_PIN);
+        adc_select_input(PICO_VSYS_PIN - ADC_BASE_PIN);
+        if (adc_read() < 310) { // 0.25 V
+            return;
+        }
+#endif
+        gpio_init(PICO_SMPS_MODE_PIN);
+        gpio_put(PICO_SMPS_MODE_PIN, true);
+        gpio_set_dir(PICO_SMPS_MODE_PIN, GPIO_OUT);
+    }
+#endif
+}
 
 } // namespace mite

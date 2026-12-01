@@ -185,6 +185,7 @@ target_link_libraries(mite_pico PRIVATE
     mite::options
     mite::features
     mite::warnings
+    hardware_adc
     hardware_dma
     hardware_pio
     hardware_pwm

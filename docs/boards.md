@@ -157,6 +157,12 @@ The board files give each function's GPIOs. The setup pages show the pins that t
 numbered as on the board. The PicoNES files follow the PCBs' traces rather than their silkscreen,
 which on v2.1 swaps the labels D3 and D4.
 
+The firmware takes the 3.3 V regulator out of power-save mode, so that its output ripples less, by
+driving high the GPIO that the Pico SDK's board header names, unless the board file uses it: the
+RP2040-PiZero's header names an HDMI GPIO. A Pico W or Pico 2 W wires that GPIO to its Wi-Fi chip,
+which holds the regulator's mode pin instead: the firmware recognizes them by the voltage on GP29,
+and leaves them alone.
+
 ### PiZero boards
 
 Both boards have the same GPIOs on their 40-pin headers, in a different order from a Raspberry Pi's.
