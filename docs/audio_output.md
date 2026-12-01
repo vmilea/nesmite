@@ -92,7 +92,9 @@ clock, and keeps pace with our rate. Its I2C shares the HDMI port's DDC lines, t
 One PWM slice drives both pins, at 3 periods per sample: about 144 kHz, well above the audio. A
 faster carrier gains little, because each period then has fewer levels. Each period's rounding error
 is carried into the next, which pushes that noise above the audible range. A slice has no FIFO, so
-the interrupt fills a ring of 30 levels, which the DMA sends one per period.
+the interrupt fills a ring of 30 levels, which the DMA sends one per period. Where the pins aren't
+one slice's pair, as on the Olimex PICO-PC's jack, two slices run in step, each with its DMA reading
+the same ring.
 
 What the output needs to stay quiet:
 

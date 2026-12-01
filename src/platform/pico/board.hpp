@@ -82,8 +82,8 @@ inline constexpr u32 I2S_CLOCK_GPIO = MITE_I2S_CLOCK_GPIO;
 #ifdef MITE_TLV320_GPIOS
 inline constexpr u32 TLV320_GPIOS[3] = {MITE_TLV320_GPIOS}; // SDA, SCL, reset
 #endif
-#ifdef MITE_PWM_AUDIO_GPIO
-inline constexpr u32 PWM_AUDIO_GPIO = MITE_PWM_AUDIO_GPIO;
+#ifdef MITE_PWM_AUDIO_GPIOS
+inline constexpr u32 PWM_AUDIO_GPIOS[2] = {MITE_PWM_AUDIO_GPIOS}; // left, right
 #endif
 #ifdef MITE_PSRAM_CS_GPIO
 inline constexpr u32 PSRAM_CS_GPIO = MITE_PSRAM_CS_GPIO;

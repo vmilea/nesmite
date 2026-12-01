@@ -38,7 +38,8 @@
 #   MITE_TLV320_GPIOS             if the I2S DAC is a TLV320DAC3100 codec, set up over I2C: SDA and
 #                                 SCL (which may be HDMI's DDC lines), then its reset, held low
 #                                 unless I2S plays
-#   MITE_PWM_AUDIO_GPIO           PWM audio: left (an even GPIO), then right on the next one
+#   MITE_PWM_AUDIO_GPIOS          PWM audio: left (an even GPIO), then right (odd), ideally the next
+#                                 GPIO, which drives both from one PWM slice rather than two
 #   MITE_PSRAM_CS_GPIO            the chip select of a PSRAM chip, which the board may lack: looked
 #                                 for at startup (RP2350, on a GPIO with the XIP_CS1 function)
 #
@@ -64,7 +65,7 @@ set(_mite_board_variables
     MITE_LIGHT_GUN_SENSOR_GPIO 1 MITE_LIGHT_GUN_TRIGGER_GPIO 1 MITE_LIGHT_GUN_TEST_LED_GPIO 1
     MITE_COMPOSITE_GPIO_BASE 1 MITE_COMPOSITE_RESISTORS 5
     MITE_I2S_DATA_GPIO 1 MITE_I2S_CLOCK_GPIO 1 MITE_TLV320_GPIOS 3
-    MITE_PWM_AUDIO_GPIO 1
+    MITE_PWM_AUDIO_GPIOS 2
     MITE_PSRAM_CS_GPIO 1
     MITE_FLASH_RESERVED_END 1)
 # The functions whose variables go together

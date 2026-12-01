@@ -122,12 +122,12 @@ RP2350 board's SD card, and keeps the first 512 KiB of flash. The CMake option
 pico-bootLoader numbers the boards it supports (`HW_CONFIG`), and its programs share their wiring
 (`pico_shared/BoardConfigs.cmake`), which differs from NESmite's. The `picoplus_` boards follow it,
 and drive no GPIO that it leaves unused, so that NESmite runs on boards built for it. Their NES
-gamepads, light gun and I2S audio are on its pins (offered beside HDMI audio), with the
-TLV320DAC3100 codec of the Fruit Jam and Feather set up as
-[audio_output.md](audio_output.md#the-tlv320dac3100-codec) explains (untested). They leave out what
-NESmite lacks (Wii controllers) and pins it can't use (the Pico Computer 3's light gun, above GPIO
-32). Their I2S and PWM volumes start louder than in other builds, as pico-bootLoader's other
-programs are louder.
+gamepads, light gun, I2S audio and the Olimex PICO-PC's PWM jack are on its pins (offered beside
+HDMI audio), with the TLV320DAC3100 codec of the Fruit Jam and Feather set up as
+[audio_output.md](audio_output.md#the-tlv320dac3100-codec) explains (untested, as is the Olimex
+jack). They leave out what NESmite lacks (Wii controllers) and pins it can't use (the Pico Computer
+3's light gun, above GPIO 32). Their I2S and PWM volumes start louder than in other builds, as
+pico-bootLoader's other programs are louder.
 
 `scripts/build_for_pico_bootloader.sh` builds them into `../mite_pico_bootloader/emu/`, as on the
 card: one `<HW_CONFIG>/picoNESmite.uf2` per board. The card also needs the line

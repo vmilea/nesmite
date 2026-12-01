@@ -2,12 +2,21 @@
 
 namespace mite {
 
-// A PWM slice's two channels, the same samples on both, for an analog filter to smooth. The right
-// channel's pulses end where the left's begin: near silence, the current the buffer draws from its
-// supply stays level rather than switching at the carrier, which would otherwise reach the shared
-// ground.
+// PWM on the left pin, a channel A, and the right one, a channel B: a slice's two channels, or else two
+// slices run in step. The same samples on both, for an analog filter to smooth. The right pin's pulses
+// end where the left's begin: near silence, the current the buffer draws from its supply stays level
+// rather than switching at the carrier, which would otherwise reach the shared ground.
 // A slice has no FIFO: the line IRQ fills a ring of levels, which the DMA sends one per period.
-static_assert(PWM_AUDIO_GPIO % 2 == 0); // a slice's channel A
+static constexpr u32 PWM_LEFT_GPIO = PWM_AUDIO_GPIOS[0];
+static constexpr u32 PWM_RIGHT_GPIO = PWM_AUDIO_GPIOS[1];
+static_assert(PWM_LEFT_GPIO % 2 == 0 && PWM_RIGHT_GPIO % 2 == 1, "PWM audio's left GPIO must be even (a channel A), its right one odd (B)");
+// As the SDK's PWM_GPIO_SLICE_NUM()
+static constexpr u32 pwm_slice(u32 gpio)
+{
+    return gpio < 32 ? gpio / 2 % 8 : 8 + gpio / 2 % 4;
+}
+static constexpr u32 PWM_SLICES[2] = {pwm_slice(PWM_LEFT_GPIO), pwm_slice(PWM_RIGHT_GPIO)};
+static constexpr u32 PWM_SLICE_COUNT = PWM_SLICES[0] == PWM_SLICES[1] ? 1 : 2; // the first ones in PWM_SLICES
 static constexpr u32 PERIODS_PER_SAMPLE = 3;
 // Over 3 composite lines, in whole samples: a sample's words never wrap
 static constexpr u32 WORDS = 10 * PERIODS_PER_SAMPLE;
@@ -25,11 +34,11 @@ struct PwmOutput final
     volatile u32 ramp; // feeds left to the middle level, or to low with RAMP_DOWN
     // 800 samples per output frame: rounded, as the queue's nudging covers the difference
     u32 period; // in system clock cycles
-    u32 data_channel;
-    u32 control_channel;
-    const u32* words_start; // read by the control channel
+    u32 data_channels[PWM_SLICE_COUNT]; // per slice
+    u32 control_channels[PWM_SLICE_COUNT];
+    const u32* words_start; // read by the control channels
     bool playing; // since the queue last reached the target
-    u32 words[WORDS]; // the levels of the channels, as the slice's compare register
+    u32 words[WORDS]; // the levels of the channels, as a slice's compare register (A left, B right)
 };
 
 static PwmOutput MITE_OUTPUT_BSS pwm;
@@ -41,31 +50,35 @@ MITE_COLD static void pwm_start()
     a.ramp = RAMP_FEEDS;
     a.period = (output_timing().frame_cycles + SAMPLES_PER_FRAME * PERIODS_PER_SAMPLE / 2) / (SAMPLES_PER_FRAME * PERIODS_PER_SAMPLE);
     a.words_start = a.words;
-    a.data_channel = dma_claim_unused_channel(true);
-    a.control_channel = dma_claim_unused_channel(true);
-    u32 slice = pwm_gpio_to_slice_num(PWM_AUDIO_GPIO);
 
     pwm_config config = pwm_get_default_config();
     pwm_config_set_wrap(&config, a.period - 1);
     pwm_config_set_output_polarity(&config, false, true);
-    pwm_init(slice, &config, false);
     // both low: inverted, the right level is the period minus the left
     for (u32 i = 0; i < WORDS; i++) {
         a.words[i] = a.period << 16;
     }
-    pwm_hw->slice[slice].cc = a.period << 16;
-    gpio_set_function(PWM_AUDIO_GPIO, GPIO_FUNC_PWM);
-    gpio_set_function(PWM_AUDIO_GPIO + 1, GPIO_FUNC_PWM);
+    for (u32 i = 0; i < PWM_SLICE_COUNT; i++) {
+        pwm_init(PWM_SLICES[i], &config, false);
+        pwm_hw->slice[PWM_SLICES[i]].cc = a.period << 16;
+    }
+    gpio_set_function(PWM_LEFT_GPIO, GPIO_FUNC_PWM);
+    gpio_set_function(PWM_RIGHT_GPIO, GPIO_FUNC_PWM);
 
-    // The data channel sends the words and chains to the control channel, which restarts it.
-    dma_channel_config data = dma_channel_get_default_config(a.data_channel);
-    channel_config_set_dreq(&data, pwm_get_dreq(slice));
-    channel_config_set_chain_to(&data, a.control_channel);
-    dma_channel_configure(a.data_channel, &data, &pwm_hw->slice[slice].cc, a.words, WORDS, false);
-    dma_channel_config control = dma_channel_get_default_config(a.control_channel);
-    channel_config_set_read_increment(&control, false);
-    dma_channel_configure(a.control_channel, &control, &dma_hw->ch[a.data_channel].al3_read_addr_trig, &a.words_start, 1, true);
-    pwm_set_enabled(slice, true);
+    // Per slice, a data channel sends the words and chains to a control channel, which restarts it.
+    // The slices start together, so that their data channels stay in step.
+    for (u32 i = 0; i < PWM_SLICE_COUNT; i++) {
+        u32 data_channel = a.data_channels[i] = dma_claim_unused_channel(true);
+        u32 control_channel = a.control_channels[i] = dma_claim_unused_channel(true);
+        dma_channel_config data = dma_channel_get_default_config(data_channel);
+        channel_config_set_dreq(&data, pwm_get_dreq(PWM_SLICES[i]));
+        channel_config_set_chain_to(&data, control_channel);
+        dma_channel_configure(data_channel, &data, &pwm_hw->slice[PWM_SLICES[i]].cc, a.words, WORDS, false);
+        dma_channel_config control = dma_channel_get_default_config(control_channel);
+        channel_config_set_read_increment(&control, false);
+        dma_channel_configure(control_channel, &control, &dma_hw->ch[data_channel].al3_read_addr_trig, &a.words_start, 1, true);
+    }
+    hw_set_bits(&pwm_hw->en, 1u << PWM_SLICES[0] | 1u << PWM_SLICES[1]);
 }
 
 // While PWM plays, waits as the level ramps down to low (after any ramp up, which the feed counts down)
@@ -84,14 +97,16 @@ MITE_COLD static void pwm_ramp_down()
 MITE_COLD static void pwm_stop()
 {
     auto& a = pwm;
-    pwm_set_enabled(pwm_gpio_to_slice_num(PWM_AUDIO_GPIO), false);
-    // the control channel first, or it would restart the data channel
-    for (u32 channel : {a.control_channel, a.data_channel}) {
-        dma_channel_cleanup(channel);
-        dma_channel_unclaim(channel);
+    hw_clear_bits(&pwm_hw->en, 1u << PWM_SLICES[0] | 1u << PWM_SLICES[1]);
+    for (u32 i = 0; i < PWM_SLICE_COUNT; i++) {
+        // the control channel first, or it would restart the data channel
+        for (u32 channel : {a.control_channels[i], a.data_channels[i]}) {
+            dma_channel_cleanup(channel);
+            dma_channel_unclaim(channel);
+        }
     }
-    gpio_deinit(PWM_AUDIO_GPIO);
-    gpio_deinit(PWM_AUDIO_GPIO + 1);
+    gpio_deinit(PWM_LEFT_GPIO);
+    gpio_deinit(PWM_RIGHT_GPIO);
 }
 
 // Fills the words up to the one the DMA reads next, a sample's at a time.
@@ -108,7 +123,7 @@ MITE_ALWAYS_INLINE static void pwm_feed()
     // in periods times 65536 (no overflow: gain <= 65536, period < 65536)
     s32 scale = (s32)(((u32)audio_output.gain * period) >> 16);
     u32 middle = period << 15; // in periods times 65536
-    u32 sent = (dma_hw->ch[a.data_channel].read_addr - reinterpret_cast<uintptr_t>(a.words)) / sizeof(u32);
+    u32 sent = (dma_hw->ch[a.data_channels[0]].read_addr - reinterpret_cast<uintptr_t>(a.words)) / sizeof(u32);
     if (u32 ramp = a.ramp; ramp != 0) {
         u32 left = ramp & ~RAMP_DOWN;
         left -= left != 0;

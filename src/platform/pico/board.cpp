@@ -102,8 +102,8 @@ static constexpr u64 BOARD_GPIOS = [] {
         use({0, AUDIO_I2S}, {TLV320_GPIOS[0], TLV320_GPIOS[1]});
     }
 #endif
-#ifdef MITE_PWM_AUDIO_GPIO
-    use({0, AUDIO_PWM}, {PWM_AUDIO_GPIO, PWM_AUDIO_GPIO + 1});
+#ifdef MITE_PWM_AUDIO_GPIOS
+    use({0, AUDIO_PWM}, {PWM_AUDIO_GPIOS[0], PWM_AUDIO_GPIOS[1]});
 #endif
     if (SD_CARD) {
         use(ALWAYS, {SD_CARD->clock, SD_CARD->out, SD_CARD->in, SD_CARD->select}, SD_CARD->unused);
