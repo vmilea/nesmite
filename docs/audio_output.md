@@ -22,7 +22,7 @@ plays them when given `--speed N`.
 ## The board's queue
 
 Core 0 hands the samples to core 1 through a queue (`audio_queue.hpp`). Core 1's line interrupt
-empties the queue into the output, whichever output the build has, and applies the volume setting.
+empties the queue into the output playing, and applies its volume setting.
 
 * **Filling.** Every 8 NES lines, core 0 takes the samples that the APU has mixed so far
   (`emu_mixed_audio_samples()`), up to 200 at a time, and it takes the rest at the end of a frame.
@@ -47,11 +47,15 @@ also use one, on a board with GPIOs to spare, and the HDMI cable then carries no
 * **PWM** needs no DAC. Two pins carry fast pulses, and a filter turns them into a signal for
   headphones.
 
-`MITE_AUDIO_OUTPUT` picks one at build time, and the setup pages have the wiring of both
-([I2S](setup/i2s_audio.md), [PWM](setup/pwm_audio.md)). They share GPIOs, so only one can be wired
-at a time. Both are mono, with the same samples on left and right. The code is
-`src/platform/pico/audio/audio_i2s.cpp` and `audio_pwm.cpp`. A new kind of output would need an
-`audio_<kind>.cpp` and a new value of `MITE_AUDIO_OUTPUT`.
+The Audio Out setting picks one at run time, among those the build offers: HDMI with HDMI video, and
+I2S and PWM where the board file gives their pins (on the Feathers and Metros, with composite video
+only). Core 0 switches between frames (`audio_output.cpp`), and HDMI keeps sending its data islands,
+without the audio.
+
+Only the output playing drives its pins, so both circuits may be wired at once, even on shared pins
+(GP0-1 on a Pico). While PWM plays, the I2S data pin is held low, so the DAC outputs silence. The
+setup pages have the wiring ([I2S](setup/i2s_audio.md), [PWM](setup/pwm_audio.md)). Both are mono,
+with the same samples on left and right.
 
 The video output's line interrupt, on core 1, moves samples from the queue to the output, at most
 about 64 µs apart. The rate is 800 samples per video frame: 48,000 Hz with HDMI video, and about

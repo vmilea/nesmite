@@ -44,6 +44,9 @@ static constexpr const char* SCANLINES_LABELS[] = {"OFF", "BLACK", "DIMMED"};
 #else
 static constexpr const char* SCANLINES_LABELS[] = {"OFF", "ON"};
 #endif
+static constexpr const char* AUDIO_OUTPUT_NAMES[] = {"hdmi", "i2s", "pwm"};
+static constexpr const char* AUDIO_OUTPUT_LABELS[] = {"HDMI", "I2S", "PWM"};
+static_assert(std::size(AUDIO_OUTPUT_NAMES) == AUDIO_OUTPUTS && std::size(AUDIO_OUTPUT_LABELS) == AUDIO_OUTPUTS);
 static constexpr const char* SPRITE_LIMIT_LABELS[] = {"FLICKER-FREE", "CLASSIC"};
 static constexpr const char* TIMING_LABELS[] = {"BEFORE VBLANK", "AFTER VBLANK"};
 
@@ -56,12 +59,16 @@ static constexpr const char* SCANLINES_TIP[] = {"POOR MAN'S CRT"};
 static constexpr const char* SPRITE_LIMIT_TIP[] = {"PREVENTS THE SPRITE FLICKERING", "SEEN ON ORIGINAL HARDWARE."};
 static constexpr const char* OVERCLOCK_LINES_TIP[] = {"PREVENTS SLOWDOWN IN GAMES THAT COULD", "NOT KEEP UP ON ORIGINAL HARDWARE."};
 static constexpr const char* OVERCLOCK_IN_VBLANK_TIP[] = {"WHEN THE EXTRA LINES RUN.", "IF A GAME BREAKS, TRY THE OTHER ONE."};
+static constexpr const char* AUDIO_OUTPUT_TIP[] = {"WHERE THE SOUND PLAYS."};
 static constexpr const char* VOLUME_TIP[] = {"AUDIO OUTPUT LEVEL"};
 static constexpr const char* FLIP_AB_TIP[] = {"FLIPS BUTTONS."};
 
 #define MITE_FIELD(field)                    .key = #field, .offset = offsetof(Settings, field), .size = sizeof(Settings::field)
 #define MITE_CHOICE(file_names, menu_labels) .max_value = std::size(menu_labels) - 1, .value_names = file_names, .value_labels = menu_labels
 #define MITE_TIP(lines)                      .tip = lines, .tip_lines = std::size(lines)
+// The PC, which has none of these audio outputs, keeps one volume under the old key
+#define MITE_BOARD_KEY(name) .key = AUDIO_OUTPUTS_OFFERED != 0 ? name : nullptr
+#define MITE_VOLUME(output)  .offset = offsetof(Settings, volumes) + output, .size = 1, .label = "VOLUME", .max_value = MAX_VOLUME, MITE_TIP(VOLUME_TIP)
 constexpr SettingEntry SETTING_ENTRIES[SETTING_COUNT] = {
     {MITE_FIELD(palette), .previewable = true, .label = "COLOR PALETTE", .max_value = PALETTES_OFFERED - 1, .value_names = PALETTE_NAMES, .value_labels = PALETTE_LABELS},
     {MITE_FIELD(crt_red_push), .previewable = true, .label = "CRT COLORS", MITE_CHOICE(BOOL_NAMES, CRT_COLORS_LABELS), MITE_TIP(CRT_COLORS_TIP)},
@@ -70,7 +77,10 @@ constexpr SettingEntry SETTING_ENTRIES[SETTING_COUNT] = {
     {MITE_FIELD(crt), .previewable = true, .label = "CRT TYPE", MITE_CHOICE(CRT_NAMES, CRT_LABELS), MITE_TIP(CRT_TIP)},
     {MITE_FIELD(crop_overscan), .previewable = true, .label = "CROP OVERSCAN", MITE_CHOICE(CROP_NAMES, CROP_LABELS), MITE_TIP(CROP_TIP)},
     {MITE_FIELD(scanlines), .previewable = true, .label = "SCANLINES", MITE_CHOICE(SCANLINES_NAMES, SCANLINES_LABELS), MITE_TIP(SCANLINES_TIP)},
-    {MITE_FIELD(volume), .label = "VOLUME", .max_value = MAX_VOLUME, MITE_TIP(VOLUME_TIP)},
+    {MITE_BOARD_KEY("audio_output"), .offset = offsetof(Settings, audio_output), .size = 1, .label = "AUDIO OUT", MITE_CHOICE(AUDIO_OUTPUT_NAMES, AUDIO_OUTPUT_LABELS), MITE_TIP(AUDIO_OUTPUT_TIP)},
+    {.key = AUDIO_OUTPUTS_OFFERED != 0 ? "volume_hdmi" : "volume", MITE_VOLUME(AUDIO_OUTPUT_HDMI)},
+    {MITE_BOARD_KEY("volume_i2s"), MITE_VOLUME(AUDIO_OUTPUT_I2S)},
+    {MITE_BOARD_KEY("volume_pwm"), MITE_VOLUME(AUDIO_OUTPUT_PWM)},
     {MITE_FIELD(flip_ab), .label = "FLIP " TEXT_ICON_A " " TEXT_ICON_B, MITE_CHOICE(BOOL_NAMES, OFF_ON_LABELS), .heading = "CONTROLS", MITE_TIP(FLIP_AB_TIP)},
     {MITE_FIELD(sprite_limit), .home_only = true, .label = "SPRITE LIMIT", MITE_CHOICE(BOOL_NAMES, SPRITE_LIMIT_LABELS), .heading = "EMULATION", MITE_TIP(SPRITE_LIMIT_TIP)},
     {MITE_FIELD(overclock_lines), .home_only = true, .label = "OVERCLOCK LINES", .max_value = MAX_OVERCLOCK_LINES, MITE_TIP(OVERCLOCK_LINES_TIP)},
@@ -80,12 +90,17 @@ constexpr SettingEntry SETTING_ENTRIES[SETTING_COUNT] = {
 #undef MITE_FIELD
 #undef MITE_CHOICE
 #undef MITE_TIP
+#undef MITE_BOARD_KEY
+#undef MITE_VOLUME
 
 static_assert([] {
     auto length = [](const char* text) {
         return (u32)std::char_traits<char>::length(text);
     };
     for (const SettingEntry& setting : SETTING_ENTRIES) {
+        if (setting.key == nullptr) {
+            continue;
+        }
         // the values fit the field, a number has no names, a choice shown has labels, and the tip fits
         bool labeled = setting.value_labels != nullptr || setting.label == nullptr;
         if (setting.max_value >= 1u << 8 * setting.size || (setting.value_names == nullptr ? setting.value_labels != nullptr : !labeled) || setting.tip_lines > MAX_TIP_LINES) {
@@ -117,6 +132,11 @@ MITE_COLD u32 setting_value(const Settings& settings, u32 id)
     return value;
 }
 
+MITE_COLD bool setting_value_offered(u32 id, u32 value)
+{
+    return id != SETTING_AUDIO_OUTPUT || (AUDIO_OUTPUTS_OFFERED >> value & 1) != 0;
+}
+
 MITE_COLD void set_setting_value(Settings& settings, u32 id, u32 value)
 {
     const SettingEntry& setting = SETTING_ENTRIES[id];
@@ -142,6 +162,9 @@ MITE_COLD void settings_to_text(const Settings& settings, Writer& out)
     char line[SETTINGS_LINE_CAPACITY];
     for (u32 id = 0; id < SETTING_COUNT; id++) {
         const SettingEntry& setting = SETTING_ENTRIES[id];
+        if (setting.key == nullptr) {
+            continue;
+        }
         u32 value = setting_value(settings, id);
         u32 size;
         if (setting.value_names != nullptr) {
@@ -164,10 +187,11 @@ MITE_COLD void SettingsParser::parse_line(std::string_view line)
         }
         return s;
     };
-    auto parse = [](const SettingEntry& setting, std::string_view value) -> std::optional<u16> {
+    auto parse = [](u32 id, std::string_view value) -> std::optional<u16> {
+        const SettingEntry& setting = SETTING_ENTRIES[id];
         if (setting.value_names != nullptr) {
             for (u32 i = 0; i <= setting.max_value; i++) {
-                if (value == setting.value_names[i]) {
+                if (value == setting.value_names[i] && setting_value_offered(id, i)) {
                     return (u16)i;
                 }
             }
@@ -190,8 +214,8 @@ MITE_COLD void SettingsParser::parse_line(std::string_view line)
     std::string_view key = trim({line.data(), equals});
     std::string_view value = equals < line.size() ? trim({line.data() + equals + 1, line.size() - equals - 1}) : std::string_view();
     for (u32 id = 0; id < SETTING_COUNT; id++) {
-        if (key == SETTING_ENTRIES[id].key) {
-            if (auto parsed = parse(SETTING_ENTRIES[id], value)) {
+        if (SETTING_ENTRIES[id].key != nullptr && key == SETTING_ENTRIES[id].key) {
+            if (auto parsed = parse(id, value)) {
                 set_setting_value(settings_, id, *parsed);
                 return;
             }

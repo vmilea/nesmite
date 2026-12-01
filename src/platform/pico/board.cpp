@@ -26,9 +26,9 @@ static_assert([] {
 #error "The PSRAM's chip select needs an RP2350 GPIO with the XIP_CS1 function: 0, 8, 19 or 47"
 #endif
 
-// Two functions share no GPIO, unless no build uses both. A build has one video output and one
-// audio output, so two video outputs may share, as two audio outputs may, and the light gun test
-// LED (for composite) with HDMI. HDMI and I2S or PWM may too, if the board's HDMI builds play sound
+// Two functions share no GPIO unless they're never used together. A build has one video output and
+// plays one audio output at a time, so two video outputs may share, as two audio outputs may, and the
+// light gun test LED (for composite) with HDMI. HDMI and I2S or PWM may too, if the board's HDMI builds play sound
 // over HDMI only. All of the board's GPIOs, or ~0 if this fails.
 static constexpr u64 BOARD_GPIOS = [] {
     // The outputs a function is for, a bit each: 0 if it is in every build

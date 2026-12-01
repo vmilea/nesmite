@@ -2,7 +2,6 @@
 # so gamepads go in the USB-A port, driven by PIO-USB.
 set(PICO_BOARD waveshare_rp2350_usb_a)
 set(MITE_DEFAULT_VIDEO_OUTPUT hdmi)
-set(MITE_DEFAULT_AUDIO_OUTPUT hdmi)
 
 set(MITE_HDMI_LANE_GPIOS 7 9 26)
 set(MITE_HDMI_CLOCK_GPIO 28)

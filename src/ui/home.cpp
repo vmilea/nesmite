@@ -452,7 +452,7 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
         return HOME_START_ROM;
     }
     // the resolution changes on A, or once the setting loses the focus
-    bool resolution_changed = tab_ == TAB_SETTINGS && focusable_setting(settings_focus_, false) == SETTING_RESOLUTION && settings.resolution != output_resolution;
+    bool resolution_changed = tab_ == TAB_SETTINGS && focusable_setting(settings, settings_focus_, false) == SETTING_RESOLUTION && settings.resolution != output_resolution;
     auto try_resolution = [&] {
         kept_resolution_ = output_resolution;
         output_resolution = settings.resolution;
@@ -523,11 +523,11 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
     if (tab_ != TAB_SETTINGS) {
         return HOME_NONE;
     }
-    settings_focus_ = (u8)focusable_setting(settings_focus_, false);
+    settings_focus_ = (u8)focusable_setting(settings, settings_focus_, false);
     bool moved = false;
     if (vertical != 0) {
-        moved = hold_step(settings_focus_, (vertical & BUTTON_DOWN) != 0, held_frames_, MENU_REPEAT_FRAMES, [](u32 setting, bool down) {
-            return step_setting(setting, false, down);
+        moved = hold_step(settings_focus_, (vertical & BUTTON_DOWN) != 0, held_frames_, MENU_REPEAT_FRAMES, [&](u32 setting, bool down) {
+            return step_setting(settings, setting, false, down);
         });
     } else {
         change_setting(settings, settings_focus_, buttons, pressed, held_frames_);
@@ -652,10 +652,10 @@ MITE_COLD void Home::draw_line(u32 y, u8* pixels, const Settings& settings) cons
     }
     case TAB_SETTINGS: {
         static constexpr u32 VALUE_X = LABEL_X + 19 * CELL_WIDTH;
-        u32 focus = focusable_setting(settings_focus_, false);
+        u32 focus = focusable_setting(settings, settings_focus_, false);
         u32 top = CONTENT_TOP;
         for (u32 i = 0; i < SETTING_COUNT; i++) {
-            if (!setting_listed(i, false)) {
+            if (!setting_listed(settings, i, false)) {
                 continue;
             }
             const SettingEntry& entry = SETTING_ENTRIES[i];

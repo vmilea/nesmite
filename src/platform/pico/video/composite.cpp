@@ -412,7 +412,6 @@ MITE_COLD static void start_signal()
 
 static void core1_main()
 {
-    audio_output_start();
     start_signal();
     scanline_loop();
 }

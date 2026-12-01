@@ -21,10 +21,6 @@ void output_init_screen()
 {
 }
 
-void audio_output_start()
-{
-}
-
 void audio_output_feed()
 {
 }

@@ -1,11 +1,4 @@
-#include <platform/mcu/audio/audio_output.hpp>
-#include <platform/mcu/audio/audio_queue.hpp>
-#include <platform/mcu/video/output_common.hpp>
-#include <platform/pico/board.hpp>
-#include <hardware/dma.h>
-#include <hardware/gpio.h>
-#include <hardware/pwm.h>
-#include <cstring>
+#pragma once
 
 namespace mite {
 
@@ -24,15 +17,12 @@ static constexpr u32 RAMP_FEEDS = 4096;
 
 struct PwmOutput final
 {
-    u32 read;
     u32 write; // to words
     u32 level; // the last one sent, repeated while the queue is dry
     u32 remainder; // rounding carried to the next period, which moves its error above the audio
     u32 ramp; // feeds left to the middle level
     // 800 samples per output frame: rounded, as the queue's nudging covers the difference
     u32 period; // in system clock cycles
-    volatile s32 scale; // from a sample to a level, in periods times 65536
-    u32 underruns; // times the queue ran dry while playing
     u32 data_channel;
     u32 control_channel;
     const u32* words_start; // read by the control channel
@@ -40,11 +30,11 @@ struct PwmOutput final
     u32 words[WORDS]; // the levels of the channels, as the slice's compare register
 };
 
-static PwmOutput MITE_OUTPUT_BSS audio_output;
+static PwmOutput MITE_OUTPUT_BSS pwm;
 
-MITE_COLD void audio_output_start()
+MITE_COLD static void pwm_start()
 {
-    auto& a = audio_output;
+    auto& a = pwm;
     memset(&a, 0, sizeof(a));
     a.ramp = RAMP_FEEDS;
     a.period = (output_timing().frame_cycles + SAMPLES_PER_FRAME * PERIODS_PER_SAMPLE / 2) / (SAMPLES_PER_FRAME * PERIODS_PER_SAMPLE);
@@ -76,29 +66,33 @@ MITE_COLD void audio_output_start()
     pwm_set_enabled(slice, true);
 }
 
-MITE_COLD void audio_output_stop()
+// Releases the pins
+MITE_COLD static void pwm_stop()
 {
-    auto& a = audio_output;
+    auto& a = pwm;
     pwm_set_enabled(pwm_gpio_to_slice_num(PWM_AUDIO_GPIO), false);
     // the control channel first, or it would restart the data channel
     for (u32 channel : {a.control_channel, a.data_channel}) {
         dma_channel_cleanup(channel);
         dma_channel_unclaim(channel);
     }
+    gpio_deinit(PWM_AUDIO_GPIO);
+    gpio_deinit(PWM_AUDIO_GPIO + 1);
 }
 
 // Fills the words up to the one the DMA reads next, a sample's at a time.
-void MITE_NEVER_INLINE __scratch_x("audio") audio_output_feed()
+MITE_ALWAYS_INLINE static void pwm_feed()
 {
-    auto& a = audio_output;
+    auto& a = pwm;
     auto& q = audio_queue;
-    u32 read = a.read;
+    u32 read = q.read.load(std::memory_order_relaxed);
     u32 written = q.written.load(std::memory_order_acquire);
-    s32 scale = a.scale;
     u32 write = a.write;
     u32 level = a.level;
     u32 remainder = a.remainder;
     u32 period = a.period;
+    // in periods times 65536 (no overflow: gain <= 65536, period < 65536)
+    s32 scale = (s32)(((u32)audio_output.gain * period) >> 16);
     u32 middle = period << 15; // in periods times 65536
     u32 sent = (dma_hw->ch[a.data_channel].read_addr - reinterpret_cast<uintptr_t>(a.words)) / sizeof(u32);
     if (a.ramp != 0) {
@@ -117,7 +111,7 @@ void MITE_NEVER_INLINE __scratch_x("audio") audio_output_feed()
             read++;
         } else if (a.playing) {
             a.playing = false;
-            a.underruns++;
+            audio_output.underruns++;
         }
         for (u32 i = 0; i < PERIODS_PER_SAMPLE; i++) {
             remainder += level;
@@ -133,18 +127,7 @@ void MITE_NEVER_INLINE __scratch_x("audio") audio_output_feed()
     a.write = (u32)(out - a.words);
     a.level = level;
     a.remainder = remainder;
-    a.read = read;
     q.read.store(read, std::memory_order_release);
-}
-
-void audio_output_set_gain(u32 gain)
-{
-    audio_output.scale = (s32)(((u64)gain * audio_output.period) >> 16);
-}
-
-u32 audio_underruns()
-{
-    return audio_output.underruns;
 }
 
 } // namespace mite

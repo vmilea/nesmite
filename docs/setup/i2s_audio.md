@@ -1,6 +1,7 @@
 # I2S audio
 
-NESmite can generate I2S sound to go along with composite video.
+NESmite can generate I2S sound to go along with composite video, or with HDMI video for a display
+without speakers.
 
 ## Common breakouts
 

@@ -12,11 +12,17 @@ MITE_COLD u32 wrap_step(u32 value, u32 count, bool forward)
     return forward ? (value + 1 == count ? 0 : value + 1) : (value == 0 ? count - 1 : value - 1);
 }
 
-// Settings that don't apply to the build's output, or to the picture
-MITE_COLD static bool setting_hidden(u32 setting)
+// Settings that don't apply to the outputs of the build, the picture or the selected audio output
+MITE_COLD static bool setting_hidden(const Settings& settings, u32 setting)
 {
     if (setting == SETTING_RESOLUTION) {
         return !MITE_FEATURE_HDMI_720P;
+    }
+    if (setting == SETTING_AUDIO_OUTPUT) {
+        return (AUDIO_OUTPUTS_OFFERED & (AUDIO_OUTPUTS_OFFERED - 1)) == 0; // one at most
+    }
+    if (is_volume_setting(setting)) {
+        return setting - SETTING_VOLUME_HDMI != settings.audio_output;
     }
 #if MITE_FEATURE_COMPOSITE_VIDEO
     if (setting == SETTING_SCALING || setting == SETTING_SCANLINES) {
@@ -37,28 +43,28 @@ MITE_COLD static bool setting_hidden(u32 setting)
     return false;
 }
 
-MITE_COLD bool setting_listed(u32 setting, bool quick_menu)
+MITE_COLD bool setting_listed(const Settings& settings, u32 setting, bool quick_menu)
 {
     const SettingEntry& entry = SETTING_ENTRIES[setting];
-    return entry.label != nullptr && !setting_hidden(setting) && !(quick_menu && entry.home_only);
+    return entry.label != nullptr && !setting_hidden(settings, setting) && !(quick_menu && entry.home_only);
 }
 
-MITE_COLD u32 step_setting(u32 setting, bool quick_menu, bool forward)
+MITE_COLD u32 step_setting(const Settings& settings, u32 setting, bool quick_menu, bool forward)
 {
     do {
         setting = wrap_step(setting, SETTING_COUNT, forward);
-    } while (!setting_listed(setting, quick_menu));
+    } while (!setting_listed(settings, setting, quick_menu));
     return setting;
 }
 
-MITE_COLD u32 focusable_setting(u32 setting, bool quick_menu)
+MITE_COLD u32 focusable_setting(const Settings& settings, u32 setting, bool quick_menu)
 {
     // the two settings of each picture are next to the other picture's, its colors then its shape
     u32 other = setting <= SETTING_CRT_COLORS ? setting ^ 1 : SETTING_SCALING + SETTING_CRT - setting;
-    if (setting <= SETTING_CRT && setting != SETTING_RESOLUTION && setting_hidden(setting) && !setting_hidden(other)) {
+    if (setting <= SETTING_CRT && setting != SETTING_RESOLUTION && setting_hidden(settings, setting) && !setting_hidden(settings, other)) {
         return other;
     }
-    return setting_listed(setting, quick_menu) ? setting : step_setting(setting, quick_menu, true);
+    return setting_listed(settings, setting, quick_menu) ? setting : step_setting(settings, setting, quick_menu, true);
 }
 
 MITE_COLD u32 dpad_held_frames(u32 held_frames, u32 buttons, u32 pressed)
@@ -90,7 +96,9 @@ MITE_COLD bool change_setting(Settings& settings, u32 id, u32 buttons, u32 press
         bool up = (horizontal & BUTTON_RIGHT) != 0;
         changed = up ? min(value + 1, (u32)entry.max_value) : value - min(value, (u32)1);
     } else if (entry.value_labels != nullptr && (pressed & horizontal) != 0) {
-        changed = wrap_step(value, entry.max_value + 1, (pressed & BUTTON_RIGHT) != 0);
+        do {
+            changed = wrap_step(changed, entry.max_value + 1, (pressed & BUTTON_RIGHT) != 0);
+        } while (!setting_value_offered(id, changed));
     }
     if (changed == value) {
         return false;
@@ -107,9 +115,9 @@ MITE_COLD const char* setting_text(const Settings& settings, u32 id, char (&buff
         return entry.value_labels[value];
     }
     if (value == 0) {
-        return id == SETTING_VOLUME ? "OFF" : "0";
+        return is_volume_setting(id) ? "OFF" : "0";
     }
-    if (id == SETTING_VOLUME) {
+    if (is_volume_setting(id)) {
         snprintf(buffer, sizeof(buffer), "%u%%", (uint)value);
     } else {
         // with the extra CPU time

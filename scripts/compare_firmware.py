@@ -4,8 +4,8 @@ changed, appeared or went, by section. A symbol that changed section is listed u
 with the old one in brackets.
 
 Usage: scripts/compare_firmware.py reference.elf new.elf
-e.g. scripts/compare_firmware.py "$(scripts/build_reference.sh HEAD pico_composite_pwm)/mite_pico.elf" \\
-     ../mite_build_pico_composite_pwm/mite_pico.elf
+e.g. scripts/compare_firmware.py "$(scripts/build_reference.sh HEAD pico_composite)/mite_pico.elf" \\
+     ../mite_build_pico_composite/mite_pico.elf
 """
 
 import argparse

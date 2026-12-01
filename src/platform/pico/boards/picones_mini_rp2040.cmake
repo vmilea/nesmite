@@ -1,7 +1,6 @@
 # PicoNES Mini with a Waveshare RP2040-Zero: HDMI, an SD card and two NES controller ports
 set(PICO_BOARD waveshare_rp2040_zero)
 set(MITE_DEFAULT_VIDEO_OUTPUT hdmi)
-set(MITE_DEFAULT_AUDIO_OUTPUT hdmi)
 
 set(MITE_HDMI_LANE_GPIOS 8 10 12)
 set(MITE_HDMI_CLOCK_GPIO 6)

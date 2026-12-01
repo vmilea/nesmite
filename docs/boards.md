@@ -45,20 +45,20 @@ Each build is for one board and one set of outputs, and is named after them: the
 `src/platform/pico/boards/`, then a word for each option, in this order:
 
 ```text
-<board>[_riscv]_(hdmi|composite)[_(i2s|pwm)][_piousb]
+<board>[_riscv]_(hdmi|composite)[_piousb]
 ```
 
 | Word | Means |
 | --- | --- |
 | `riscv` | Builds for an RP2350's RISC-V cores instead of its ARM ones |
 | `hdmi`, `composite` | The video output ([hdmi_output.md](hdmi_output.md), [composite_output.md](composite_output.md)) |
-| `i2s`, `pwm` | The audio output ([audio_output.md](audio_output.md)). Without either, HDMI carries the sound |
 | `piousb` | Reads the USB gamepads on the board's PIO-USB port ([peripherals.md](peripherals.md#pio-usb-port)) |
 
-So `pico2_composite_pwm` is a Pico 2 (or Pico 2 W) with composite video and PWM audio, and
-`pico2_hdmi_i2s` sends the sound to an I2S DAC, for a display that doesn't play HDMI sound. The
-scripts, the build folders and the release files go by these names: `scripts/build.sh NAME` builds
-one in `../mite_build_NAME/`, where the CMake option `MITE_BUILD` gives the name.
+So `pico2_composite` is a Pico 2 (or Pico 2 W) with composite video. The audio output isn't part of
+the name: the settings pick it among those the build offers
+([audio_output.md](audio_output.md#i2s-and-pwm)). The scripts, the build folders and the release
+files go by these names: `scripts/build.sh NAME` builds one in `../mite_build_NAME/`, where the
+CMake option `MITE_BUILD` gives the name.
 
 The firmware needs CMake, Ninja, Python 3, and the Pico SDK with its toolchains, at the versions in
 `src/platform/pico/sdk.cmake`. The build looks for them where the Pico VS Code extension installs
@@ -68,8 +68,8 @@ Ninja when it creates or imports a project that uses that version. To use other 
 1.0 for the RP2350.
 
 ```sh
-cmake -S . -B ../mite_build_pico2_composite_pwm -G Ninja -DMITE_BUILD=pico2_composite_pwm
-cmake --build ../mite_build_pico2_composite_pwm
+cmake -S . -B ../mite_build_pico2_composite -G Ninja -DMITE_BUILD=pico2_composite
+cmake --build ../mite_build_pico2_composite
 ```
 
 Add `--target mite_uf2` for a `mite.uf2` file to copy to the board
@@ -89,19 +89,19 @@ The name sets these options, which a build of your own board's file sets instead
 | --- | --- |
 | `MITE_BOARD` | The name of a file in `src/platform/pico/boards/`, or the path of your own board's file |
 | `MITE_VIDEO_OUTPUT` | `hdmi` or `composite` |
-| `MITE_AUDIO_OUTPUT` | `hdmi` (with HDMI video), `i2s` or `pwm` |
 | `MITE_PIO_USB` | `ON` reads the USB gamepads on the board's PIO-USB port |
 | `PICO_PLATFORM` | `rp2350-riscv` builds for an RP2350's RISC-V cores |
 
-If the board's file names default outputs, a build that sets none uses them. CMake stops with an
-error if the board's file gives no GPIOs for a chosen output. The build also checks that no two
-functions share a GPIO, unless no build uses both: two video outputs, two audio outputs, HDMI and
-the light gun test LED, and, on the Feathers and Metros, HDMI and I2S or PWM audio.
+If the board file names a default video output, a build that sets none uses it. CMake stops with an
+error if the board file gives no GPIOs for the video output, or none for I2S or PWM with composite
+video. The build also checks that no two functions share a GPIO, unless they're never used together:
+two video outputs, two audio outputs, HDMI and the light gun test LED, and, on the Feathers and
+Metros, HDMI and I2S or PWM audio.
 
 By default, `scripts/build.sh` builds the PC's builds and a few firmware ones that together cover
 every output (HDMI from both drivers, at both resolutions) and core. Two of them have a narrow
-purpose. `waveshare_rp2350_pizero_riscv_composite_i2s` makes sure that composite video and I2S audio
-still build for the RISC-V cores. `waveshare_rp2040_pizero_hdmi_piousb` builds PIO-USB for the
+purpose. `waveshare_rp2350_pizero_riscv_composite` makes sure that composite video and I2S and PWM
+audio still build for the RISC-V cores. `waveshare_rp2040_pizero_hdmi_piousb` builds PIO-USB for the
 RP2040.
 
 ### Releases
@@ -122,9 +122,9 @@ RP2350 board's SD card, and keeps the first 512 KiB of flash. The CMake option
 pico-bootLoader numbers the boards it supports (`HW_CONFIG`), and its programs share their wiring
 (`pico_shared/BoardConfigs.cmake`), which differs from NESmite's. The `picoplus_` boards follow it,
 and drive no GPIO that it leaves unused, so that NESmite runs on boards built for it. Their NES
-gamepads, light gun and I2S audio are on its pins (the script below builds them with HDMI audio);
-they leave out what NESmite lacks (Wii controllers, the TLV320DAC3100 codec) and pins it can't use
-(the Pico Computer 3's light gun, above GPIO 32).
+gamepads, light gun and I2S audio are on its pins (offered beside HDMI audio); they leave out what
+NESmite lacks (Wii controllers, the TLV320DAC3100 codec) and pins it can't use (the Pico Computer
+3's light gun, above GPIO 32).
 
 `scripts/build_for_pico_bootloader.sh` builds them into `../mite_pico_bootloader/emu/`, as on the
 card: one `<HW_CONFIG>/picoNESmite.uf2` per board. The card also needs the line
@@ -136,12 +136,12 @@ BIOS, which NESmite checks and writes again. `device.py` refuses these builds.
 
 Start from a copy of the closest file in `src/platform/pico/boards/`.
 `src/platform/pico/board.cmake` lists what a board file sets: the Pico SDK board, which gives the
-chip and the flash; the GPIOs of each function the board has; and, optionally, the default outputs.
-Build it with the options above, for example:
+chip and the flash; the GPIOs of each function the board has; and, optionally, the default video
+output. Build it with the options above, for example:
 
 ```sh
 cmake -S . -B ../mite_build_my_board -G Ninja -DMITE_BOARD=path/to/my_board.cmake \
-    -DMITE_VIDEO_OUTPUT=hdmi -DMITE_AUDIO_OUTPUT=hdmi
+    -DMITE_VIDEO_OUTPUT=hdmi
 cmake --build ../mite_build_my_board --target mite_uf2
 ```
 

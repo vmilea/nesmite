@@ -9,7 +9,7 @@ namespace mite {
 // layout: keep both in sync and bump CONTROL_VERSION on changes.
 
 inline constexpr u32 CONTROL_MAGIC = 0x43444D4E; // "NMDC"
-inline constexpr u32 CONTROL_VERSION = 5;
+inline constexpr u32 CONTROL_VERSION = 6;
 
 inline constexpr u32 INPUT_CAPACITY = 256;
 // an input entry: (frame << INPUT_FRAME_SHIFT) | INPUT_MENU | controller 1's buttons
@@ -66,6 +66,7 @@ struct Control final
     u32 overclock_vblank; // extra vblank lines
     u32 scaling; // 1 + the ScalingMode, or 0 for the card's or the default one
     u32 scanlines; // 1 + the ScanlineMode, likewise
+    u32 audio_output; // 1 + the AudioOutput, likewise
     u32 resolution; // the Resolution sent: RESOLUTION_480P but for HDMI from the HSTX
     u32 from_state_size; // if not 0, the initial state, streamed in (STATUS_STATE_IN)
 

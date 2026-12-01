@@ -1,21 +1,33 @@
 #pragma once
 
-#include <base/common.hpp>
+#include <platform/mcu/audio/audio_queue.hpp>
+#include <ui/settings.hpp>
+#include <atomic>
 
 namespace mite {
 
-// An audio output apart from the video output, chosen at build time (MITE_AUDIO_OUTPUT): audio_<kind>.cpp
-// implements this over the audio queue (audio_queue.hpp), and the video output runs it
-// on core 1. The HDMI output's own audio, in its islands, doesn't use this.
+// The output playing the audio queue (audio_queue.hpp): HDMI, in its data islands, or I2S or PWM.
+// Once dry, an output holds its level until the queue is back at its target.
 
-// On core 1, before the signal starts.
-void audio_output_start();
+struct AudioOutputState final
+{
+    volatile s32 gain; // times 65536
+    u32 underruns;
+    std::atomic<AudioOutput> playing; // HDMI until selected
+};
 
-// On core 1, once the signal stops, before audio_output_start() again.
-void audio_output_stop();
+extern AudioOutputState audio_output;
 
-// From the video output's line IRQ, at most about 64 us apart: takes samples from the queue. After it
-// has run dry, until it's back at the target, an output should hold its level.
+// On core 0, with the video output running. The queue keeps its samples.
+void audio_output_select(AudioOutput output);
+
+// From the video output's line IRQ, at most about 64 us apart: feeds I2S or PWM, if playing.
 void audio_output_feed();
+
+// Whether the HDMI islands carry the audio
+MITE_ALWAYS_INLINE bool hdmi_audio_playing()
+{
+    return !(MITE_FEATURE_AUDIO_I2S || MITE_FEATURE_AUDIO_PWM) || audio_output.playing.load(std::memory_order_relaxed) == AUDIO_OUTPUT_HDMI;
+}
 
 } // namespace mite

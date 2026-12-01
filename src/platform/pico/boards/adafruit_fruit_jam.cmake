@@ -7,7 +7,6 @@
 # The HDMI port's DDC lines go to GP20-21. GP47 selects the PSRAM chip.
 set(PICO_BOARD adafruit_fruit_jam)
 set(MITE_DEFAULT_VIDEO_OUTPUT hdmi)
-set(MITE_DEFAULT_AUDIO_OUTPUT hdmi)
 
 set(MITE_HDMI_LANE_GPIOS 14 16 18)
 set(MITE_HDMI_CLOCK_GPIO 12)

@@ -1,9 +1,7 @@
 #pragma once
 
-#if MITE_FEATURE_EXTERNAL_AUDIO
-#include <platform/mcu/audio/audio_output.hpp>
-#endif
 #include <base/mem.hpp>
+#include <platform/mcu/audio/audio_output.hpp>
 #include <platform/mcu/video/output_common.hpp>
 #include <platform/pico/board.hpp>
 #include <ui/overlay.hpp>
@@ -52,7 +50,6 @@ MITE_COLD static void encode_island(Packet& packet, u32 vsync, IslandSymbols& is
     }
 }
 
-#if !MITE_FEATURE_EXTERNAL_AUDIO
 // The next line's samples, from the queue, into the island of their packet. After it has run dry,
 // until it's back at the target, the last sample is repeated (still in the slot before the next).
 static void MITE_NEVER_INLINE __scratch_x("hdmi") encode_audio(IslandSymbols& island)
@@ -60,10 +57,10 @@ static void MITE_NEVER_INLINE __scratch_x("hdmi") encode_audio(IslandSymbols& is
     auto& o = output;
     auto& q = audio_queue;
     o.audio_due -= SAMPLES_PER_PACKET * mode().v_total;
-    u32 read = o.audio_read;
+    u32 read = q.read.load(std::memory_order_relaxed);
     u32 available = q.written.load(std::memory_order_acquire) - read;
     bool playing = (o.audio_playing || (s32)available >= audio_target()) && available >= SAMPLES_PER_PACKET;
-    o.audio_underruns += o.audio_playing && !playing ? 1 : 0;
+    audio_output.underruns += o.audio_playing && !playing ? 1 : 0;
     o.audio_playing = playing;
     // the next samples, or the last one repeated (indexed alike, as one loop serves both)
     u32 first = o.audio_playing ? read : read - 1;
@@ -72,7 +69,7 @@ static void MITE_NEVER_INLINE __scratch_x("hdmi") encode_audio(IslandSymbols& is
 
     Packet packet;
     u32 frame = o.audio_frame;
-    s32 gain = o.audio_gain;
+    s32 gain = audio_output.gain;
 #pragma GCC unroll 0
     for (u32 i = 0; i < SAMPLES_PER_PACKET; i++) {
         u32 sample = (u16)((q.samples[(first + (i & mask)) % AUDIO_QUEUE_SIZE] * gain) >> 16);
@@ -90,7 +87,6 @@ static void MITE_NEVER_INLINE __scratch_x("hdmi") encode_audio(IslandSymbols& is
         memcpy(packet.subpackets[i], words, 8);
     }
     o.audio_frame = frame;
-    o.audio_read = read;
     q.read.store(read, std::memory_order_release);
 
     // The header and bytes 0 and 3 (below the samples) are as encoded at startup. The right channel's
@@ -103,12 +99,11 @@ static void MITE_NEVER_INLINE __scratch_x("hdmi") encode_audio(IslandSymbols& is
         encode_subpacket_byte(packet, byte, island);
     }
 }
-#endif
 
 // What the DMA IRQ does at the start of each line's active part, once the DMA is in it: has
 // point(kind, island) point the DMA to the next line, which carries the infoframes in the vertical
-// blank, the clock about every millisecond, and the audio samples once a packet's worth is due
-// (waiting out the vertical sync, as their headers are encoded outside it).
+// blank and, while HDMI plays the audio, the clock about every millisecond and the audio samples once
+// a packet's worth is due (waiting out the vertical sync, as their headers are encoded outside it).
 MITE_ALWAYS_INLINE static void start_next_line(auto point)
 {
     auto& o = output;
@@ -129,21 +124,25 @@ MITE_ALWAYS_INLINE static void start_next_line(auto point)
     } else if (m.v_active + m.v_front_porch <= row && row < m.v_active + m.v_front_porch + m.v_sync) {
         kind = LINE_VSYNC;
     }
-    o.audio_due += ISLAND_AUDIO_ON ? SAMPLES_PER_FRAME : 0;
+    o.audio_due += SAMPLES_PER_FRAME;
     Island island = ISLAND_NULL;
     if (row == m.v_active) {
         island = ISLAND_AVI;
     } else if (row == m.v_active + 1) {
         island = ISLAND_ALLM;
-    } else if (row == m.v_active + 2 && ISLAND_AUDIO_ON) {
+    } else if (row == m.v_active + 2) {
         island = ISLAND_AUDIO_INFO;
     } else if (kind == LINE_VSYNC) {
         island = ISLAND_NULL_VSYNC;
-    } else if (row % m.clock_packet_rows == m.clock_packet_rows / 2 && ISLAND_AUDIO_ON) {
+    } else if (row % m.clock_packet_rows == m.clock_packet_rows / 2) {
         island = ISLAND_CLOCK;
     } else if (o.audio_due >= SAMPLES_PER_PACKET * m.v_total) {
         island = o.audio_frame == 0 ? ISLAND_AUDIO_FIRST : ISLAND_AUDIO;
     }
+    // no audio packets while I2S or PWM plays
+    bool audio = hdmi_audio_playing();
+    island = !audio && island < ISLAND_NULL ? ISLAND_NULL : island;
+    o.audio_due = audio ? o.audio_due : 0;
     point(kind, island);
     o.next_row = (row + 1 == m.v_total) ? 0 : row + 1;
     u32 line_count = o.line_count + 1;
@@ -153,13 +152,11 @@ MITE_ALWAYS_INLINE static void start_next_line(auto point)
     }
     __sev(); // for core 0 waiting on line_count
 
-#if MITE_FEATURE_EXTERNAL_AUDIO
-    audio_output_feed();
-#else
     if (island <= ISLAND_AUDIO_FIRST) {
         encode_audio(o.islands[island]);
+    } else if (!audio) {
+        audio_output_feed();
     }
-#endif
 }
 
 // Encodes each NES scanline into the line buffer not being sent, while the output lines before it
@@ -298,16 +295,10 @@ MITE_COLD static void prepare_signal()
 static void core1_main()
 {
     for (;;) {
-#if MITE_FEATURE_EXTERNAL_AUDIO
-        audio_output_start();
-#endif
         start_signal();
         scanline_loop();
 #if MITE_FEATURE_HDMI_720P
         stop_signal();
-#if MITE_FEATURE_EXTERNAL_AUDIO
-        audio_output_stop();
-#endif
         // zeroed as at startup, the output reading the queue from 0
         memset(&output, 0, sizeof(output));
         audio_queue.written.store(0, std::memory_order_relaxed);
@@ -325,15 +316,19 @@ MITE_COLD void output_start()
 }
 
 #if MITE_FEATURE_HDMI_720P
-// Core 1 restarts its output (core1_main()), while core 0 waits as it touches the audio queue.
-// Resetting core 1 instead (multicore_reset_core1()) made the RISC-V cores miss line IRQs.
+// Core 1 restarts its output (core1_main()), while core 0 waits as it touches the audio queue. The
+// audio output restarts too, at the new rate. Resetting core 1 instead (multicore_reset_core1()) made
+// the RISC-V cores miss line IRQs.
 MITE_COLD void output_set_resolution(Resolution resolution)
 {
+    AudioOutput audio = audio_output.playing.load(std::memory_order_relaxed);
+    audio_output_select(AUDIO_OUTPUT_HDMI); // stops I2S or PWM
     output_resolution = resolution;
     output_restarting.store(true, std::memory_order_release);
     while (output_restarting.load(std::memory_order_acquire)) {
         __wfe();
     }
+    audio_output_select(audio);
 }
 #endif
 
@@ -351,17 +346,5 @@ u32 output_late_lines()
 {
     return output.late_lines;
 }
-
-#if !MITE_FEATURE_EXTERNAL_AUDIO
-u32 audio_underruns()
-{
-    return output.audio_underruns;
-}
-
-void audio_output_set_gain(u32 gain)
-{
-    output.audio_gain = (s32)gain;
-}
-#endif
 
 } // namespace mite

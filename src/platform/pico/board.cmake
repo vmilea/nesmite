@@ -4,11 +4,10 @@
 #   PICO_BOARD                    the Pico SDK's board, which gives the chip and the flash (one the
 #                                 SDK lacks has its header in boards/sdk/, named after it)
 #
-# and, optionally, the outputs a build gets unless it sets MITE_VIDEO_OUTPUT or MITE_AUDIO_OUTPUT (a
-# board with no obvious choice, as a Pico, sets none):
+# and, optionally, the video output a build gets unless it sets MITE_VIDEO_OUTPUT (a board with no
+# obvious choice, as a Pico, sets none):
 #
 #   MITE_DEFAULT_VIDEO_OUTPUT     hdmi or composite
-#   MITE_DEFAULT_AUDIO_OUTPUT     hdmi (with HDMI video), i2s or pwm
 #
 # and the GPIOs of the functions it has, all optional:
 #
@@ -18,7 +17,7 @@
 #   MITE_HDMI_SWAPPED_PAIRS       1 if each HDMI pair is wired the other way round, N then P
 #   MITE_HDMI_DDC_GPIOS           HDMI DDC (SCL, SDA), if the board's port has it: idled, not used
 #   MITE_HDMI_AUDIO_ONLY          1 if HDMI builds play sound over HDMI only: I2S and PWM audio may
-#                                 then share GPIOs with HDMI, and a build with both fails
+#                                 then share GPIOs with HDMI, and only composite builds offer them
 #   MITE_SD_CARD_SPI              the SD card in SPI mode, on that SPI instance: the clock, data out
 #   MITE_SD_CARD_GPIOS            (CMD), data in (D0) and chip select (D3, driven by software), and
 #   MITE_SD_CARD_UNUSED_GPIOS     the data lines left unused (D1 and D2), pulled up
@@ -45,9 +44,9 @@
 #
 #   MITE_FLASH_RESERVED_END
 #
-# Two functions may share a GPIO only if no build uses both: two video outputs, two audio outputs, the
-# test LED (composite only) and HDMI, and HDMI with I2S or PWM audio if the board says HDMI_AUDIO_ONLY
-# (board.cpp checks).
+# Two functions may share a GPIO only if they're never used together: two video outputs, two audio
+# outputs (one plays at a time), the test LED (composite only) and HDMI, and
+# HDMI with I2S or PWM audio if the board says HDMI_AUDIO_ONLY (board.cpp checks).
 #
 # `cmake -DMITE_BOARD=<board> -P board.cmake` prints the board's definitions as compiler flags, for
 # the tools that build its code on a PC.
@@ -91,7 +90,7 @@ macro(mite_include_board)
     get_cmake_property(_mite_after VARIABLES)
     list(REMOVE_ITEM _mite_after ${_mite_before})
     foreach (_mite_var IN LISTS _mite_after)
-        if (_mite_var MATCHES "^MITE_" AND NOT _mite_var MATCHES "^MITE_DEFAULT_(VIDEO|AUDIO)_OUTPUT$")
+        if (_mite_var MATCHES "^MITE_" AND NOT _mite_var STREQUAL "MITE_DEFAULT_VIDEO_OUTPUT")
             list(FIND _mite_board_variables ${_mite_var} _mite_index)
             if (_mite_index EQUAL -1)
                 message(FATAL_ERROR "${MITE_BOARD_FILE} sets ${_mite_var}, which isn't a board's (see src/platform/pico/board.cmake)")

@@ -31,14 +31,14 @@ inline constexpr bool crt_picture = false;
 #endif
 
 // Whether Home lists a setting, or the quick menu
-bool setting_listed(u32 setting, bool quick_menu);
+bool setting_listed(const Settings& settings, u32 setting, bool quick_menu);
 
 // The next setting listed, or the one before, wrapping around
-u32 step_setting(u32 setting, bool quick_menu, bool forward);
+u32 step_setting(const Settings& settings, u32 setting, bool quick_menu, bool forward);
 
 // The setting to focus for a focused one: the one in its row since the picture changed, or else the
 // next listed
-u32 focusable_setting(u32 setting, bool quick_menu);
+u32 focusable_setting(const Settings& settings, u32 setting, bool quick_menu);
 
 // Updates held_frames, the d-pad's frames held since one of its buttons was pressed (from 1, 0 once
 // released), with the buttons held and those pressed since the last update

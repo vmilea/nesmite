@@ -133,9 +133,9 @@ mouse aims the gun in the window ([pc.md](pc.md#light-gun)).
 
 ### Measurements
 
-`device.py light_gun_test pico_composite_pwm` flashes an LED that is wired to the board's light gun
-test LED GPIO and held in front of the gun's lens. The sensor line rises within a few µs of a flash,
-even a flash of 50 µs, and stays high for about 1 ms (16 scanlines) after it. Releasing the trigger
+`device.py light_gun_test pico_composite` flashes an LED that is wired to the board's light gun test
+LED GPIO and held in front of the gun's lens. The sensor line rises within a few µs of a flash, even
+a flash of 50 µs, and stays high for about 1 ms (16 scanlines) after it. Releasing the trigger
 bounces for up to 1 ms. The NES doesn't debounce it, so neither does the firmware.
 
 ### Without a CRT

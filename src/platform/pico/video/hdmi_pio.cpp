@@ -211,11 +211,8 @@ struct HdmiOutput final
     volatile u32 line_count; // of the line whose active part is being sent
     volatile u32 frame_line_count; // line_count at row 0 of its frame
     u32 late_lines; // NES lines (or dimmed rows) skipped or encoded after they started showing
-    u32 audio_underruns; // times the queue ran dry while playing
     u32 audio_due; // samples * the frame's lines
-    u32 audio_read;
     u32 audio_frame; // in the channel status block
-    volatile s32 audio_gain; // times 65536
     bool audio_playing; // since the queue last reached the target
     volatile ScanlineMode scanlines; // of the frame shown, for the IRQ (never dimmed on the RP2040)
 };

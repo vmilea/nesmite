@@ -10,38 +10,18 @@ add_compile_definitions(PICO_NO_BI_PROGRAM_BUILD_DATE=1)
 # Options
 #
 
-# The outputs, by default the board's, if it has one (board.cmake)
+# The video output, by default the board's, if it has one (board.cmake)
 set(MITE_VIDEO_OUTPUT ${MITE_DEFAULT_VIDEO_OUTPUT} CACHE STRING "The firmware's video output: hdmi or composite")
 set_property(CACHE MITE_VIDEO_OUTPUT PROPERTY STRINGS hdmi composite)
-set(MITE_AUDIO_OUTPUT ${MITE_DEFAULT_AUDIO_OUTPUT} CACHE STRING "The firmware's audio output: hdmi (with HDMI video), i2s or pwm")
-set_property(CACHE MITE_AUDIO_OUTPUT PROPERTY STRINGS hdmi i2s pwm)
-set(to_set "")
 if (NOT MITE_VIDEO_OUTPUT MATCHES "^(hdmi|composite)$")
-    list(APPEND to_set "-DMITE_VIDEO_OUTPUT=[hdmi|composite]")
+    message(FATAL_ERROR "Please set the video output: -DMITE_VIDEO_OUTPUT=[hdmi|composite]")
 endif ()
-if (NOT MITE_AUDIO_OUTPUT MATCHES "^(hdmi|i2s|pwm)$")
-    list(APPEND to_set "-DMITE_AUDIO_OUTPUT=[hdmi|i2s|pwm]")
-endif ()
-if (to_set)
-    list(JOIN to_set " " to_set)
-    message(FATAL_ERROR "Please set outputs: ${to_set}")
-endif ()
-if (MITE_AUDIO_OUTPUT STREQUAL "hdmi" AND NOT MITE_VIDEO_OUTPUT STREQUAL "hdmi")
-    message(FATAL_ERROR "MITE_AUDIO_OUTPUT hdmi needs MITE_VIDEO_OUTPUT hdmi")
-endif ()
-if (MITE_HDMI_AUDIO_ONLY AND MITE_VIDEO_OUTPUT STREQUAL "hdmi" AND NOT MITE_AUDIO_OUTPUT STREQUAL "hdmi")
-    message(FATAL_ERROR "HDMI video on this board has only HDMI audio: its I2S and PWM GPIOs are shared with HDMI's (${MITE_BOARD_FILE})")
-endif ()
-# The first GPIO of each output in a board file
+# The first GPIO of each video output in a board file
 set(hdmi_gpios MITE_HDMI_LANE_GPIOS)
 set(composite_gpios MITE_COMPOSITE_GPIO_BASE)
-set(i2s_gpios MITE_I2S_DATA_GPIO)
-set(pwm_gpios MITE_PWM_AUDIO_GPIO)
-foreach (output IN ITEMS ${MITE_VIDEO_OUTPUT} ${MITE_AUDIO_OUTPUT})
-    if (NOT DEFINED ${${output}_gpios})
-        message(FATAL_ERROR "The ${output} output needs ${${output}_gpios}, which the board's file doesn't set (${MITE_BOARD_FILE})")
-    endif ()
-endforeach ()
+if (NOT DEFINED ${${MITE_VIDEO_OUTPUT}_gpios})
+    message(FATAL_ERROR "The ${MITE_VIDEO_OUTPUT} output needs ${${MITE_VIDEO_OUTPUT}_gpios}, which the board's file doesn't set (${MITE_BOARD_FILE})")
+endif ()
 
 # USB gamepads on the PIO-USB port, which takes the chip's last PIO, so that the USB port can power
 # the board. TinyUSB drives one port only.
@@ -49,8 +29,26 @@ option(MITE_PIO_USB "USB gamepads on the board's PIO-USB port instead of its USB
 if (MITE_PIO_USB AND NOT DEFINED MITE_PIO_USB_GPIO)
     message(FATAL_ERROR "MITE_PIO_USB needs a board with MITE_PIO_USB_GPIO (${MITE_BOARD_FILE})")
 endif ()
-if (MITE_PIO_USB AND PICO_RP2040 AND MITE_VIDEO_OUTPUT STREQUAL "hdmi" AND MITE_AUDIO_OUTPUT STREQUAL "i2s")
-    message(FATAL_ERROR "MITE_PIO_USB takes the RP2040's second PIO, which I2S audio needs with HDMI video")
+
+# The audio outputs offered: HDMI with HDMI video, I2S and PWM if the board wires them. Not with HDMI
+# video on MITE_HDMI_AUDIO_ONLY boards, nor I2S with HDMI video when PIO-USB takes the second PIO
+# of the RP2040.
+set(hdmi_video OFF)
+if (MITE_VIDEO_OUTPUT STREQUAL "hdmi")
+    set(hdmi_video ON)
+endif ()
+set(audio_i2s OFF)
+set(audio_pwm OFF)
+if (NOT (hdmi_video AND MITE_HDMI_AUDIO_ONLY))
+    if (DEFINED MITE_I2S_DATA_GPIO AND NOT (hdmi_video AND MITE_PIO_USB AND PICO_RP2040))
+        set(audio_i2s ON)
+    endif ()
+    if (DEFINED MITE_PWM_AUDIO_GPIO)
+        set(audio_pwm ON)
+    endif ()
+endif ()
+if (NOT (hdmi_video OR audio_i2s OR audio_pwm))
+    message(FATAL_ERROR "Composite video needs I2S or PWM audio, which the board's file doesn't set (${MITE_BOARD_FILE})")
 endif ()
 
 # HDMI from the RP2350's HSTX if the board wires it to the HSTX GPIOs (12-19), or else from the PIO.
@@ -99,7 +97,9 @@ mite_board_definitions(board_definitions)
 target_compile_definitions(mite_features INTERFACE
     MITE_FEATURE_CRT_SIMULATION=0
     MITE_FEATURE_COMPOSITE_VIDEO=$<STREQUAL:${MITE_VIDEO_OUTPUT},composite>
-    MITE_FEATURE_EXTERNAL_AUDIO=$<NOT:$<STREQUAL:${MITE_AUDIO_OUTPUT},hdmi>>
+    MITE_FEATURE_AUDIO_HDMI=$<BOOL:${hdmi_video}>
+    MITE_FEATURE_AUDIO_I2S=$<BOOL:${audio_i2s}>
+    MITE_FEATURE_AUDIO_PWM=$<BOOL:${audio_pwm}>
     # The RP2040's core 1 has no time to encode each line twice, dimmed
     MITE_FEATURE_DIMMED_SCANLINES=$<NOT:$<BOOL:${PICO_RP2040}>>
     MITE_FEATURE_HDMI_720P=$<BOOL:${hdmi_hstx}>
@@ -126,6 +126,7 @@ add_executable(mite_pico
     ../mcu/storage/storage.cpp
     ../mcu/video/fast_forward.cpp
     ../mcu/video/output.cpp
+    audio/audio_output.cpp
     input/gamepad.cpp
     input/nes_gamepad.cpp
     storage/flash.cpp
@@ -141,10 +142,7 @@ add_executable(mite_pico
 if (NOT video_output STREQUAL "hdmi_hstx")
     pico_generate_pio_header(mite_pico ${CMAKE_CURRENT_LIST_DIR}/video/${video_output}.pio)
 endif ()
-if (NOT MITE_AUDIO_OUTPUT STREQUAL "hdmi")
-    target_sources(mite_pico PRIVATE audio/audio_${MITE_AUDIO_OUTPUT}.cpp)
-endif ()
-if (MITE_AUDIO_OUTPUT STREQUAL "i2s")
+if (audio_i2s)
     pico_generate_pio_header(mite_pico ${CMAKE_CURRENT_LIST_DIR}/audio/audio_i2s.pio)
 endif ()
 

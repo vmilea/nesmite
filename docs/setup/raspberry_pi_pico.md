@@ -12,13 +12,15 @@ right serves as a debug probe.
 It depends on the display:
 
 * **HDMI** for modern TVs and monitors.
-* **Composite video** for CRT TVs. The sound then needs a circuit of its own.
+* **Composite video** for CRT TVs. The sound then needs a circuit of its own: I2S or PWM.
 
 | Setup | Pico / Pico W | Pico 2 / Pico 2 W |
 | --- | --- | --- |
 | HDMI | `nesmite_pico_hdmi.uf2` | `nesmite_pico2_hdmi.uf2` |
-| Composite video, I2S audio | `nesmite_pico_composite_i2s.uf2` | `nesmite_pico2_composite_i2s.uf2` |
-| Composite video, PWM audio | `nesmite_pico_composite_pwm.uf2` | `nesmite_pico2_composite_pwm.uf2` |
+| Composite video | `nesmite_pico_composite.uf2` | `nesmite_pico2_composite.uf2` |
+
+Audio Out, in the settings, picks where the sound plays: over HDMI, or to the I2S or PWM circuit.
+Both circuits can be wired at once.
 
 
 ## Wiring

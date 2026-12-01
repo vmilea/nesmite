@@ -7,7 +7,6 @@
 # selects the PSRAM chip, if the board has one.
 set(PICO_BOARD adafruit_metro_rp2350)
 set(MITE_DEFAULT_VIDEO_OUTPUT hdmi)
-set(MITE_DEFAULT_AUDIO_OUTPUT hdmi)
 
 set(MITE_HDMI_LANE_GPIOS 18 16 12)
 set(MITE_HDMI_CLOCK_GPIO 14)

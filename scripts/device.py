@@ -30,7 +30,7 @@ settings, saving disabled) unless --sd.
 
 `play` runs the ROM with the video output until Ctrl+C, controlled by the USB gamepad on the board's USB port
 and the NES gamepads (see docs/boards.md). It starts from the SD card's settings (or the defaults), with
-the --overclock, --overclock-vblank, --no-sprite-limit, --scaling, --scanlines and --720p given over them
+the --overclock, --overclock-vblank, --no-sprite-limit, --scaling, --scanlines, --audio and --720p given over them
 for the run, and writes them to the card when the quick menu closes with a setting changed (or
 Home's Settings tab is left); save states go to the card too. Without a ROM, it starts in Home, and
 Quit always returns there.
@@ -43,7 +43,7 @@ over flash that holds something else, such as a new board's demo: --overwrite do
 
 `light_gun_test` boots mite_light_gun_test, which flashes the LED in front of the light gun's lens
 with pulses of growing length and prints what the gun's light sensor saw (only the Pico boards have
-the LED: pico_composite_pwm).
+the LED: pico_composite).
 """
 
 import argparse
@@ -83,9 +83,9 @@ HOST_MAGIC = 0x52484D4E  # "NMHR"
 ZERO_SIZE = PAGE - 6 * 4 - INES_HEADER_SIZE
 CACHED_ROM_HEADER = struct.Struct(f"<6I{ZERO_SIZE}x{INES_HEADER_SIZE}s")  # magic check seq extent size crc (zeros) ines_header
 CONTROL_MAGIC = 0x43444D4E  # "NMDC"
-CONTROL_VERSION = 5
+CONTROL_VERSION = 6
 CONTROL_FIELDS = """magic version status command sys_clock_khz voltage_mv frames flags
-    capture_frame input_count speed overclock overclock_vblank scaling scanlines resolution from_state_size entry_addr xip_clkdiv xip_rxdelay
+    capture_frame input_count speed overclock overclock_vblank scaling scanlines audio_output resolution from_state_size entry_addr xip_clkdiv xip_rxdelay
     frames_done frames_paused cycles_lo cycles_hi min_frame_cycles max_frame_cycles frames_shown uneven_frames output_lines late_lines unfinished_lines audio_underruns xip_accesses xip_hits video_hash
     audio_hash state_hash state_size capture_y state_chunk_size""".split()
 INPUT_CAPACITY = 256
@@ -115,6 +115,7 @@ FLAG_QUIT_TO_HOME = 256
 NO_CAPTURE = 0xFFFFFFFF
 SCALINGS = ["pixel_perfect", "wide"]  # ScalingMode (ui/settings.hpp)
 SCANLINE_MODES = ["off", "black", "dimmed"]  # ScanlineMode (dimmed is black on the RP2040)
+AUDIO_OUTPUTS = ["hdmi", "i2s", "pwm"]  # AudioOutput
 CHECKPOINT_FRAMES = 60
 
 NTSC_FPS = 60.0988
@@ -482,6 +483,7 @@ def run_firmware(args, elf, control, rtt, rom_header, inputs, from_state, probe,
             "overclock_vblank": args.overclock_vblank,
             "scaling": SCALINGS.index(args.scaling) + 1 if args.scaling else 0,
             "scanlines": SCANLINE_MODES.index(args.scanlines) + 1 if args.scanlines else 0,
+            "audio_output": AUDIO_OUTPUTS.index(args.audio) + 1 if args.audio else 0,
             "resolution": 1 if args.hdmi_720p else 0,  # Resolution (ui/settings.hpp)
             "from_state_size": len(from_state),
         }
@@ -660,6 +662,7 @@ def main():
         parser.add_argument("--no-sprite-limit", action="store_true", help="draw up to 32 sprites per scanline instead of 8, against flicker")
         parser.add_argument("--scaling", choices=SCALINGS, help="how the picture fills the output's width")
         parser.add_argument("--scanlines", choices=SCANLINE_MODES, help="dark output rows between the NES lines")
+        parser.add_argument("--audio", choices=AUDIO_OUTPUTS, help="the audio output, if the build offers it")
         parser.add_argument("--720p", dest="hdmi_720p", action="store_true", help="send HDMI at 1280x720 (HDMI from the RP2350's HSTX)")
         parser.add_argument("--from-state", metavar="PATH", help="start from a save state")
         parser.add_argument("--to-state", metavar="PATH", help=to_state_help)

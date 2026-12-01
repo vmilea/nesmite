@@ -5,7 +5,6 @@
 # stays on because the controllers' clock idles high.
 set(PICO_BOARD adafruit_feather_rp2040_dvi)
 set(MITE_DEFAULT_VIDEO_OUTPUT hdmi)
-set(MITE_DEFAULT_AUDIO_OUTPUT hdmi)
 
 set(MITE_HDMI_LANE_GPIOS 18 20 22)
 set(MITE_HDMI_CLOCK_GPIO 16)

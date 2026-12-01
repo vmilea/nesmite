@@ -20,12 +20,6 @@ static constexpr u32 ISLAND_WIDTH = GUARD_BAND + PACKET_WIDTH + GUARD_BAND;
 // clock as the pixel clock * N / (128 * CTS): with SAMPLES_PER_FRAME per output frame, CTS is that of
 // the standard pixel clock (HDMI 1.4b 7.2.1), whatever the actual one.
 static constexpr u32 SAMPLES_PER_PACKET = 4;
-// with another audio output, the islands carry no audio
-#if MITE_FEATURE_EXTERNAL_AUDIO
-static constexpr bool ISLAND_AUDIO_ON = false;
-#else
-static constexpr bool ISLAND_AUDIO_ON = true;
-#endif
 static constexpr u32 AUDIO_N = 6144;
 static constexpr u32 IEC_BLOCK_FRAMES = 192; // of the channel status (IEC 60958-3)
 static_assert(IEC_BLOCK_FRAMES % SAMPLES_PER_PACKET == 0); // a block starts with a packet
@@ -186,17 +180,18 @@ enum HdmiLineKind : u8
 // the line buffers: by NES line parity, then their dimmed copies (LINE_DIMMED's), if any
 static constexpr u32 LINE_BUFFERS = MITE_FEATURE_DIMMED_SCANLINES ? 4 : 2;
 
-// the audio samples (encoded per line, but for their header), and packets encoded at startup
+// the audio samples (encoded per line, but for their header), then packets encoded at startup, the
+// audio ones first
 enum Island : u8
 {
     ISLAND_AUDIO,
     ISLAND_AUDIO_FIRST, // of a channel status block
+    ISLAND_AUDIO_INFO,
+    ISLAND_CLOCK, // audio clock regeneration
     ISLAND_NULL, // while too few samples are due
     ISLAND_NULL_VSYNC,
     ISLAND_AVI,
     ISLAND_ALLM,
-    ISLAND_AUDIO_INFO,
-    ISLAND_CLOCK, // audio clock regeneration
     ISLANDS,
 };
 

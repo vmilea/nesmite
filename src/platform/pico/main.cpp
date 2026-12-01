@@ -11,6 +11,7 @@
 #include <platform/common/storage/io.hpp>
 #include <platform/common/storage/nes20_db.hpp>
 #include <platform/common/storage/rom_folder.hpp>
+#include <platform/mcu/audio/audio_output.hpp>
 #include <platform/mcu/audio/audio_queue.hpp>
 #include <platform/mcu/audio/audio_stream.hpp>
 #include <platform/mcu/input/gamepad.hpp>
@@ -555,6 +556,9 @@ static void run()
         if (ctl.scanlines != 0 && ctl.scanlines <= SCANLINE_MODES) {
             frontend.settings.scanlines = (ScanlineMode)(ctl.scanlines - 1);
         }
+        if (ctl.audio_output != 0 && ctl.audio_output <= AUDIO_OUTPUTS && setting_value_offered(SETTING_AUDIO_OUTPUT, ctl.audio_output - 1)) {
+            frontend.settings.audio_output = (AudioOutput)(ctl.audio_output - 1);
+        }
         return read;
     };
     // standalone, they choose the resolution
@@ -710,7 +714,8 @@ static void run()
     auto run_frame = [&] {
         if (app.live) {
             output_set_extra_lines(app.speed <= 1 ? emu_extra_lines() : 0);
-            audio_output_set_gain(volume_gain(frontend.settings.volume));
+            audio_output_select(frontend.settings.audio_output);
+            audio_output_set_gain(volume_gain(frontend.settings.volume()));
         }
         if (app.live && app.speed <= 1) {
             // half speed plays a frame's sound over two output frames, an octave lower

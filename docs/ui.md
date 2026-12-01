@@ -112,8 +112,9 @@ the buttons' hints, or a message until a button is pressed: progress in gray, er
   the PPU's own signal ([composite_output.md](composite_output.md#colors)), listed only there. The
   other builds default to the Mesen palette.
 * **The RP2040** has scanlines on or off (black), as its core 1 lacks the time for dimmed ones.
-* **Volume** starts lower with I2S or PWM, which often drive headphones, than over HDMI or on the
-  PC, where the display or the PC has a volume of its own. Its gain is the percentage squared, as
+* **Audio Out** shows when the build has several audio outputs, each with its own **Volume**. The
+  volume starts lower with I2S or PWM, which often drive headphones, than over HDMI or on the PC,
+  where the display or the PC has a volume of its own. Its gain is the percentage squared, as
   loudness follows the amplitude's logarithm: 50% is a quarter of the amplitude, about half as loud.
 * **The PC** hides the scanlines. Whenever it shows the CRT picture
   ([crt_simulation.md](crt_simulation.md)), the CRT's two settings replace the rows of the color

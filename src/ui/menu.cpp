@@ -100,7 +100,7 @@ MITE_COLD void Menu::tick(u32 now_ms, const Settings& settings)
 
 MITE_COLD MenuAction Menu::update(u8 raw_buttons, Settings& settings)
 {
-    settings_focus_ = (u8)focusable_setting(settings_focus_, true);
+    settings_focus_ = (u8)focusable_setting(settings, settings_focus_, true);
     u8 buttons = menu_input(raw_buttons, settings);
     u32 previous = buttons_;
     u32 pressed = buttons & ~previous;
@@ -183,8 +183,8 @@ MITE_COLD MenuAction Menu::update(u8 raw_buttons, Settings& settings)
         if ((pressed & BUTTON_B) != 0) {
             screen_ = SCREEN_QUICK;
         } else if (vertical != 0) {
-            redraw |= hold_step(settings_focus_, (vertical & BUTTON_DOWN) != 0, held_frames_, MENU_REPEAT_FRAMES, [](u32 setting, bool down) {
-                return step_setting(setting, true, down);
+            redraw |= hold_step(settings_focus_, (vertical & BUTTON_DOWN) != 0, held_frames_, MENU_REPEAT_FRAMES, [&](u32 setting, bool down) {
+                return step_setting(settings, setting, true, down);
             });
         } else if (change_setting(settings, settings_focus_, buttons, pressed, held_frames_)) {
             action = MENU_SETTINGS_CHANGED;
@@ -310,10 +310,10 @@ MITE_COLD void Menu::draw_screen(const Settings& settings) const
     }
     case SCREEN_SETTINGS: {
         static constexpr u32 FIRST_ROW = 8, LABEL_COLUMN = 2, VALUE_COLUMN = 21;
-        u32 focus = focusable_setting(settings_focus_, true);
+        u32 focus = focusable_setting(settings, settings_focus_, true);
         u32 row = FIRST_ROW - 1;
         for (u32 i = 0; i < SETTING_COUNT; i++) {
-            if (!setting_listed(i, true)) {
+            if (!setting_listed(settings, i, true)) {
                 continue;
             }
             row++;

@@ -21,7 +21,7 @@ fi
 # where it is largest.
 builds="${*:-debug release checked
     waveshare_rp2040_pizero_hdmi_piousb waveshare_rp2350_pizero_hdmi
-    waveshare_rp2350_pizero_riscv_hdmi waveshare_rp2350_pizero_riscv_composite_i2s pico_composite_pwm
+    waveshare_rp2350_pizero_riscv_hdmi waveshare_rp2350_pizero_riscv_composite pico_composite
     pico2_hdmi adafruit_metro_rp2350_hdmi}"
 
 logs=$(mktemp -d)

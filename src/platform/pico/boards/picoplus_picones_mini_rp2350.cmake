@@ -2,7 +2,6 @@
 # (pico_shared/BoardConfigs.cmake), using none of the GPIOs it leaves unused
 set(PICO_BOARD waveshare_rp2350_zero)
 set(MITE_DEFAULT_VIDEO_OUTPUT hdmi)
-set(MITE_DEFAULT_AUDIO_OUTPUT hdmi)
 
 set(MITE_HDMI_LANE_GPIOS 8 10 12)
 set(MITE_HDMI_CLOCK_GPIO 6)

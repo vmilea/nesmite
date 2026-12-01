@@ -55,6 +55,18 @@ enum Resolution : u8
     RESOLUTIONS,
 };
 
+// Where the sound plays: HDMI, an I2S DAC or a PWM filter
+enum AudioOutput : u8
+{
+    AUDIO_OUTPUT_HDMI,
+    AUDIO_OUTPUT_I2S,
+    AUDIO_OUTPUT_PWM,
+    AUDIO_OUTPUTS,
+};
+
+// A bit per audio output the build offers (none on the PC)
+inline constexpr u32 AUDIO_OUTPUTS_OFFERED = MITE_FEATURE_AUDIO_HDMI << AUDIO_OUTPUT_HDMI | MITE_FEATURE_AUDIO_I2S << AUDIO_OUTPUT_I2S | MITE_FEATURE_AUDIO_PWM << AUDIO_OUTPUT_PWM;
+
 inline constexpr u32 MAX_VOLUME = 100; // percent
 
 // What the menus set, kept between runs
@@ -69,12 +81,18 @@ struct Settings final
     bool flip_ab; // the game sees A as B and B as A
     bool overclock_in_vblank; // after the vblank NMI rather than before it
     u16 overclock_lines; // see emu_set_extra_postrender_lines(), emu_set_extra_vblank_lines()
-    u8 volume; // percent
+    AudioOutput audio_output; // always the first on the PC
+    u8 volumes[AUDIO_OUTPUTS]; // percent, by audio output
     CrtMode crt;
     bool crt_red_push; // the colors of many US sets
     bool quick_menu_notice_seen; // Home's notice of the quick menu, shown before the first game
 
     bool operator==(const Settings&) const = default;
+
+    u8 volume() const
+    {
+        return volumes[audio_output];
+    }
 };
 
 inline constexpr Settings DEFAULT_SETTINGS = {
@@ -91,11 +109,12 @@ inline constexpr Settings DEFAULT_SETTINGS = {
     .flip_ab = false,
     .overclock_in_vblank = false,
     .overclock_lines = 0,
-#if MITE_FEATURE_EXTERNAL_AUDIO
-    .volume = 50, // line level, often into headphones
-#else
-    .volume = MAX_VOLUME, // the display has a volume of its own
-#endif
+    // HDMI with HDMI video, else I2S if the board has it
+    .audio_output = MITE_FEATURE_AUDIO_HDMI || !(MITE_FEATURE_AUDIO_I2S || MITE_FEATURE_AUDIO_PWM) ? AUDIO_OUTPUT_HDMI
+        : MITE_FEATURE_AUDIO_I2S                                                                   ? AUDIO_OUTPUT_I2S
+                                                                                                   : AUDIO_OUTPUT_PWM,
+    // lower for I2S and PWM, which often drive headphones
+    .volumes = {MAX_VOLUME, 50, 50},
     .crt = CRT_CONSUMER,
     .crt_red_push = true,
     .quick_menu_notice_seen = false,
@@ -116,7 +135,10 @@ enum SettingId : u8
     SETTING_CRT,
     SETTING_CROP,
     SETTING_SCANLINES,
-    SETTING_VOLUME,
+    SETTING_AUDIO_OUTPUT,
+    SETTING_VOLUME_HDMI, // one per audio output, the menus showing that of the selected one
+    SETTING_VOLUME_I2S,
+    SETTING_VOLUME_PWM,
     SETTING_FLIP_AB,
     SETTING_SPRITE_LIMIT,
     SETTING_OVERCLOCK_LINES,
@@ -129,7 +151,7 @@ enum SettingId : u8
 // and else a value is an index in them.
 struct SettingEntry final
 {
-    const char* key; // the field's name
+    const char* key; // the field name, or null if this build leaves it out of the file
     u8 offset;
     u8 size;
     bool home_only; // not in the quick menu
@@ -147,8 +169,16 @@ inline constexpr u32 MAX_TIP_LINES = 2;
 
 extern const SettingEntry SETTING_ENTRIES[SETTING_COUNT];
 
+inline constexpr bool is_volume_setting(u32 id)
+{
+    return id - SETTING_VOLUME_HDMI < AUDIO_OUTPUTS;
+}
+
 // A setting's number, or the index of its value
 u32 setting_value(const Settings& settings, u32 id);
+
+// Whether the build offers a choice's value (the audio outputs vary)
+bool setting_value_offered(u32 id, u32 value);
 
 void set_setting_value(Settings& settings, u32 id, u32 value);
 
@@ -159,7 +189,7 @@ void apply_settings(const Settings& settings);
 u32 volume_gain(u32 percent);
 
 // The settings file: a "key = value" line per setting, named as the fields and their values (e.g.
-// "palette = fbx_smooth", "sprite_limit = true", "volume = 20"), in SettingId's order.
+// "palette = fbx_smooth", "sprite_limit = true", "volume_i2s = 20"), in SettingId's order.
 
 // Writes the settings' text, a line at a time (so that the board needs no buffer for it all).
 void settings_to_text(const Settings& settings, Writer& out);
