@@ -12,15 +12,17 @@ static constexpr u32 PERIODS_PER_SAMPLE = 3;
 // Over 3 composite lines, in whole samples: a sample's words never wrap
 static constexpr u32 WORDS = 10 * PERIODS_PER_SAMPLE;
 // The level of silence (half the period), reached from low (as the pins start) over a moment, slowly
-// enough that the output coupling capacitor charging makes no pop
+// enough that the output coupling capacitor charging makes no pop, and left the same way before the
+// pins are released
 static constexpr u32 RAMP_FEEDS = 4096;
+static constexpr u32 RAMP_DOWN = 1u << 31; // in ramp: down to low, which then stays
 
 struct PwmOutput final
 {
     u32 write; // to words
     u32 level; // the last one sent, repeated while the queue is dry
     u32 remainder; // rounding carried to the next period, which moves its error above the audio
-    u32 ramp; // feeds left to the middle level
+    volatile u32 ramp; // feeds left to the middle level, or to low with RAMP_DOWN
     // 800 samples per output frame: rounded, as the queue's nudging covers the difference
     u32 period; // in system clock cycles
     u32 data_channel;
@@ -66,6 +68,18 @@ MITE_COLD static void pwm_start()
     pwm_set_enabled(slice, true);
 }
 
+// While PWM plays, waits as the level ramps down to low (after any ramp up, which the feed counts down)
+MITE_COLD static void pwm_ramp_down()
+{
+    while (pwm.ramp != 0) {
+        __wfe();
+    }
+    pwm.ramp = RAMP_DOWN | RAMP_FEEDS;
+    while (pwm.ramp != RAMP_DOWN) {
+        __wfe();
+    }
+}
+
 // Releases the pins
 MITE_COLD static void pwm_stop()
 {
@@ -95,9 +109,13 @@ MITE_ALWAYS_INLINE static void pwm_feed()
     s32 scale = (s32)(((u32)audio_output.gain * period) >> 16);
     u32 middle = period << 15; // in periods times 65536
     u32 sent = (dma_hw->ch[a.data_channel].read_addr - reinterpret_cast<uintptr_t>(a.words)) / sizeof(u32);
-    if (a.ramp != 0) {
-        a.ramp--;
-        level = middle - a.ramp * (middle / RAMP_FEEDS);
+    if (u32 ramp = a.ramp; ramp != 0) {
+        u32 left = ramp & ~RAMP_DOWN;
+        left -= left != 0;
+        a.ramp = left | (ramp & RAMP_DOWN);
+        u32 step = left * (middle / RAMP_FEEDS);
+        level = (ramp & RAMP_DOWN) != 0 ? step : middle - step;
+        a.playing = false;
     } else {
         a.playing = a.playing || (s32)(written - read) >= audio_target();
     }

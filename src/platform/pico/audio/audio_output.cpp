@@ -45,6 +45,11 @@ MITE_COLD bool audio_output_select(AudioOutput output)
 #endif
         return true;
     }
+#if MITE_FEATURE_AUDIO_PWM
+    if (playing == AUDIO_OUTPUT_PWM) {
+        pwm_ramp_down();
+    }
+#endif
     // HDMI while switching, as it has no hardware. A line IRQ may still be feeding I2S or PWM.
     a.playing.store(AUDIO_OUTPUT_HDMI);
     if (playing != AUDIO_OUTPUT_HDMI) {

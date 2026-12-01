@@ -96,10 +96,11 @@ the interrupt fills a ring of 30 levels, which the DMA sends one per period.
 
 What the output needs to stay quiet:
 
-* **A ramp at startup.** The 47 µF filter capacitor blocks DC from the output. It charges to the
-  supply's midpoint through the headphones, which hear any sudden change in that current. So the
-  level ramps up from low, where the pins start, to the midpoint, one step per video line. Steps a
-  few times slower would fall in the audible range, and whine.
+* **A ramp at start and stop.** The 47 µF filter capacitor blocks DC from the output. It charges to
+  the supply's midpoint through the headphones, which hear any sudden change in that current. So the
+  level ramps up from low, where the pins start, to the midpoint, one step per video line, and back
+  down before another output takes over and the pins are released. Steps a few times slower would
+  fall in the audible range, and whine.
 * **Silence on a whole or half step.** A level held a fraction off a whole step whines too: the
   carried rounding then adds a step at a steady rate, often an audible one. On a whole or half step,
   the rounding repeats too fast to hear.
