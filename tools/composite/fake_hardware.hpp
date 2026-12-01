@@ -117,7 +117,10 @@ inline uint pio_add_program(PIO, const pio_program*)
 {
     return 0;
 }
-inline void pio_sm_set_pins_with_mask(PIO, uint, uint32_t, uint32_t)
+inline void pio_set_gpio_base(PIO, uint)
+{
+}
+inline void pio_sm_set_pins_with_mask64(PIO, uint, uint64_t, uint64_t)
 {
 }
 inline void pio_sm_set_consecutive_pindirs(PIO, uint, uint, uint, bool)
