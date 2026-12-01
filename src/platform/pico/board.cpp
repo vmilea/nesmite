@@ -7,6 +7,14 @@
 
 namespace mite {
 
+// Held low from startup: the reset of the TLV320 codec, until I2S plays, or else the pin that resets
+// the unused codec and Wi-Fi chip of the Fruit Jam, which in reset draw no power and leave D8-9 alone.
+#if defined(MITE_TLV320_GPIOS)
+#define RESET_GPIO TLV320_GPIOS[2]
+#elif defined(ADAFRUIT_FRUIT_JAM)
+#define RESET_GPIO ADAFRUIT_FRUIT_JAM_PERIPH_RESET_PIN
+#endif
+
 static_assert([] {
     for (const NesGamepadGpios& gamepad : NES_GAMEPADS) {
         if (gamepad.clock >= 32 || gamepad.latch >= 32 || gamepad.data >= 32) {
@@ -85,6 +93,17 @@ static constexpr u64 BOARD_GPIOS = [] {
 #ifdef MITE_I2S_DATA_GPIO
     use({0, AUDIO_I2S}, {I2S_DATA_GPIO, I2S_CLOCK_GPIO, I2S_CLOCK_GPIO + 1});
 #endif
+#ifdef MITE_TLV320_GPIOS
+    // Its I2C may be HDMI's DDC lines, the same bus
+#ifdef MITE_HDMI_DDC_GPIOS
+    constexpr bool ON_DDC = TLV320_GPIOS[0] == HDMI_DDC_GPIOS[1] && TLV320_GPIOS[1] == HDMI_DDC_GPIOS[0];
+#else
+    constexpr bool ON_DDC = false;
+#endif
+    if (!ON_DDC) {
+        use({0, AUDIO_I2S}, {TLV320_GPIOS[0], TLV320_GPIOS[1]});
+    }
+#endif
 #ifdef MITE_PWM_AUDIO_GPIO
     use({0, AUDIO_PWM}, {PWM_AUDIO_GPIO, PWM_AUDIO_GPIO + 1});
 #endif
@@ -120,8 +139,8 @@ static constexpr u64 BOARD_GPIOS = [] {
 #ifdef MITE_PSRAM_CS_GPIO
     use(ALWAYS, {PSRAM_CS_GPIO});
 #endif
-#ifdef ADAFRUIT_FRUIT_JAM
-    use(ALWAYS, {ADAFRUIT_FRUIT_JAM_PERIPH_RESET_PIN}); // held low (board_start())
+#ifdef RESET_GPIO
+    use(ALWAYS, {RESET_GPIO});
 #endif
     return fine ? all : ~0ull;
 }();
@@ -129,10 +148,9 @@ static_assert(BOARD_GPIOS != ~0ull, "two functions share a GPIO, or one the chip
 
 MITE_COLD void board_start()
 {
-#ifdef ADAFRUIT_FRUIT_JAM
-    // The Wi-Fi chip and the headphone DAC, unused: in reset, they draw no power and leave D8-9 alone
-    gpio_init(ADAFRUIT_FRUIT_JAM_PERIPH_RESET_PIN); // low
-    gpio_set_dir(ADAFRUIT_FRUIT_JAM_PERIPH_RESET_PIN, GPIO_OUT);
+#ifdef RESET_GPIO
+    gpio_init(RESET_GPIO); // low
+    gpio_set_dir(RESET_GPIO, GPIO_OUT);
 #endif
 #ifdef PICO_SMPS_MODE_PIN
     // High takes the 3.3 V regulator out of power-save mode, so that its output ripples less. Some SDK

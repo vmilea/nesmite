@@ -113,8 +113,9 @@ inline constexpr Settings DEFAULT_SETTINGS = {
     .audio_output = MITE_FEATURE_AUDIO_HDMI || !(MITE_FEATURE_AUDIO_I2S || MITE_FEATURE_AUDIO_PWM) ? AUDIO_OUTPUT_HDMI
         : MITE_FEATURE_AUDIO_I2S                                                                   ? AUDIO_OUTPUT_I2S
                                                                                                    : AUDIO_OUTPUT_PWM,
-    // lower for I2S and PWM, which often drive headphones
-    .volumes = {MAX_VOLUME, 50, 50},
+    // lower for I2S and PWM, which often drive headphones, except for pico-bootLoader: its other
+    // programs are louder
+    .volumes = {MAX_VOLUME, MITE_FEATURE_PICO_BOOTLOADER ? 75 : 50, MITE_FEATURE_PICO_BOOTLOADER ? MAX_VOLUME : 50},
     .crt = CRT_CONSUMER,
     .crt_red_push = true,
     .quick_menu_notice_seen = false,

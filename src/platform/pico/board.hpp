@@ -79,6 +79,9 @@ inline constexpr u32 COMPOSITE_RESISTORS[5] = {MITE_COMPOSITE_RESISTORS};
 inline constexpr u32 I2S_DATA_GPIO = MITE_I2S_DATA_GPIO;
 inline constexpr u32 I2S_CLOCK_GPIO = MITE_I2S_CLOCK_GPIO;
 #endif
+#ifdef MITE_TLV320_GPIOS
+inline constexpr u32 TLV320_GPIOS[3] = {MITE_TLV320_GPIOS}; // SDA, SCL, reset
+#endif
 #ifdef MITE_PWM_AUDIO_GPIO
 inline constexpr u32 PWM_AUDIO_GPIO = MITE_PWM_AUDIO_GPIO;
 #endif

@@ -9,6 +9,9 @@
 #if MITE_FEATURE_AUDIO_I2S
 #include <audio_i2s.pio.h>
 #include <hardware/pio.h>
+#ifdef MITE_TLV320_GPIOS
+#include <hardware/i2c.h>
+#endif
 #endif
 #if MITE_FEATURE_AUDIO_PWM
 #include <hardware/dma.h>
@@ -16,6 +19,9 @@
 #endif
 
 #if MITE_FEATURE_AUDIO_I2S
+#ifdef MITE_TLV320_GPIOS
+#include "tlv320.inc"
+#endif
 #include "audio_i2s.inc"
 #endif
 #if MITE_FEATURE_AUDIO_PWM
@@ -27,12 +33,17 @@ namespace mite {
 AudioOutputState MITE_OUTPUT_BSS audio_output;
 
 // Only the output playing holds its hardware and GPIOs, so the I2S clocks and PWM can share pins.
-MITE_COLD void audio_output_select(AudioOutput output)
+MITE_COLD bool audio_output_select(AudioOutput output)
 {
     auto& a = audio_output;
     AudioOutput playing = a.playing.load(std::memory_order_relaxed);
     if (output == playing) {
-        return;
+#if MITE_FEATURE_AUDIO_I2S && defined(MITE_TLV320_GPIOS)
+        if (playing == AUDIO_OUTPUT_I2S) {
+            tlv320_check_headphones();
+        }
+#endif
+        return true;
     }
     // HDMI while switching, as it has no hardware. A line IRQ may still be feeding I2S or PWM.
     a.playing.store(AUDIO_OUTPUT_HDMI);
@@ -56,17 +67,11 @@ MITE_COLD void audio_output_select(AudioOutput output)
     default:
         break;
     }
-#if MITE_FEATURE_AUDIO_I2S
-    // With its data low, a DAC clocked by PWM on shared pins plays silence.
-    if (output != AUDIO_OUTPUT_I2S) {
-        gpio_init(I2S_DATA_GPIO);
-        gpio_set_dir(I2S_DATA_GPIO, GPIO_OUT);
-    }
-#endif
+    bool started = true;
     switch (output) {
 #if MITE_FEATURE_AUDIO_I2S
     case AUDIO_OUTPUT_I2S:
-        i2s_start();
+        started = i2s_start();
         break;
 #endif
 #if MITE_FEATURE_AUDIO_PWM
@@ -77,7 +82,16 @@ MITE_COLD void audio_output_select(AudioOutput output)
     default:
         break;
     }
+    output = started ? output : AUDIO_OUTPUT_HDMI;
+#if MITE_FEATURE_AUDIO_I2S
+    // With its data low, a DAC clocked by PWM on shared pins plays silence.
+    if (output != AUDIO_OUTPUT_I2S) {
+        gpio_init(I2S_DATA_GPIO);
+        gpio_set_dir(I2S_DATA_GPIO, GPIO_OUT);
+    }
+#endif
     a.playing.store(output, std::memory_order_release);
+    return started;
 }
 
 void MITE_NEVER_INLINE __scratch_x("audio") audio_output_feed()

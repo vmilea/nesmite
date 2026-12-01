@@ -70,6 +70,22 @@ The interrupt tops up the PIO's FIFO of 8 samples, so the PIO alone sets the pac
 over 2 composite lines, so an interrupt can be a line late. The DAC needs its clocks even with no
 sound, which is why the last sample repeats while the queue is dry.
 
+#### The TLV320DAC3100 codec
+
+The headphone jack and speaker of the Fruit Jam, and of the Adafruit I2S board that pico-bootLoader
+wires to the Feather, are on a TLV320DAC3100: a DAC with amplifiers, silent until it's set up over
+I2C (`tlv320.inc`). Untested, as no such board was at hand. It stays in reset unless I2S plays, and
+each switch to I2S sets it up again. It has no clock of its own, so its PLL makes one from the bit
+clock, and keeps pace with our rate. Its I2C shares the HDMI port's DDC lines, the same bus.
+
+* **Levels.** Its digital volume stays at 0 dB, so loud samples don't clip; the gain is in its
+  amplifiers. The headphones match what infonesPlus plays at its default volume, where most of the
+  gain is digital. The speaker is 6 dB quieter, near the volume cap of Adafruit's Fruit Jam library:
+  at the level of infonesPlus, its amplifier would clip loud parts even at our default Volume.
+* **Headphones.** Plugging them in mutes the speaker. Core 0 reads the codec's headset detection a
+  few times a second, between frames.
+* **No answer.** If the codec doesn't answer, the setting switches to HDMI, and a toast says so.
+
 ### PWM
 
 One PWM slice drives both pins, at 3 periods per sample: about 144 kHz, well above the audio. A
@@ -98,3 +114,4 @@ goes down.
 ## References
 
 * Adafruit's UDA1334A guide: <https://learn.adafruit.com/adafruit-i2s-stereo-decoder-uda1334a>.
+* TI's TLV320DAC3100 datasheet: <https://www.ti.com/lit/ds/symlink/tlv320dac3100.pdf>.

@@ -144,6 +144,9 @@ if (NOT video_output STREQUAL "hdmi_hstx")
 endif ()
 if (audio_i2s)
     pico_generate_pio_header(mite_pico ${CMAKE_CURRENT_LIST_DIR}/audio/audio_i2s.pio)
+    if (DEFINED MITE_TLV320_GPIOS)
+        target_link_libraries(mite_pico PRIVATE hardware_i2c)
+    endif ()
 endif ()
 
 # FatFs, configured by ffconf.h (mcu/storage/), built as it comes

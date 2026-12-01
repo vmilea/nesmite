@@ -23,7 +23,20 @@ struct I2sOutput final
 
 static I2sOutput MITE_OUTPUT_BSS i2s;
 
-MITE_COLD static void i2s_start()
+// Releases the clocks (audio_output_select() holds the data low)
+MITE_COLD static void i2s_stop()
+{
+    pio_sm_set_enabled(I2S_PIO, I2S_SM, false);
+    pio_remove_program(I2S_PIO, &audio_i2s_program, i2s.offset);
+    gpio_deinit(I2S_CLOCK_GPIO);
+    gpio_deinit(I2S_CLOCK_GPIO + 1);
+#ifdef MITE_TLV320_GPIOS
+    tlv320_stop();
+#endif
+}
+
+// False if the DAC didn't answer, I2S then stopped
+MITE_COLD static bool i2s_start()
 {
     memset(&i2s, 0, sizeof(i2s));
     PIO pio = I2S_PIO;
@@ -44,15 +57,13 @@ MITE_COLD static void i2s_start()
     sm_config_set_clkdiv_int_frac8(&config, (u16)(divider >> 8), (u8)divider);
     pio_sm_init(pio, I2S_SM, offset + audio_i2s_offset_entry_point, &config);
     pio_sm_set_enabled(pio, I2S_SM, true);
-}
-
-// Releases the clocks (audio_output_select() holds the data low)
-MITE_COLD static void i2s_stop()
-{
-    pio_sm_set_enabled(I2S_PIO, I2S_SM, false);
-    pio_remove_program(I2S_PIO, &audio_i2s_program, i2s.offset);
-    gpio_deinit(I2S_CLOCK_GPIO);
-    gpio_deinit(I2S_CLOCK_GPIO + 1);
+#ifdef MITE_TLV320_GPIOS
+    if (!tlv320_start()) {
+        i2s_stop();
+        return false;
+    }
+#endif
+    return true;
 }
 
 // Its FIFO holds 8 samples, over 2 of composite's lines.

@@ -35,6 +35,9 @@
 #                                 RCA's center
 #   MITE_I2S_DATA_GPIO            an I2S DAC: data, then the bit clock and, on the next GPIO, the
 #   MITE_I2S_CLOCK_GPIO           word select
+#   MITE_TLV320_GPIOS             if the I2S DAC is a TLV320DAC3100 codec, set up over I2C: SDA and
+#                                 SCL (which may be HDMI's DDC lines), then its reset, held low
+#                                 unless I2S plays
 #   MITE_PWM_AUDIO_GPIO           PWM audio: left (an even GPIO), then right on the next one
 #   MITE_PSRAM_CS_GPIO            the chip select of a PSRAM chip, which the board may lack: looked
 #                                 for at startup (RP2350, on a GPIO with the XIP_CS1 function)
@@ -60,7 +63,7 @@ set(_mite_board_variables
     MITE_NES_GAMEPAD1_GPIOS 3 MITE_NES_GAMEPAD2_GPIOS 3
     MITE_LIGHT_GUN_SENSOR_GPIO 1 MITE_LIGHT_GUN_TRIGGER_GPIO 1 MITE_LIGHT_GUN_TEST_LED_GPIO 1
     MITE_COMPOSITE_GPIO_BASE 1 MITE_COMPOSITE_RESISTORS 5
-    MITE_I2S_DATA_GPIO 1 MITE_I2S_CLOCK_GPIO 1
+    MITE_I2S_DATA_GPIO 1 MITE_I2S_CLOCK_GPIO 1 MITE_TLV320_GPIOS 3
     MITE_PWM_AUDIO_GPIO 1
     MITE_PSRAM_CS_GPIO 1
     MITE_FLASH_RESERVED_END 1)
@@ -123,6 +126,9 @@ macro(mite_include_board)
     endforeach ()
     if (DEFINED MITE_PIO_USB_POWER_GPIO AND NOT DEFINED MITE_PIO_USB_GPIO)
         message(FATAL_ERROR "${MITE_BOARD_FILE} sets MITE_PIO_USB_POWER_GPIO without MITE_PIO_USB_GPIO")
+    endif ()
+    if (DEFINED MITE_TLV320_GPIOS AND NOT DEFINED MITE_I2S_DATA_GPIO)
+        message(FATAL_ERROR "${MITE_BOARD_FILE} sets MITE_TLV320_GPIOS without MITE_I2S_DATA_GPIO")
     endif ()
     if (DEFINED MITE_NES_GAMEPAD2_GPIOS AND NOT DEFINED MITE_NES_GAMEPAD1_GPIOS)
         message(FATAL_ERROR "${MITE_BOARD_FILE} sets MITE_NES_GAMEPAD2_GPIOS without MITE_NES_GAMEPAD1_GPIOS")

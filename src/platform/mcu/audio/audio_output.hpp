@@ -18,8 +18,10 @@ struct AudioOutputState final
 
 extern AudioOutputState audio_output;
 
-// On core 0, with the video output running. The queue keeps its samples.
-void audio_output_select(AudioOutput output);
+// Once per frame, on core 0, with the video output running. The queue keeps its samples. Returns false
+// if the output didn't start (its DAC didn't answer), and HDMI then plays. While a TLV320 codec plays,
+// it also checks whether headphones are plugged in.
+bool audio_output_select(AudioOutput output);
 
 // From the video output's line IRQ, at most about 64 us apart: feeds I2S or PWM, if playing.
 void audio_output_feed();

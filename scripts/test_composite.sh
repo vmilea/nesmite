@@ -12,7 +12,7 @@ trap 'rm -rf "$scratch"' EXIT
 . "$root/tools/composite/fake_sdk.sh"
 fake_sdk "$scratch"
 
-g++ -std=c++20 -O1 -g -fsanitize=address,undefined -DMITE_FEATURE_COMPOSITE_VIDEO=1 -DMITE_FEATURE_AUDIO_HDMI=0 -DMITE_FEATURE_AUDIO_I2S=1 -DMITE_FEATURE_AUDIO_PWM=1 -DMITE_MCU -DMITE_PICO $(pico_board_flags) \
+g++ -std=c++20 -O1 -g -fsanitize=address,undefined -DMITE_FEATURE_COMPOSITE_VIDEO=1 -DMITE_FEATURE_AUDIO_HDMI=0 -DMITE_FEATURE_AUDIO_I2S=1 -DMITE_FEATURE_AUDIO_PWM=1 -DMITE_FEATURE_PICO_BOOTLOADER=0 -DMITE_MCU -DMITE_PICO $(pico_board_flags) \
     -I"$scratch" -I"$root/src" -I"$root/src/platform/pico/video" \
     "$root/tools/composite/test_composite.cpp" "$root/src/emu/palette.cpp" "$root/src/ui/overlay.cpp" -o "$scratch/test_composite"
 "$scratch/test_composite"
