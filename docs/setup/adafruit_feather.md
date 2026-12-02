@@ -39,13 +39,13 @@ HDMI takes extra pins on the Feather RP2040.
   HDMI D1+ --- GP28    A2 |               | VBUS
   HDMI D1- --- GP29    A3 |               | D13   GP13 --- Controller 1 and 2 CLK †
      SD CS --- GP24   D24 |               | D12   GP12 --- Controller 1 and 2 OUT †
-               GP25   D25 |               | D11   GP11 --- HDMI D2-
-    SD CLK --- GP18   SCK |               | D10   GP10 --- HDMI D2+
+               GP25   D25 |               | D11   GP11 --- HDMI CK-
+    SD CLK --- GP18   SCK |               | D10   GP10 --- HDMI CK+
    SD MOSI --- GP19  MOSI |               | D9    GP09 --- Controller 1 D0 †
    SD MISO --- GP20  MISO |               | D6    GP08 --- Controller 2 D0, light gun D4 (trigger) †
-               GP01    RX |               | D5    GP07 --- Light gun D3 (sensor) †
-               GP00    TX |               | SCL   GP03 --- HDMI CK-
-               GP06    D4 |               | SDA   GP02 --- HDMI CK+
+  HDMI D2- --- GP01    RX |               | D5    GP07 --- Light gun D3 (sensor) †
+  HDMI D2+ --- GP00    TX |               | SCL   GP03
+               GP06    D4 |               | SDA   GP02
                           +---------------+
 
 † Optional: classic NES controllers and light gun.

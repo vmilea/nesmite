@@ -190,8 +190,7 @@ LightGunState frontend_get_light_gun_state()
     static constexpr u32 LIGHT_GUN_LEAD = 3;
 #endif
     wait_near_output(LIGHT_GUN_LEAD);
-    u32 lines = gpio_get_all();
-    return {.light = (lines >> LIGHT_GUN_SENSOR_GPIO & 1) != 0, .trigger = (lines >> LIGHT_GUN_TRIGGER_GPIO & 1) != 0};
+    return {.light = gpio_get(LIGHT_GUN_SENSOR_GPIO), .trigger = gpio_get(LIGHT_GUN_TRIGGER_GPIO)};
 #else
     return {};
 #endif
@@ -232,9 +231,8 @@ static Scanline* begin_scanline(u8 y)
     if (app.gamepad) {
         gamepad_update();
 #ifdef MITE_LIGHT_GUN_SENSOR_GPIO
-        u32 lines = gpio_get_all();
-        app.light_gun_seen |= (lines >> LIGHT_GUN_SENSOR_GPIO & 1) == 0;
-        app.light_gun_fired |= app.light_gun_frames != 0 && (lines >> LIGHT_GUN_TRIGGER_GPIO & 1) != 0;
+        app.light_gun_seen |= !gpio_get(LIGHT_GUN_SENSOR_GPIO);
+        app.light_gun_fired |= app.light_gun_frames != 0 && gpio_get(LIGHT_GUN_TRIGGER_GPIO);
 #endif
     }
     app.current = &app.scanline;

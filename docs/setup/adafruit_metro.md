@@ -27,30 +27,31 @@ The photos below are from Adafruit's store.
 HDMI takes extra pins on the Metro RP2040.
 
 ```
-                                   USB-C end
-                         +-------------------+
-                         |                   | SCL   GP17 --- HDMI CK-
-                         |                   | SDA   GP16 --- HDMI CK+
-                         |                   | 3.3V
-                         |                   | GND
-                      NC |                   | D13   GP13 --- Controller 1 and 2 CLK †
-                    3.3V |                   | D12   GP12 --- Controller 1 and 2 OUT †
-                   RESET |                   | D11   GP11 --- HDMI D2-
-                    3.3V |                   | D10   GP10 --- HDMI D2+
-                      5V |                   | D9    GP09 --- Controller 1 D0 †
-                     GND |                   | D8    GP08
-                     GND |                   |
-                     VIN |                   | D7    GP07
-                         |                   | D6    GP06 --- Controller 2 D0, light gun D4 (trigger) †
- HDMI D0+ --- GP26    A0 |                   | D5    GP05 --- Light gun D3 (sensor) †
- HDMI D0- --- GP27    A1 |                   | D4    GP04
- HDMI D1+ --- GP28    A2 |                   | D3    GP03
- HDMI D1- --- GP29    A3 |                   | D2    GP02
-              GP24   D24 |                   | TX
-              GP25   D25 |                   | RX
-                         +-------------------+
+                                                              USB-C end
+                                                        +-------------------+
+                                                        |                   | SCL   GP17
+                                                        |                   | SDA   GP16
+                                                        |                   | 3.3V
+                                                        |                   | GND
+                                                     NC |                   | D13   GP13 --- I2S LRCK / PWM R ‡
+                                                   3.3V |                   | D12   GP12 --- I2S BCLK / PWM L ‡
+                                                  RESET |                   | D11   GP11 --- I2S DIN ‡
+                                                   3.3V |                   | D10   GP10 --- Light gun D3 (sensor) †
+                                                     5V |                   | D9    GP09 --- HDMI D2-
+                                                    GND |                   | D8    GP08 --- HDMI D2+
+                                                    GND |                   |
+                                                    VIN |                   | D7    GP07 --- HDMI D1-
+                                                        |                   | D6    GP06 --- HDMI D1+
+                 Controller 1 and 2 CLK † --- GP26   A0 |                   | D5    GP05 --- HDMI D0-
+                 Controller 1 and 2 OUT † --- GP27   A1 |                   | D4    GP04 --- HDMI D0+
+                        Controller 1 D0 † --- GP28   A2 |                   | D3    GP03 --- HDMI CK-
+Controller 2 D0, light gun D4 (trigger) † --- GP29   A3 |                   | D2    GP02 --- HDMI CK+
+                                              GP24  D24 |                   | TX
+                                              GP25  D25 |                   | RX
+                                                        +-------------------+
 
 † Optional: classic NES controllers and light gun.
+‡ Optional: I2S or PWM audio.
 ```
 
 ### Metro RP2350
@@ -58,30 +59,31 @@ HDMI takes extra pins on the Metro RP2040.
 ![Adafruit Metro RP2350](photos/adafruit_metro_rp2350.jpeg)
 
 ```
-                                   USB-C end
-                         +-------------------+
-                         |                   | SCL   GP21
-                         |                   | SDA   GP20
-                         |                   | 3.3V
-                         |                   | GND
-                      NC |                   | D23   GP23 --- Controller 1 and 2 CLK †
-                    3.3V |                   | D22   GP22 --- Controller 1 and 2 OUT †
-                   RESET |                   | D11   GP11
-                    3.3V |                   | D10   GP10
-                      5V |                   | D9    GP09 --- Controller 1 D0 †
-                     GND |                   | D8    GP08
-                     GND |                   |
-                     VIN |                   | D7    GP07
-                         |                   | D6    GP06 --- Controller 2 D0, light gun D4 (trigger) †
-              GP41    A0 |                   | D5    GP05 --- Light gun D3 (sensor) †
-              GP42    A1 |                   | D4    GP04
-              GP43    A2 |                   | D3    GP03
-              GP44    A3 |                   | D2    GP02
-              GP45    A4 |                   | TX
-              GP46    A5 |                   | RX
-                         +-------------------+
+                                                              USB-C end
+                                                        +-------------------+
+                                                        |                   | SCL   GP21
+                                                        |                   | SDA   GP20
+                                                        |                   | 3.3V
+                                                        |                   | GND
+                                                     NC |                   | D23   GP23 --- I2S LRCK / PWM R ‡
+                                                   3.3V |                   | D22   GP22 --- I2S BCLK / PWM L ‡
+                                                  RESET |                   | D11   GP11 --- I2S DIN ‡
+                                                   3.3V |                   | D10   GP10 --- Light gun D3 (sensor) †
+                                                     5V |                   | D9    GP09
+                                                    GND |                   | D8    GP08
+                                                    GND |                   |
+                                                    VIN |                   | D7    GP07
+                                                        |                   | D6    GP06
+                 Controller 1 and 2 CLK † --- GP41   A0 |                   | D5    GP05
+                 Controller 1 and 2 OUT † --- GP42   A1 |                   | D4    GP04
+                        Controller 1 D0 † --- GP43   A2 |                   | D3    GP03
+Controller 2 D0, light gun D4 (trigger) † --- GP44   A3 |                   | D2    GP02
+                                              GP45   A4 |                   | TX
+                                              GP46   A5 |                   | RX
+                                                        +-------------------+
 
 † Optional: classic NES controllers and light gun.
+‡ Optional: I2S or PWM audio.
 ```
 
 ### HDMI
@@ -98,6 +100,11 @@ The Metro RP2350 sends the HDMI signal out of its HSTX connector, through an
 [guide](https://learn.adafruit.com/using-dvi-video-in-circuitpython/adafruit-hardware) for
 connecting it the right way.
 
+### Audio
+
+Sound goes to HDMI by default. Alternatively, wire an [I2S breakout](i2s_audio.md) or a
+[PWM filter](pwm_audio.md) and pick it from Settings / Audio Out. Composite video carries no sound,
+so it needs one of them.
 ### USB gamepads
 
 The USB-C port on the Metro is designed to only draw power, not deliver it. So it can't easily host
@@ -107,8 +114,7 @@ Use a USB-C OTG Y-cable instead, so it feeds 5 V into both the board and gamepad
 Alternatively, NESmite can drive a second USB port (PIO-USB), but you'll need to
 [build the firmware yourself](../boards.md#building-for-a-board) and wire the USB socket:
 
-* On the Metro RP2040, wire D+ to the TX pin and D- to the RX pin, and power it from 5V. Set the
-  TX/RX switch so that TX carries GP0 and RX carries GP1.
+* On the Metro RP2040, wire D+ to the D24 pin and D- to the D25 pin, and power it from 5V.
 * On the Metro RP2350, wire the dedicated USB Host pins. Boards with an RP2350 A2 chip also need a
   4.7 kΩ resistor from each of D+ and D- to GND (chip defect E9).
 

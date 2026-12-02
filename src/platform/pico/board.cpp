@@ -13,29 +13,20 @@ namespace mite {
 #define RESET_GPIO TLV320_GPIOS[2]
 #endif
 
-static_assert([] {
-    for (const NesGamepadGpios& gamepad : NES_GAMEPADS) {
-        if (gamepad.clock >= 32 || gamepad.latch >= 32 || gamepad.data >= 32) {
-            return false;
-        }
-    }
-#ifdef MITE_LIGHT_GUN_SENSOR_GPIO
-    if (LIGHT_GUN_SENSOR_GPIO >= 32 || LIGHT_GUN_TRIGGER_GPIO >= 32) {
-        return false;
-    }
-#endif
-    return true;
-}(),
-    "the NES gamepads' and the light gun's GPIOs must be below 32");
-
 #if defined(MITE_PSRAM_CS_GPIO) && (PICO_RP2040 || !(MITE_PSRAM_CS_GPIO == 0 || MITE_PSRAM_CS_GPIO == 8 || MITE_PSRAM_CS_GPIO == 19 || MITE_PSRAM_CS_GPIO == 47))
 #error "The PSRAM's chip select needs an RP2350 GPIO with the XIP_CS1 function: 0, 8, 19 or 47"
 #endif
 
-// Two functions share no GPIO unless they're never used together. A build has one video output and
-// plays one audio output at a time, so two video outputs may share, as two audio outputs may, and the
-// light gun test LED (for composite) with HDMI. HDMI and I2S or PWM may too, if the board's HDMI builds play sound
-// over HDMI only. All of the board's GPIOs, or ~0 if this fails.
+#if defined(MITE_I2S_DATA_GPIO) && defined(MITE_PWM_AUDIO_GPIOS)
+// PWM may share I2S's clocks, whose fast, regular toggling its filter removes, but not its data, which
+// would be heard, and which is held low while PWM plays
+static_assert(I2S_DATA_GPIO != PWM_AUDIO_GPIOS[0] && I2S_DATA_GPIO != PWM_AUDIO_GPIOS[1], "PWM audio can't use the I2S data GPIO");
+#endif
+
+// All of the board's GPIOs, or ~0 if two functions that a build may use at once share one. A build
+// has one video output and plays one audio output at a time, so HDMI and composite may share GPIOs,
+// as may I2S and PWM, and HDMI and the light gun test LED (composite only). HDMI and I2S or PWM may
+// too, on a board whose HDMI builds play sound over HDMI only.
 static constexpr u64 BOARD_GPIOS = [] {
     // The outputs a function is for, a bit each: 0 if it is in every build
     struct Builds final

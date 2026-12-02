@@ -24,8 +24,8 @@
 #   MITE_PIO_USB_GPIO             PIO-USB: D+, then D- on the next GPIO (MITE_PIO_USB)
 #   MITE_PIO_USB_POWER_GPIO       the switch of the PIO-USB port's 5 V, if it has one: driven high
 #                                 by PIO-USB builds
-#   MITE_NES_GAMEPAD1_GPIOS       each NES gamepad's clock, latch and data, below GPIO 32 (the two
-#   MITE_NES_GAMEPAD2_GPIOS       may share the clock and the latch), gamepad 2 only with gamepad 1
+#   MITE_NES_GAMEPAD1_GPIOS       each NES gamepad's clock, latch and data (the two may share the
+#   MITE_NES_GAMEPAD2_GPIOS       clock and the latch), gamepad 2 only with gamepad 1
 #   MITE_LIGHT_GUN_SENSOR_GPIO    the light gun's light sensor (D3 on port 2) and trigger (D4),
 #   MITE_LIGHT_GUN_TRIGGER_GPIO   which may be NES gamepad 2's data
 #   MITE_LIGHT_GUN_TEST_LED_GPIO  an LED in front of the light gun's lens, which stands in for a CRT
@@ -39,7 +39,8 @@
 #                                 SCL (which may be HDMI's DDC lines), then its reset, held low
 #                                 unless I2S plays
 #   MITE_PWM_AUDIO_GPIOS          PWM audio: left (an even GPIO), then right (odd), ideally the next
-#                                 GPIO, which drives both from one PWM slice rather than two
+#                                 GPIO, which drives both from one PWM slice rather than two, and
+#                                 not I2S's data
 #   MITE_PSRAM_CS_GPIO            the chip select of a PSRAM chip, which the board may lack: looked
 #                                 for at startup (RP2350, on a GPIO with the XIP_CS1 function)
 #
@@ -48,9 +49,9 @@
 #
 #   MITE_FLASH_RESERVED_END
 #
-# Two functions may share a GPIO only if they're never used together: two video outputs, two audio
-# outputs (one plays at a time), the test LED (composite only) and HDMI, and
-# HDMI with I2S or PWM audio if the board says HDMI_AUDIO_ONLY (board.cpp checks).
+# Two functions may share a GPIO only if no build uses them at once: two video outputs, two audio
+# outputs (one plays at a time), the test LED (composite only) and HDMI, and HDMI with I2S or PWM
+# audio if the board says HDMI_AUDIO_ONLY (board.cpp checks).
 #
 # `cmake -DMITE_BOARD=<board> -P board.cmake` prints the board's definitions as compiler flags, for
 # the tools that build its code on a PC.

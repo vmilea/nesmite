@@ -48,9 +48,9 @@ also use one, on a board with GPIOs to spare, and the HDMI cable then carries no
   headphones.
 
 The Audio Out setting picks one at run time, among those the build offers: HDMI with HDMI video, and
-I2S and PWM where the board file gives their pins (on the Feathers and Metros, with composite video
-only). Core 0 switches between frames (`audio_output.cpp`), and HDMI keeps sending its data islands,
-without the audio.
+I2S and PWM where the board file gives their pins (on the Feathers, with composite video only). Core
+0 switches between frames (`audio_output.cpp`), and HDMI keeps sending its data islands, without the
+audio.
 
 Only the output playing drives its pins, so both circuits may be wired at once, even on shared pins
 (GP0-1 on a Pico). While PWM plays, the I2S data pin is held low, so the DAC outputs silence. The

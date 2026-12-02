@@ -94,9 +94,9 @@ The name sets these options, which a build of your own board's file sets instead
 
 If the board file names a default video output, a build that sets none uses it. CMake stops with an
 error if the board file gives no GPIOs for the video output, or none for I2S or PWM with composite
-video. The build also checks that no two functions share a GPIO, unless they're never used together:
-two video outputs, two audio outputs, HDMI and the light gun test LED, and, on the Feathers and
-Metros, HDMI and I2S or PWM audio.
+video. The build also checks that two functions share a GPIO only if no build uses them at once: two
+video outputs, two audio outputs, HDMI and the light gun test LED, and, on the Feathers, HDMI and
+I2S or PWM audio.
 
 By default, `scripts/build.sh` builds the PC's builds and a few firmware ones that together cover
 every output (HDMI from both drivers, at both resolutions) and core. Two of them have a narrow
@@ -235,34 +235,41 @@ GP15 (pin 20).
 
 ### Adafruit boards
 
-On the Feathers and Metros, each function uses the same silkscreen pins, so a circuit built for one
-board fits the others, even though the GPIOs behind the pins differ. The Metro RP2350 has two
-exceptions: D23 and D22 sit where the others have D13 and D12, and composite video takes A0-A4
-instead of D25 and A0-A3. Each board's file explains its choices.
+Each family shares a layout, so a circuit built for one board fits the others, even though the GPIOs
+behind the pins differ. The NES controllers' signals sit next to each other in the controller port's
+order (CLK, OUT, D0), related functions take neighboring pins, and SDA and SCL stay free for I2C
+devices, such as controllers that plug into the STEMMA QT connector. Each board's file explains its
+choices.
 
-Composite video and PWM audio avoid the GPIOs that have an LED or an I2C pull-up, which would
-distort the signal. The red LED shares a GPIO with the NES gamepads' clock, which idles high, so the
-LED stays on.
+* **The Feathers** have the controllers down the right edge, and the SD card, composite video and
+  audio on the left edge. They play sound over HDMI only, and I2S or PWM with composite video. They
+  have too few pins for PIO-USB.
+* **The Metros** have the controllers on A0-A3 and the light gun's sensor on D10, then audio on the
+  next three pins, which on the Metro RP2350 are D11, D22 and D23. Audio also works with HDMI. Their
+  TX and RX pins, which the Metro RP2040's TX/RX switch swaps, stay free.
+
+Composite video avoids the GPIOs that have an LED, which would distort the signal. On the Feathers,
+the red LED shares a GPIO with the controllers' clock, which idles high, so the LED stays on. On the
+Metros, it shares one with the I2S word select and PWM right, so it glows dimly while I2S or PWM
+plays.
 
 HDMI differs by board:
 
-* **The Feather RP2040 and Metro RP2040** have no HDMI port. HDMI uses the composite and audio pins,
-  so HDMI builds play sound over HDMI only.
+* **The Feather RP2040 and Metro RP2040** have no HDMI port. HDMI goes through a breakout, which on
+  the Metro takes D2-D9 in the breakout's order, and on the Feather takes the left edge and D10-D11.
 * **The Feather RP2350 and Metro RP2350** send HDMI through Adafruit's DVI adapter, which plugs into
-  the HSTX connector (GP12-19), and the firmware drives it with the HSTX. The adapter also takes the
-  I2C GPIOs (for DDC) and two more (for CEC and hot-plug detect). Audio uses some of them, so HDMI
-  builds play sound over HDMI only.
+  the HSTX connector (GP12-19), and the firmware drives it with the HSTX. The adapter also takes SDA
+  and SCL (for DDC) and two more GPIOs (for CEC and hot-plug detect): D10 and D11 on the Feather,
+  two GPIOs off the header on the Metro.
 * **The Feather RP2040 DVI and Fruit Jam** have an HDMI port built in, which the Fruit Jam drives
-  with the HSTX. On the Feather RP2040 DVI, the port's DDC lines go to SDA and SCL, and I2S sends
-  its data on SCL, so HDMI builds play sound over HDMI only.
+  with the HSTX. On the Feather RP2040 DVI, the port's DDC lines go to SDA and SCL.
 
 USB gamepads normally go in the board's USB-C port, and the board then needs power from elsewhere,
 as its setup page explains. Builds with PIO-USB read the gamepads on a second USB port instead:
 
 * **The Fruit Jam:** its two USB-A ports, through a hub. Its release file uses them.
 * **The Metro RP2350:** its USB Host pins.
-* **The other boards:** TX (D+) and RX (D-). The Metro RP2040's TX/RX switch swaps these two pins:
-  set it so that TX carries GP0 and RX carries GP1.
+* **The Metro RP2040:** D24 (D+) and D25 (D-).
 
 The Fruit Jam's headphone jack and speaker are its I2S output, on a TLV320DAC3100 codec
 ([audio_output.md](audio_output.md#the-tlv320dac3100-codec)). The codec shares a reset line with the
@@ -270,70 +277,39 @@ Wi-Fi chip, held low unless I2S plays. Its header has a layout of its own: D8 an
 to the Wi-Fi chip's serial port, D9 through a resistor from the Wi-Fi chip's output. So D9 carries
 the gamepads' clock, an output, and D8 the light gun's light sensor.
 
-#### Feather RP2040
+#### Feathers
 
-| Function | GPIO (silkscreen) |
-| --- | --- |
-| NES gamepads | GP13 clock (D13), GP12 latch (D12), GP9 data 1 (D9), GP8 data 2 (D6) |
-| Light gun | GP7 light sensor (D5), GP8 trigger (gamepad 2's data) |
-| HDMI | GP26 D0 (A0, A1), GP28 D1 (A2, A3), GP10 D2 (D10, D11), GP2 clock (SDA, SCL) |
-| Composite | GP25-29 (D25, A0-A3) |
-| I2S | GP3 data (SCL), GP10 bit clock (D10), GP11 word select (D11) |
-| PWM audio | GP10 left (D10), GP11 right (D11) |
-| SD card | GP18 clock (SCK), GP19 MOSI, GP20 MISO, GP24 CS (D24) |
-| PIO-USB | GP0 D+ (TX), GP1 D- (RX) |
+| Function | Feather RP2040 | Feather RP2040 DVI | Feather RP2350 |
+| --- | --- | --- | --- |
+| NES gamepads' clock | GP13 (D13) | GP13 (D13) | GP7 (D13) |
+| NES gamepads' latch (OUT) | GP12 (D12) | GP12 (D12) | GP4 (D12) |
+| NES gamepad 1's data (D0) | GP9 (D9) | GP9 (D9) | GP9 (D9) |
+| NES gamepad 2's data, light gun trigger | GP8 (D6) | GP6 (D6) | GP6 (D6) |
+| Light gun sensor | GP7 (D5) | GP5 (D5) | GP5 (D5) |
+| SD card clock, MOSI, MISO | GP18-20 (SCK, MOSI, MISO) | GP14, GP15, GP8 (SCK, MOSI, MISO) | GP22, GP23, GP20 (SCK, MOSI, MISO) |
+| SD card CS | GP24 (D24) | GP24 (D24) | GP24 (D24) |
+| Composite | GP25-29 (D25, A0-A3) | GP25-29 (D25, A0-A3) | GP25-29 (D25, A0-A3) |
+| I2S bit clock, PWM left | GP0 (TX) | GP0 (TX) | GP0 (TX) |
+| I2S word select, PWM right | GP1 (RX) | GP1 (RX) | GP1 (RX) |
+| I2S data | GP11 (D11) | GP11 (D11) | GP11 (D11) |
+| HDMI | GP26 D0 (A0, A1), GP28 D1 (A2, A3), GP0 D2 (TX, RX), GP10 clock (D10, D11) | built in: GP18 D0, GP20 D1, GP22 D2, GP16 clock, GP3 and GP2 DDC (SCL, SDA) | HSTX connector: GP18 D0, GP16 D1, GP12 D2, GP14 clock, GP3 and GP2 DDC |
 
-#### Feather RP2040 DVI
+#### Metros
 
-| Function | GPIO (silkscreen) |
-| --- | --- |
-| NES gamepads | GP13 clock (D13), GP12 latch (D12), GP9 data 1 (D9), GP6 data 2 (D6) |
-| Light gun | GP5 light sensor (D5), GP6 trigger (gamepad 2's data) |
-| HDMI | built in: GP18 D0, GP20 D1, GP22 D2, GP16 clock, GP3 and GP2 DDC (SCL, SDA) |
-| Composite | GP25-29 (D25, A0-A3) |
-| I2S | GP3 data (SCL), GP10 bit clock (D10), GP11 word select (D11) |
-| PWM audio | GP10 left (D10), GP11 right (D11) |
-| SD card | GP14 clock (SCK), GP15 MOSI, GP8 MISO, GP24 CS (D24) |
-| PIO-USB | GP0 D+ (TX), GP1 D- (RX) |
-
-#### Feather RP2350
-
-| Function | GPIO (silkscreen) |
-| --- | --- |
-| NES gamepads | GP7 clock (D13), GP4 latch (D12), GP9 data 1 (D9), GP6 data 2 (D6) |
-| Light gun | GP5 light sensor (D5), GP6 trigger (gamepad 2's data) |
-| HDMI | HSTX connector: GP18 D0, GP16 D1, GP12 D2, GP14 clock, GP3 and GP2 DDC |
-| Composite | GP25-29 (D25, A0-A3) |
-| I2S | GP3 data (SCL), GP10 bit clock (D10), GP11 word select (D11) |
-| PWM audio | GP10 left (D10), GP11 right (D11) |
-| SD card | GP22 clock (SCK), GP23 MOSI, GP20 MISO, GP24 CS (D24) |
-| PIO-USB | GP0 D+ (TX), GP1 D- (RX) |
-
-#### Metro RP2040
-
-| Function | GPIO (silkscreen) |
-| --- | --- |
-| NES gamepads | GP13 clock (D13), GP12 latch (D12), GP9 data 1 (D9), GP6 data 2 (D6) |
-| Light gun | GP5 light sensor (D5), GP6 trigger (gamepad 2's data) |
-| HDMI | GP26 D0 (A0, A1), GP28 D1 (A2, A3), GP10 D2 (D10, D11), GP16 clock (SDA, SCL) |
-| Composite | GP25-29 (D25, A0-A3) |
-| I2S | GP17 data (SCL), GP10 bit clock (D10), GP11 word select (D11) |
-| PWM audio | GP10 left (D10), GP11 right (D11) |
-| SD card | built in: GP18 clock, GP19 MOSI, GP20 MISO, GP23 CS |
-| PIO-USB | GP0 D+ (TX), GP1 D- (RX) |
-
-#### Metro RP2350
-
-| Function | GPIO (silkscreen) |
-| --- | --- |
-| NES gamepads | GP23 clock (D23), GP22 latch (D22), GP9 data 1 (D9), GP6 data 2 (D6) |
-| Light gun | GP5 light sensor (D5), GP6 trigger (gamepad 2's data) |
-| HDMI | HSTX connector: GP18 D0, GP16 D1, GP12 D2, GP14 clock, GP21 and GP20 DDC |
-| Composite | GP41-45 (A0-A4) |
-| I2S | GP21 data (SCL), GP10 bit clock (D10), GP11 word select (D11) |
-| PWM audio | GP10 left (D10), GP11 right (D11) |
-| SD card | built in: GP34 clock, GP35 MOSI, GP36 MISO, GP39 CS |
-| PIO-USB | USB host pins: GP32 D+, GP33 D-, GP29 turns on their 5 V power |
+| Function | Metro RP2040 | Metro RP2350 |
+| --- | --- | --- |
+| NES gamepads' clock | GP26 (A0) | GP41 (A0) |
+| NES gamepads' latch (OUT) | GP27 (A1) | GP42 (A1) |
+| NES gamepad 1's data (D0) | GP28 (A2) | GP43 (A2) |
+| NES gamepad 2's data, light gun trigger | GP29 (A3) | GP44 (A3) |
+| Light gun sensor | GP10 (D10) | GP10 (D10) |
+| I2S data | GP11 (D11) | GP11 (D11) |
+| I2S bit clock, PWM left | GP12 (D12) | GP22 (D22) |
+| I2S word select, PWM right | GP13 (D13) | GP23 (D23) |
+| Composite | GP2-6 (D2-D6) | GP2-6 (D2-D6) |
+| HDMI | GP4 D0 (D4, D5), GP6 D1 (D6, D7), GP8 D2 (D8, D9), GP2 clock (D2, D3) | HSTX connector: GP18 D0, GP16 D1, GP12 D2, GP14 clock, GP21 and GP20 DDC |
+| SD card | built in: GP18 clock, GP19 MOSI, GP20 MISO, GP23 CS | built in: GP34 clock, GP35 MOSI, GP36 MISO, GP39 CS |
+| PIO-USB | GP24 D+ (D24), GP25 D- (D25) | USB host pins: GP32 D+, GP33 D-, GP29 turns on their 5 V power |
 
 #### Fruit Jam
 
