@@ -35,7 +35,7 @@ MITE_COLD static void i2s_stop()
 #endif
 }
 
-// False if the DAC didn't answer, I2S then stopped
+// False if the DAC didn't answer: I2S then plays on, silent, so that the queue drains as usual
 MITE_COLD static bool i2s_start()
 {
     memset(&i2s, 0, sizeof(i2s));
@@ -59,7 +59,7 @@ MITE_COLD static bool i2s_start()
     pio_sm_set_enabled(pio, I2S_SM, true);
 #ifdef MITE_TLV320_GPIOS
     if (!tlv320_start()) {
-        i2s_stop();
+        tlv320_stop();
         return false;
     }
 #endif

@@ -10,7 +10,6 @@ static constexpr u32 TLV320_SDA_GPIO = TLV320_GPIOS[0];
 static constexpr u32 TLV320_SCL_GPIO = TLV320_GPIOS[1];
 static constexpr u32 TLV320_RESET_GPIO = TLV320_GPIOS[2];
 static_assert(TLV320_SDA_GPIO % 2 == 0 && TLV320_SCL_GPIO == TLV320_SDA_GPIO + 1, "the TLV320's SDA and SCL must be an I2C pair");
-static_assert(MITE_FEATURE_AUDIO_HDMI, "HDMI audio takes over when the TLV320 doesn't answer");
 static i2c_inst_t* const TLV320_I2C = I2C_INSTANCE(TLV320_SDA_GPIO / 2 % 2);
 static constexpr u8 TLV320_ADDRESS = 0x18;
 static constexpr u32 TLV320_CHECK_US = 250'000; // between headphone checks
@@ -19,6 +18,7 @@ struct Tlv320 final
 {
     u32 next_check; // in us
     bool headphones; // plugged in, which mutes the speaker
+    bool ready; // answered when set up
 };
 
 static Tlv320 tlv320;
@@ -34,6 +34,7 @@ MITE_COLD static bool tlv320_write(u8 reg, u8 value)
 MITE_COLD static bool tlv320_start()
 {
     auto& t = tlv320;
+    t.ready = false;
     t.headphones = true; // the speaker stays muted until the first check, after the detection debounce
     t.next_check = time_us_32() + TLV320_CHECK_US;
 
@@ -87,6 +88,7 @@ MITE_COLD static bool tlv320_start()
             return false;
         }
     }
+    t.ready = true;
     return true;
 }
 
@@ -103,7 +105,7 @@ MITE_COLD static void tlv320_check_headphones()
 {
     auto& t = tlv320;
     u32 now = time_us_32();
-    if ((s32)(now - t.next_check) < 0) {
+    if (!t.ready || (s32)(now - t.next_check) < 0) {
         return;
     }
     t.next_check = now + TLV320_CHECK_US;

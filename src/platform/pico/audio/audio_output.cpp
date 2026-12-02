@@ -82,7 +82,6 @@ MITE_COLD bool audio_output_select(AudioOutput output)
     default:
         break;
     }
-    output = started ? output : AUDIO_OUTPUT_HDMI;
 #if MITE_FEATURE_AUDIO_I2S
     // With its data low, a DAC clocked by PWM on shared pins plays silence.
     if (output != AUDIO_OUTPUT_I2S) {

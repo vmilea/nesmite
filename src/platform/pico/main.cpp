@@ -715,9 +715,13 @@ static void run()
         if (app.live) {
             output_set_extra_lines(app.speed <= 1 ? emu_extra_lines() : 0);
             if (!audio_output_select(frontend.settings.audio_output)) {
-                frontend.settings.audio_output = AUDIO_OUTPUT_HDMI;
-                frontend.save_settings();
-                frontend.menu.toast("THE I2S DAC DIDN'T ANSWER: AUDIO ON HDMI");
+                if constexpr (MITE_FEATURE_AUDIO_HDMI) {
+                    frontend.settings.audio_output = AUDIO_OUTPUT_HDMI;
+                    frontend.save_settings();
+                    frontend.menu.toast("THE I2S DAC DIDN'T ANSWER: AUDIO ON HDMI");
+                } else {
+                    frontend.menu.toast("THE I2S DAC DIDN'T ANSWER: NO SOUND");
+                }
             }
             audio_output_set_gain(volume_gain(frontend.settings.volume()));
         }

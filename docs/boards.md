@@ -20,7 +20,7 @@ lacks. To run and measure the firmware from the PC, see [device.md](device.md).
 | Adafruit Feather RP2040 | RP2040, 8 MiB | | Untested |
 | Adafruit Metro RP2040 | RP2040, 16 MiB | SD slot | Untested |
 | Adafruit Feather RP2040 DVI | RP2040, 8 MiB | HDMI | Untested |
-| Adafruit Fruit Jam | RP2350B, 16 MiB | HDMI, SD slot, USB-A ports, PSRAM | Untested |
+| Adafruit Fruit Jam | RP2350B, 16 MiB | HDMI, SD slot, USB-A ports, headphone jack, PSRAM | Untested |
 | [PicoNES PCBs](https://github.com/PicoPlus-devel/pico_shared/tree/main/PCB) | by the board they carry | HDMI, SD slot | Untested |
 
 * **The Pico boards** (Pico, Pico W, Pico 2, Pico 2 W) are all wired the same way. The Pico firmware
@@ -264,11 +264,11 @@ as its setup page explains. Builds with PIO-USB read the gamepads on a second US
 * **The other boards:** TX (D+) and RX (D-). The Metro RP2040's TX/RX switch swaps these two pins:
   set it so that TX carries GP0 and RX carries GP1.
 
-The Fruit Jam supports only HDMI, with the gamepads on its USB-A ports. Its headphone DAC and Wi-Fi
-chip share a reset line, which the firmware holds low so that they draw no power. Its header has a
-layout of its own: D8 and D9 are also wired to the Wi-Fi chip's serial port, D9 through a resistor
-from the Wi-Fi chip's output. So D9 carries the gamepads' clock, an output, in case the Wi-Fi chip
-runs before the firmware resets it, and D8 the light gun's light sensor.
+The Fruit Jam's headphone jack and speaker are its I2S output, on a TLV320DAC3100 codec
+([audio_output.md](audio_output.md#the-tlv320dac3100-codec)). The codec shares a reset line with the
+Wi-Fi chip, held low unless I2S plays. Its header has a layout of its own: D8 and D9 are also wired
+to the Wi-Fi chip's serial port, D9 through a resistor from the Wi-Fi chip's output. So D9 carries
+the gamepads' clock, an output, and D8 the light gun's light sensor.
 
 #### Feather RP2040
 
@@ -344,7 +344,8 @@ runs before the firmware resets it, and D8 the light gun's light sensor.
 | HDMI | built in: GP14 D0, GP16 D1, GP18 D2, GP12 clock, GP21 and GP20 DDC |
 | SD card | built in: GP34 clock, GP35 MOSI, GP36 MISO, GP39 CS |
 | PIO-USB | built in, to the USB-A ports' hub: GP1 D+, GP2 D-, GP11 turns on their 5 V power |
-| Reset | built in, to the headphone DAC and the Wi-Fi chip: GP22, held low |
+| Composite | GP41-45 (A1-A5) |
+| I2S | built in, to the codec: GP24 data, GP26 bit clock, GP27 word select; GP20 and GP21 I2C (DDC); GP22 reset, shared with the Wi-Fi chip |
 
 ## Wiring
 

@@ -7,12 +7,10 @@
 
 namespace mite {
 
-// Held low from startup: the reset of the TLV320 codec, until I2S plays, or else the pin that resets
-// the unused codec and Wi-Fi chip of the Fruit Jam, which in reset draw no power and leave D8-9 alone.
-#if defined(MITE_TLV320_GPIOS)
+// Held low from startup until I2S plays: the reset of the TLV320 codec, which on the Fruit Jam also
+// resets the Wi-Fi chip. In reset, they draw no power.
+#ifdef MITE_TLV320_GPIOS
 #define RESET_GPIO TLV320_GPIOS[2]
-#elif defined(ADAFRUIT_FRUIT_JAM)
-#define RESET_GPIO ADAFRUIT_FRUIT_JAM_PERIPH_RESET_PIN
 #endif
 
 static_assert([] {

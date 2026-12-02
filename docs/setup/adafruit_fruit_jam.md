@@ -4,12 +4,16 @@
 
 (photo from Adafruit's store)
 
-The board has HDMI, a microSD card slot, two USB-A ports and PSRAM built in. The sound plays over
-HDMI (the headphone jack isn't supported).
+The board has HDMI, a microSD card slot, two USB-A ports, a headphone jack and PSRAM built in. Audio
+Out, in the settings, picks HDMI or I2S (the headphone jack and speaker).
 
 ## Which file to flash
 
 `nesmite_adafruit_fruit_jam_hdmi_piousb.uf2`
+
+For composite video, you will need to
+[build the firmware yourself](../boards.md#building-for-a-board). The pins are in
+[boards.md](../boards.md#fruit-jam).
 
 
 ## Wiring

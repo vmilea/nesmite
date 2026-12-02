@@ -84,7 +84,8 @@ clock, and keeps pace with our rate. Its I2C shares the HDMI port's DDC lines, t
   at the level of infonesPlus, its amplifier would clip loud parts even at our default Volume.
 * **Headphones.** Plugging them in mutes the speaker. Core 0 reads the codec's headset detection a
   few times a second, between frames.
-* **No answer.** If the codec doesn't answer, the setting switches to HDMI, and a toast says so.
+* **No answer.** If the codec doesn't answer, a toast says so, and the setting switches to HDMI.
+  With composite video, I2S plays on, silent, so that the queue drains as usual.
 
 ### PWM
 
