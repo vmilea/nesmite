@@ -15,32 +15,36 @@ supports PSRAM.
 
 ## Wiring
 
-Only the classic NES controllers and light gun need wiring, and they're optional.
+No wiring is needed unless you plan to use the classic NES controllers and light gun, or the
+alternative audio circuits.
 
 ```
-                             microSD card end
-                                +---------+
-                            3V3 |  1   2  | 5V
-                           GP02 |  3   4  | 5V
-                           GP03 |  5   6  | GND
-                           GP14 |  7   8  | GP04 --- Controller 1 D0
-                            GND |  9   10 | GP05 --- Controller 1 CLK
-                           GP17 | 11   12 | GP18
-                           GP27 | 13   14 | GND
-                           GP22 | 15   16 | GP23
-                            3V3 | 17   18 | GP24
-      Controller 2 OUT --- GP11 | 19   20 | GND
-       Controller 2 D0 --- GP12 | 21   22 | GP25
-      Controller 2 CLK --- GP10 | 23   24 | GP08
-                            GND | 25   26 | GP07
-                           GP00 | 27   28 | GP01
-Light gun D4 (trigger) --- GP15 | 29   30 | GND
-                           GP06 | 31   32 | GP09 --- Controller 1 OUT
- Light gun D3 (sensor) --- GP13 | 33   34 | GND
-                           GP19 | 35   36 | GP16
-                           GP26 | 37   38 | GP20
-                            GND | 39   40 | GP21
-                                +---------+
+                               microSD card end
+                                  +---------+
+                              3V3 |  1   2  | 5V
+                             GP02 |  3   4  | 5V
+                             GP03 |  5   6  | GND
+                             GP14 |  7   8  | GP04 --- Controller 1 D0 †
+                              GND |  9   10 | GP05 --- Controller 1 CLK †
+                             GP17 | 11   12 | GP18
+                             GP27 | 13   14 | GND
+                             GP22 | 15   16 | GP23
+                              3V3 | 17   18 | GP24
+      Controller 2 OUT † --- GP11 | 19   20 | GND
+       Controller 2 D0 † --- GP12 | 21   22 | GP25
+      Controller 2 CLK † --- GP10 | 23   24 | GP08 --- I2S DIN ‡
+                              GND | 25   26 | GP07
+      I2S BCLK / PWM L ‡ --- GP00 | 27   28 | GP01 --- I2S LRCK / PWM R ‡
+Light gun D4 (trigger) † --- GP15 | 29   30 | GND
+                             GP06 | 31   32 | GP09 --- Controller 1 OUT †
+ Light gun D3 (sensor) † --- GP13 | 33   34 | GND
+                             GP19 | 35   36 | GP16
+                             GP26 | 37   38 | GP20
+                              GND | 39   40 | GP21
+                                  +---------+
+
+† Optional: classic NES controllers and light gun.
+‡ Optional: I2S or PWM audio.
 ```
 
 ### HDMI
@@ -49,6 +53,11 @@ Mini-HDMI adapters can be fiddly. If there is no image, or it appears garbled, t
 to HDMI cable instead.
 
 The RP2350-PiZero's built-in HDMI cannot output a 720p signal because it isn't wired for HSTX.
+
+### Audio
+
+Sound goes to HDMI by default. Alternatively, wire an [I2S breakout](i2s_audio.md) or a
+[PWM filter](pwm_audio.md) and pick it from Settings / Audio Out.
 
 ### USB gamepads
 

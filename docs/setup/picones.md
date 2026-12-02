@@ -15,3 +15,6 @@ a light gun.
 | --- | --- |
 | Pico / Pico W | `nesmite_pico_hdmi.uf2` |
 | Pico 2 / Pico 2 W | `nesmite_pico2_hdmi.uf2` |
+
+PicoNES reuses the Raspberry Pi Pico binaries. Leave Settings / Audio Out on HDMI: this PCB has no
+I2S or PWM circuit.

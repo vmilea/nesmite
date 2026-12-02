@@ -11,20 +11,20 @@ The RP2350 model is faster and supports PSRAM.
 | --- | --- |
 | `nesmite_adafruit_metro_rp2040_hdmi.uf2` | `nesmite_adafruit_metro_rp2350_hdmi.uf2` |
 
-For composite video and I2S / PWM audio, you will need to
+For composite video, you will need to
 [build the firmware yourself](../boards.md#building-for-a-board). The pins are in
 [boards.md](../boards.md#adafruit-boards).
 
 
 ## Wiring
 
-HDMI takes extra pins on the Metro RP2040. The classic NES controllers and light gun are optional.
-
 The photos below are from Adafruit's store.
 
 ### Metro RP2040
 
 ![Adafruit Metro RP2040](photos/adafruit_metro_rp2040.jpeg)
+
+HDMI takes extra pins on the Metro RP2040.
 
 ```
                                    USB-C end
@@ -33,22 +33,24 @@ The photos below are from Adafruit's store.
                          |                   | SDA   GP16 --- HDMI CK+
                          |                   | 3.3V
                          |                   | GND
-                      NC |                   | D13   GP13 --- Controller 1 and 2 CLK
-                    3.3V |                   | D12   GP12 --- Controller 1 and 2 OUT
+                      NC |                   | D13   GP13 --- Controller 1 and 2 CLK †
+                    3.3V |                   | D12   GP12 --- Controller 1 and 2 OUT †
                    RESET |                   | D11   GP11 --- HDMI D2-
                     3.3V |                   | D10   GP10 --- HDMI D2+
-                      5V |                   | D9    GP09 --- Controller 1 D0
+                      5V |                   | D9    GP09 --- Controller 1 D0 †
                      GND |                   | D8    GP08
                      GND |                   |
                      VIN |                   | D7    GP07
-                         |                   | D6    GP06 --- Controller 2 D0, light gun D4 (trigger)
- HDMI D0+ --- GP26    A0 |                   | D5    GP05 --- Light gun D3 (sensor)
+                         |                   | D6    GP06 --- Controller 2 D0, light gun D4 (trigger) †
+ HDMI D0+ --- GP26    A0 |                   | D5    GP05 --- Light gun D3 (sensor) †
  HDMI D0- --- GP27    A1 |                   | D4    GP04
  HDMI D1+ --- GP28    A2 |                   | D3    GP03
  HDMI D1- --- GP29    A3 |                   | D2    GP02
               GP24   D24 |                   | TX
               GP25   D25 |                   | RX
                          +-------------------+
+
+† Optional: classic NES controllers and light gun.
 ```
 
 ### Metro RP2350
@@ -62,22 +64,24 @@ The photos below are from Adafruit's store.
                          |                   | SDA   GP20
                          |                   | 3.3V
                          |                   | GND
-                      NC |                   | D23   GP23 --- Controller 1 and 2 CLK
-                    3.3V |                   | D22   GP22 --- Controller 1 and 2 OUT
+                      NC |                   | D23   GP23 --- Controller 1 and 2 CLK †
+                    3.3V |                   | D22   GP22 --- Controller 1 and 2 OUT †
                    RESET |                   | D11   GP11
                     3.3V |                   | D10   GP10
-                      5V |                   | D9    GP09 --- Controller 1 D0
+                      5V |                   | D9    GP09 --- Controller 1 D0 †
                      GND |                   | D8    GP08
                      GND |                   |
                      VIN |                   | D7    GP07
-                         |                   | D6    GP06 --- Controller 2 D0, light gun D4 (trigger)
-              GP41    A0 |                   | D5    GP05 --- Light gun D3 (sensor)
+                         |                   | D6    GP06 --- Controller 2 D0, light gun D4 (trigger) †
+              GP41    A0 |                   | D5    GP05 --- Light gun D3 (sensor) †
               GP42    A1 |                   | D4    GP04
               GP43    A2 |                   | D3    GP03
               GP44    A3 |                   | D2    GP02
               GP45    A4 |                   | TX
               GP46    A5 |                   | RX
                          +-------------------+
+
+† Optional: classic NES controllers and light gun.
 ```
 
 ### HDMI

@@ -1,8 +1,8 @@
 # PWM audio
 
-PWM is the cheap way to make sound along with composite video: an RC low-pass filter turns the PWM
-pulses into audio. Driving the filter straight from the board pins would let the chip's noise
-through, so put a logic buffer in between, powered from a low-noise regulator (LDO).
+PWM is the cheap way to make sound on a microcontroller: an RC low-pass filter turns the PWM pulses
+into audio. Driving the filter straight from the board pins would let the chip's noise through, so
+put a logic buffer in between, powered from a low-noise regulator (LDO).
 
 ## Filter
 

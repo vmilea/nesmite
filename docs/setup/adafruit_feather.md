@@ -12,20 +12,20 @@ The RP2350 model is faster and supports PSRAM.
 | --- | --- | --- |
 | `nesmite_adafruit_feather_rp2040_hdmi.uf2` | `nesmite_adafruit_feather_rp2040_dvi_hdmi.uf2` | `nesmite_adafruit_feather_rp2350_hdmi.uf2` |
 
-For composite video and I2S / PWM audio, you will need to
+For composite video, you will need to
 [build the firmware yourself](../boards.md#building-for-a-board). The pins are in
 [boards.md](../boards.md#adafruit-boards).
 
 
 ## Wiring
 
-HDMI takes extra pins on the Feather RP2040. The classic NES controllers and light gun are optional.
-
 The photos below are from Adafruit's store.
 
 ### Feather RP2040
 
 ![Adafruit Feather RP2040](photos/adafruit_feather_rp2040.jpeg)
+
+HDMI takes extra pins on the Feather RP2040.
 
 ```
                                USB-C end
@@ -37,16 +37,18 @@ The photos below are from Adafruit's store.
   HDMI D0+ --- GP26    A0 |               | VBAT
   HDMI D0- --- GP27    A1 |               | EN
   HDMI D1+ --- GP28    A2 |               | VBUS
-  HDMI D1- --- GP29    A3 |               | D13   GP13 --- Controller 1 and 2 CLK
-     SD CS --- GP24   D24 |               | D12   GP12 --- Controller 1 and 2 OUT
+  HDMI D1- --- GP29    A3 |               | D13   GP13 --- Controller 1 and 2 CLK †
+     SD CS --- GP24   D24 |               | D12   GP12 --- Controller 1 and 2 OUT †
                GP25   D25 |               | D11   GP11 --- HDMI D2-
     SD CLK --- GP18   SCK |               | D10   GP10 --- HDMI D2+
-   SD MOSI --- GP19  MOSI |               | D9    GP09 --- Controller 1 D0
-   SD MISO --- GP20  MISO |               | D6    GP08 --- Controller 2 D0, light gun D4 (trigger)
-               GP01    RX |               | D5    GP07 --- Light gun D3 (sensor)
+   SD MOSI --- GP19  MOSI |               | D9    GP09 --- Controller 1 D0 †
+   SD MISO --- GP20  MISO |               | D6    GP08 --- Controller 2 D0, light gun D4 (trigger) †
+               GP01    RX |               | D5    GP07 --- Light gun D3 (sensor) †
                GP00    TX |               | SCL   GP03 --- HDMI CK-
                GP06    D4 |               | SDA   GP02 --- HDMI CK+
                           +---------------+
+
+† Optional: classic NES controllers and light gun.
 ```
 
 ### Feather RP2040 DVI
@@ -63,17 +65,19 @@ The photos below are from Adafruit's store.
                GP26    A0 |               | VBAT
                GP27    A1 |               | EN
                GP28    A2 |               | VBUS
-               GP29    A3 |               | D13   GP13 --- Controller 1 and 2 CLK
-     SD CS --- GP24   D24 |               | D12   GP12 --- Controller 1 and 2 OUT
+               GP29    A3 |               | D13   GP13 --- Controller 1 and 2 CLK †
+     SD CS --- GP24   D24 |               | D12   GP12 --- Controller 1 and 2 OUT †
                GP25   D25 |               | D11   GP11
     SD CLK --- GP14   SCK |               | D10   GP10
-   SD MOSI --- GP15  MOSI |               | D9    GP09 --- Controller 1 D0
-   SD MISO --- GP08  MISO |               | D6    GP06 --- Controller 2 D0, light gun D4 (trigger)
-               GP01    RX |               | D5    GP05 --- Light gun D3 (sensor)
+   SD MOSI --- GP15  MOSI |               | D9    GP09 --- Controller 1 D0 †
+   SD MISO --- GP08  MISO |               | D6    GP06 --- Controller 2 D0, light gun D4 (trigger) †
+               GP01    RX |               | D5    GP05 --- Light gun D3 (sensor) †
                GP00    TX |               | SCL   GP03
                    HPD_3V |               | SDA   GP02
                           +---------------+
                                HDMI end
+
+† Optional: classic NES controllers and light gun.
 ```
 
 ### Feather RP2350
@@ -90,16 +94,18 @@ The photos below are from Adafruit's store.
                GP26        A0 |               | VBAT
                GP27        A1 |               | EN
                GP28        A2 |               | VBUS
-               GP29        A3 |               | D13   GP07 --- Controller 1 and 2 CLK
-     SD CS --- GP24       D24 |               | D12   GP04 --- Controller 1 and 2 OUT
+               GP29        A3 |               | D13   GP07 --- Controller 1 and 2 CLK †
+     SD CS --- GP24       D24 |               | D12   GP04 --- Controller 1 and 2 OUT †
                GP25       D25 |               | D11   GP11
     SD CLK --- GP22       SCK |               | D10   GP10
-   SD MOSI --- GP23      MOSI |               | D9    GP09 --- Controller 1 D0
-   SD MISO --- GP20      MISO |               | D6    GP06 --- Controller 2 D0, light gun D4 (trigger)
-               GP01        RX |               | D5    GP05 --- Light gun D3 (sensor)
+   SD MOSI --- GP23      MOSI |               | D9    GP09 --- Controller 1 D0 †
+   SD MISO --- GP20      MISO |               | D6    GP06 --- Controller 2 D0, light gun D4 (trigger) †
+               GP01        RX |               | D5    GP05 --- Light gun D3 (sensor) †
                GP00        TX |               | SCL   GP03
                GP08  PSRAM_CS |               | SDA   GP02
                               +---------------+
+
+† Optional: classic NES controllers and light gun.
 ```
 
 ### HDMI
@@ -131,7 +137,7 @@ Power the module from 3.3V, or from VBUS if it asks for 5 V, and connect its GND
 | SD MISO | Data Out | DO, SO, D0 |
 | SD CS | Chip Select | SS, D3 |
 
-DI and DO end in a letter, not a digit. Leave D1, D2 and DET unconnected.
+DI and DO end in a letter, not a digit. Leave D1, D2, and DET unconnected.
 
 ### USB gamepads
 
