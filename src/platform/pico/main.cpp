@@ -624,8 +624,30 @@ static void run()
         app.stall_cycles = 0;
         return action != MENU_QUIT;
     };
+    // The Audio Out setting, between the frames of Home and of the game, so that the output plays from
+    // startup. A DAC that didn't answer is told in the row of hints in Home, unless an SD card error
+    // shows there, or in a toast over the game.
+    auto select_audio_output = [&]() MITE_COLD {
+        if (!app.live) {
+            return;
+        }
+        if (!audio_output_select(frontend.settings.audio_output)) {
+            if constexpr (MITE_FEATURE_AUDIO_HDMI) {
+                frontend.settings.audio_output = AUDIO_OUTPUT_HDMI;
+                frontend.save_settings();
+            }
+            const char* error = MITE_FEATURE_AUDIO_HDMI ? "I2S DAC DIDN'T ANSWER: SOUND ON HDMI" : "I2S DAC DIDN'T ANSWER: NO SOUND";
+            if (!frontend.in_home) {
+                frontend.menu.toast(error);
+            } else if (!frontend.home.has_message()) {
+                frontend.home.show_error(error);
+            }
+        }
+        audio_output_set_gain(volume_gain(frontend.settings.volume()));
+    };
     // A frame of Home, unless it starts a game
     auto run_home = [&]() MITE_COLD {
+        select_audio_output();
         if (!frontend.run_home((u8)controller_states())) {
             draw_home();
         }
@@ -707,18 +729,9 @@ static void run()
     u32 frames_paused = 0;
     // A NES frame at the speed set
     auto run_frame = [&] {
+        select_audio_output();
         if (app.live) {
             output_set_extra_lines(app.speed <= 1 ? emu_extra_lines() : 0);
-            if (!audio_output_select(frontend.settings.audio_output)) {
-                if constexpr (MITE_FEATURE_AUDIO_HDMI) {
-                    frontend.settings.audio_output = AUDIO_OUTPUT_HDMI;
-                    frontend.save_settings();
-                    frontend.menu.toast("THE I2S DAC DIDN'T ANSWER: AUDIO ON HDMI");
-                } else {
-                    frontend.menu.toast("THE I2S DAC DIDN'T ANSWER: NO SOUND");
-                }
-            }
-            audio_output_set_gain(volume_gain(frontend.settings.volume()));
         }
         if (app.live && app.speed <= 1) {
             // half speed plays a frame's sound over two output frames, an octave lower

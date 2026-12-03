@@ -36,6 +36,8 @@ empties the queue into the output playing, and applies its volume setting.
   a fade to silence of a few milliseconds, then enough silence to restart a dry output
   (`audio_queue_fade_out()`). Otherwise the output would hold the game's last sample, and a later
   jump to silence would click. PWM would also whine while holding it (see [PWM](#pwm)).
+* **Always on.** The output plays from startup, silence in Home, so that a DAC keeps its clocks, a
+  codec its setup, and PWM its level.
 
 
 ## I2S and PWM
@@ -84,8 +86,8 @@ clock, and keeps pace with our rate. Its I2C shares the HDMI port's DDC lines, t
   at the level of infonesPlus, its amplifier would clip loud parts even at our default Volume.
 * **Headphones.** Plugging them in mutes the speaker. Core 0 reads the codec's headset detection a
   few times a second, between frames.
-* **No answer.** If the codec doesn't answer, a toast says so, and the setting switches to HDMI.
-  With composite video, I2S plays on, silent, so that the queue drains as usual.
+* **No answer.** If the codec doesn't answer, Home or a toast says so, and the setting switches to
+  HDMI. With composite video, I2S plays on, silent, so that the queue drains as usual.
 
 ### PWM
 

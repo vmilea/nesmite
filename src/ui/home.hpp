@@ -95,6 +95,10 @@ public:
     // Shows an error (in red) or a status in place of the list's hints, until a button is pressed
     void show_error(const char* text);
     void show_status(const char* text);
+    bool has_message() const
+    {
+        return message_[0] != '\0';
+    }
 
     // Once per frame, with controller 1's buttons (as the NES reads them, before the flip). Changes the
     // settings as the Settings tab does.
