@@ -30,7 +30,6 @@ MITE_ALWAYS_INLINE static Fn rom_function(u32 code)
 // Leaves XIP for the flash's commands
 MITE_ALWAYS_INLINE static void exit_xip()
 {
-    rom_function<rom_connect_internal_flash_fn>(ROM_FUNC_CONNECT_INTERNAL_FLASH)();
     rom_function<rom_flash_exit_xip_fn>(ROM_FUNC_FLASH_EXIT_XIP)();
 }
 
@@ -116,6 +115,9 @@ static FlashTiming __no_inline_not_in_flash_func(enter_xip)()
 // Asks the flash its size, and lets it answer on four lines
 static void probe_flash()
 {
+    // Once, unlike the SDK: on the RP2350 it reads OTP, which holds the APB long enough for a DMA write
+    // to the PWM waiting there to hold up the video DMA behind it, starving HDMI.
+    rom_function<rom_connect_internal_flash_fn>(ROM_FUNC_CONNECT_INTERNAL_FLASH)();
     exit_xip();
 #if PICO_RP2040
     ssi_hw->ssienr = 0;

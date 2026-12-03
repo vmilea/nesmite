@@ -132,7 +132,8 @@ warms up.
 **Erasing and writing.** Flash can't be read during an erase or a write, so `flash_erase()` and
 `flash_program()` run from SRAM, as do the interrupt handlers and core 1. They also leave XIP, so
 they apply the read mode again afterwards (`enter_xip()`). The SDK's calls would only restore a
-slower default.
+slower default. Unlike the SDK functions, they don't reconnect the flash pins: on the RP2350 that
+reads OTP, which stalls the APB long enough for a waiting DMA write to the PWM to starve HDMI.
 
 **PSRAM.** Some RP2350 boards have a PSRAM chip. It shares the flash's bus, with its own chip
 select, and is mapped after the flash's 16 MiB, read through the same cache. `flash_start()` resets
