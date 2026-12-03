@@ -92,11 +92,18 @@ The name sets these options, which a build of your own board's file sets instead
 | `MITE_PIO_USB` | `ON` reads the USB gamepads on the board's PIO-USB port |
 | `PICO_PLATFORM` | `rp2350-riscv` builds for an RP2350's RISC-V cores |
 
-If the board file names a default video output, a build that sets none uses it. CMake stops with an
-error if the board file gives no GPIOs for the video output, or none for I2S or PWM with composite
-video. The build also checks that two functions share a GPIO only if no build uses them at once: two
-video outputs, two audio outputs, HDMI and the light gun test LED, and, on the Feathers, HDMI and
-I2S or PWM audio.
+If the board file names a default video output, a build that sets none uses it. Not every
+combination works:
+
+* RISC-V needs an RP2350.
+* Composite video and PIO-USB need pins in the board file: the PicoNES boards have none for
+  composite, the Feathers none for PIO-USB.
+* On the Feathers, HDMI rules out I2S and PWM audio: the sound goes over HDMI.
+* On the RP2040, HDMI and PIO-USB together rule out I2S: they take both PIOs.
+
+The build also checks that two functions share a GPIO only if no build uses them at once: two video
+outputs, two audio outputs, HDMI and the light gun test LED, and, on the Feathers, HDMI and I2S or
+PWM audio.
 
 By default, `scripts/build.sh` builds the PC's builds and a few firmware ones that together cover
 every output (HDMI from both drivers, at both resolutions) and core. Two of them have a narrow
