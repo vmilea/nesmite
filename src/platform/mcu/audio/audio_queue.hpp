@@ -42,10 +42,10 @@ MITE_ALWAYS_INLINE s32 audio_target()
 // Queues samples for the output, dropping those that don't fit.
 void audio_queue_push(Span<const s16> samples);
 
-// Before the sound stops for a while (the menu, Home): a short fade from the last sample queued to
-// silence, and enough of it to restart the output if it ran dry. The outputs repeat their last sample
-// while dry, from which a later jump to silence would click, and PWM would whine a fraction of a count
-// off its middle. Silence also lets an I2S DAC mute itself.
+// Before the sound stops for a while (the menu, and Home after it): a short fade from the last sample queued to
+// silence, then silence up to the target, which restarts the output if it ran dry. The outputs repeat
+// their last sample while dry, from which a later jump to silence would click, and PWM would whine a
+// fraction of a count off its middle. Silence also lets an I2S DAC mute itself.
 void audio_queue_fade_out();
 
 // Samples queued, not yet output

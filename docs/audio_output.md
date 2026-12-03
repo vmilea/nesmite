@@ -32,10 +32,10 @@ empties the queue into the output playing, and applies its volume setting.
   covers a batch, plus how far the emulator runs ahead of the output.
 * **Running dry.** The output holds its last sample until the queue is back at its target.
   `device.py` reports how many times that happened (`audio_underruns()`).
-* **Stopping.** When the sound stops for a while (the menu opens, Home shows), core 0 queues a fade
-  to silence of a few milliseconds, then enough silence to restart a dry output
-  (`audio_queue_fade_out()`). Otherwise the output would hold the game's last sample, and the jump
-  to silence when Home shows would click. PWM would also whine while holding it (see [PWM](#pwm)).
+* **Stopping.** When the sound stops for a while (the menu opens, and Home after it), core 0 queues
+  a fade to silence of a few milliseconds, then enough silence to restart a dry output
+  (`audio_queue_fade_out()`). Otherwise the output would hold the game's last sample, and a later
+  jump to silence would click. PWM would also whine while holding it (see [PWM](#pwm)).
 
 
 ## I2S and PWM

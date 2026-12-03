@@ -358,9 +358,6 @@ MITE_COLD const char* BoardFrontend::start_game()
 
 MITE_COLD void BoardFrontend::show_home()
 {
-    if (app.live) {
-        audio_queue_fade_out();
-    }
     Frontend::show_home();
     if (!storage) {
         home.show_error("NO SD CARD");

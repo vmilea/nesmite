@@ -28,16 +28,21 @@ void audio_queue_push(Span<const s16> samples)
 
 MITE_COLD void audio_queue_fade_out()
 {
-    static constexpr u32 SAMPLES = 512; // past the level the output starts playing at
+    static constexpr u32 FADE = 256;
     auto& q = audio_queue;
-    u32 written = q.written.load(std::memory_order_relaxed);
-    u32 end = written + min(SAMPLES, AUDIO_QUEUE_SIZE - (written - q.read.load(std::memory_order_acquire)));
-    s32 last = q.samples[(written - 1) % AUDIO_QUEUE_SIZE];
-    for (s32 i = 255; i >= 0 && written != end; i--) {
-        q.samples[written++ % AUDIO_QUEUE_SIZE] = (s16)(last * i / 256);
+    u32 read = q.read.load(std::memory_order_acquire);
+    // Without room for the whole fade, it replaces the last samples queued, which the output is then
+    // over half the queue away from.
+    u32 start = read + min(q.written.load(std::memory_order_relaxed) - read, AUDIO_QUEUE_SIZE - FADE);
+    s32 last = q.samples[(start - 1) % AUDIO_QUEUE_SIZE];
+    for (u32 i = 0; i < FADE; i++) {
+        q.samples[(start + i) % AUDIO_QUEUE_SIZE] = (s16)(last * (s32)(FADE - 1 - i) / (s32)FADE);
     }
-    for (; written != end; written++) {
-        q.samples[written % AUDIO_QUEUE_SIZE] = 0;
+    // then silence up to the target, which a dry output needs to play it
+    u32 end = start + FADE;
+    s32 missing = min(audio_target(), (s32)AUDIO_QUEUE_SIZE) - (s32)(end - read);
+    for (; missing > 0; missing--) {
+        q.samples[end++ % AUDIO_QUEUE_SIZE] = 0;
     }
     q.written.store(end, std::memory_order_release);
 }

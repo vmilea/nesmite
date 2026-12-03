@@ -103,8 +103,8 @@ connecting it the right way.
 ### Audio
 
 Sound goes to HDMI by default. Alternatively, wire an [I2S breakout](i2s_audio.md) or a
-[PWM filter](pwm_audio.md) and pick it from Settings / Audio Out. Composite video carries no sound,
-so it needs one of them.
+[PWM filter](pwm_audio.md) and pick it from Settings / Audio Out.
+
 ### USB gamepads
 
 The USB-C port on the Metro is designed to only draw power, not deliver it. So it can't easily host
