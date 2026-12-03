@@ -36,8 +36,8 @@ empties the queue into the output playing, and applies its volume setting.
   a fade to silence of a few milliseconds, then enough silence to restart a dry output
   (`audio_queue_fade_out()`). Otherwise the output would hold the game's last sample, and a later
   jump to silence would click. PWM would also whine while holding it (see [PWM](#pwm)).
-* **Always on.** The output plays from startup, silence in Home, so that a DAC keeps its clocks, a
-  codec its setup, and PWM its level.
+* **Always on.** The output plays from startup, silence in Home, and through a change of resolution,
+  so that a DAC keeps its clocks, a codec its setup, and PWM its level.
 
 
 ## I2S and PWM

@@ -230,11 +230,11 @@ margin for the wiring: depending on the cables and adapters, some displays show 
 So 480p stays the default.
 
 The board switches live, between two frames of Home (`output_set_resolution()`): core 1 stops the
-DMA, the HSTX and any I2S or PWM audio at the start of its next frame, then starts them as at
-startup, the USB PLL set for the new resolution, and the frames carry on. Home then asks whether to
-keep it, and goes back after 10 seconds, so a display that can't show it doesn't leave the player
-stuck. The settings file only gets a resolution once kept, so cutting the power during the question
-goes back too.
+DMA and the HSTX at the start of its next frame, then starts them as at startup, the USB PLL set for
+the new resolution, and the frames carry on. I2S or PWM audio plays on, then follows the frame rate,
+0.2% higher at 720p. Home then asks whether to keep it, and goes back after 10 seconds, so a display
+that can't show it doesn't leave the player stuck. The settings file only gets a resolution once
+kept, so cutting the power during the question goes back too.
 
 Resetting core 1 instead would be simpler, but after the reset the RISC-V cores missed the line IRQ
 for lines at a time (the cause wasn't found), and the DMA ran off its lists.

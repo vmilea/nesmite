@@ -32,7 +32,6 @@ struct PwmOutput final
     u32 level; // the last one sent, repeated while the queue is dry
     u32 remainder; // rounding carried to the next period, which moves its error above the audio
     volatile u32 ramp; // feeds left to the middle level, or to low with RAMP_DOWN
-    // 800 samples per output frame: rounded, as the queue's nudging covers the difference
     u32 period; // in system clock cycles
     u32 data_channels[PWM_SLICE_COUNT]; // per slice
     u32 control_channels[PWM_SLICE_COUNT];
@@ -43,12 +42,18 @@ struct PwmOutput final
 
 static PwmOutput MITE_OUTPUT_BSS pwm;
 
+// 800 samples per output frame, rounded: nudging the queue covers the difference
+MITE_COLD static u32 pwm_period()
+{
+    return (output_timing().frame_cycles + SAMPLES_PER_FRAME * PERIODS_PER_SAMPLE / 2) / (SAMPLES_PER_FRAME * PERIODS_PER_SAMPLE);
+}
+
 MITE_COLD static void pwm_start()
 {
     auto& a = pwm;
     memset(&a, 0, sizeof(a));
     a.ramp = RAMP_FEEDS;
-    a.period = (output_timing().frame_cycles + SAMPLES_PER_FRAME * PERIODS_PER_SAMPLE / 2) / (SAMPLES_PER_FRAME * PERIODS_PER_SAMPLE);
+    a.period = pwm_period();
     a.words_start = a.words;
 
     pwm_config config = pwm_get_default_config();
@@ -92,6 +97,15 @@ MITE_COLD static void pwm_ramp_down()
     pwm.ramp = RAMP_DOWN | RAMP_FEEDS;
     while (pwm.ramp != RAMP_DOWN) {
         __wfe();
+    }
+}
+
+// The levels in the ring keep the old period until refilled, a fraction of a percent off.
+MITE_COLD static void pwm_set_rate()
+{
+    pwm.period = pwm_period();
+    for (u32 i = 0; i < PWM_SLICE_COUNT; i++) {
+        pwm_set_wrap(PWM_SLICES[i], (u16)(pwm.period - 1));
     }
 }
 

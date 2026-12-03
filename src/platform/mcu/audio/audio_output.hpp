@@ -26,6 +26,13 @@ bool audio_output_select(AudioOutput output);
 // From the video output's line IRQ, at most about 64 us apart: feeds I2S or PWM, if playing.
 void audio_output_feed();
 
+// On core 0 while core 1 restarts its output, repeatedly: I2S repeats its last sample, so that the DAC
+// keeps its clocks and a codec its setup. The PWM DMA repeats its ring meanwhile.
+void audio_output_hold();
+
+// Once core 1 runs its output at another timing: I2S and PWM follow its rate.
+void audio_output_timing_changed();
+
 // Whether the HDMI islands carry the audio
 MITE_ALWAYS_INLINE bool hdmi_audio_playing()
 {

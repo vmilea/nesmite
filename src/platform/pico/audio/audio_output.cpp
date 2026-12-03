@@ -116,6 +116,33 @@ void MITE_NEVER_INLINE __scratch_x("audio") audio_output_feed()
     }
 }
 
+MITE_COLD void audio_output_hold()
+{
+#if MITE_FEATURE_AUDIO_I2S
+    if (audio_output.playing.load(std::memory_order_relaxed) == AUDIO_OUTPUT_I2S) {
+        i2s_hold();
+    }
+#endif
+}
+
+MITE_COLD void audio_output_timing_changed()
+{
+    switch (audio_output.playing.load(std::memory_order_relaxed)) {
+#if MITE_FEATURE_AUDIO_I2S
+    case AUDIO_OUTPUT_I2S:
+        i2s_set_rate();
+        break;
+#endif
+#if MITE_FEATURE_AUDIO_PWM
+    case AUDIO_OUTPUT_PWM:
+        pwm_set_rate();
+        break;
+#endif
+    default:
+        break;
+    }
+}
+
 void audio_output_set_gain(u32 gain)
 {
     audio_output.gain = (s32)gain;

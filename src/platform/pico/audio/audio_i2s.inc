@@ -23,6 +23,12 @@ struct I2sOutput final
 
 static I2sOutput MITE_OUTPUT_BSS i2s;
 
+// 800 samples per output frame (of 2 cycles per bit, 32 bits), as a clock divider times 256
+MITE_COLD static u32 i2s_divider()
+{
+    return (u32)(((u64)output_timing().frame_cycles * 256 + SAMPLES_PER_FRAME * 32) / (SAMPLES_PER_FRAME * 64));
+}
+
 // Releases the clocks (audio_output_select() holds the data low)
 MITE_COLD static void i2s_stop()
 {
@@ -52,8 +58,7 @@ MITE_COLD static bool i2s_start()
     sm_config_set_sideset_pins(&config, I2S_CLOCK_GPIO);
     sm_config_set_out_shift(&config, false, true, 32);
     sm_config_set_fifo_join(&config, PIO_FIFO_JOIN_TX);
-    // 800 samples per output frame (of 2 cycles per bit, 32 bits), as a clock divider times 256
-    u32 divider = (u32)(((u64)output_timing().frame_cycles * 256 + SAMPLES_PER_FRAME * 32) / (SAMPLES_PER_FRAME * 64));
+    u32 divider = i2s_divider();
     sm_config_set_clkdiv_int_frac8(&config, (u16)(divider >> 8), (u8)divider);
     pio_sm_init(pio, I2S_SM, offset + audio_i2s_offset_entry_point, &config);
     pio_sm_set_enabled(pio, I2S_SM, true);
@@ -64,6 +69,20 @@ MITE_COLD static bool i2s_start()
     }
 #endif
     return true;
+}
+
+MITE_COLD static void i2s_set_rate()
+{
+    u32 divider = i2s_divider();
+    pio_sm_set_clkdiv_int_frac8(I2S_PIO, I2S_SM, (u16)(divider >> 8), (u8)divider);
+}
+
+// From core 0, while the line IRQ pauses (a write to a full FIFO is dropped)
+MITE_COLD static void i2s_hold()
+{
+    while (!pio_sm_is_tx_fifo_full(I2S_PIO, I2S_SM)) {
+        I2S_PIO->txf[I2S_SM] = i2s.word;
+    }
 }
 
 // Its FIFO holds 8 samples, over 2 of composite's lines.

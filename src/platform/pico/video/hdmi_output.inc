@@ -30,7 +30,7 @@ MITE_COLD static void stop_signal();
 #endif
 
 #if MITE_FEATURE_HDMI_720P
-// Set by output_set_resolution(), cleared by core 1 once it has stopped and reset its output
+// Set by output_set_resolution(), cleared by core 1 once it has restarted its output
 static std::atomic<bool> output_restarting;
 #endif
 
@@ -231,7 +231,7 @@ MITE_HOT static void MITE_NEVER_INLINE __scratch_x("hdmi") scanline_loop()
     }
 }
 
-// The line colors' first state, the packets, and the DDC, before the driver's hardware
+// The line colors' first state and the packets, before the driver's hardware
 MITE_COLD static void prepare_signal()
 {
     auto& o = output;
@@ -280,14 +280,6 @@ MITE_COLD static void prepare_signal()
         Packet null = {};
         encode_island(null, vsync, o.islands[vsync == m.sync_active ? ISLAND_NULL_VSYNC : ISLAND_NULL]);
     }
-
-    // DDC: unused, but some displays need pull-ups, which not every board has
-#ifdef MITE_HDMI_DDC_GPIOS
-    for (u32 gpio : HDMI_DDC_GPIOS) {
-        gpio_init(gpio);
-        gpio_pull_up(gpio);
-    }
-#endif
 }
 
 // The setup and the loop are separate calls, so that their stack frames don't add up on core 1's
@@ -296,6 +288,10 @@ static void core1_main()
 {
     for (;;) {
         start_signal();
+#if MITE_FEATURE_HDMI_720P
+        // From here the line IRQ feeds the audio output, which core 0 kept fed during the restart
+        output_restarting.store(false, std::memory_order_release);
+#endif
         scanline_loop();
 #if MITE_FEATURE_HDMI_720P
         stop_signal();
@@ -303,8 +299,6 @@ static void core1_main()
         memset(&output, 0, sizeof(output));
         audio_queue.written.store(0, std::memory_order_relaxed);
         audio_queue.read.store(0, std::memory_order_relaxed);
-        output_restarting.store(false, std::memory_order_release);
-        __sev();
 #endif
     }
 }
@@ -312,23 +306,29 @@ static void core1_main()
 MITE_COLD void output_start()
 {
     output_init_screen();
+    // DDC: unused, but some displays need pull-ups, which not every board has. Set here rather than at
+    // each restart, because on some boards (the Fruit Jam) these pins are also the audio codec's I2C.
+#ifdef MITE_HDMI_DDC_GPIOS
+    for (u32 gpio : HDMI_DDC_GPIOS) {
+        gpio_init(gpio);
+        gpio_pull_up(gpio);
+    }
+#endif
     multicore_launch_core1(core1_main);
 }
 
 #if MITE_FEATURE_HDMI_720P
 // Core 1 restarts its output (core1_main()), while core 0 waits as it touches the audio queue. The
-// audio output restarts too, at the new rate. Resetting core 1 instead (multicore_reset_core1()) made
-// the RISC-V cores miss line IRQs.
+// audio output plays on, then follows the new rate. Resetting core 1 instead (multicore_reset_core1())
+// made the RISC-V cores miss line IRQs.
 MITE_COLD void output_set_resolution(Resolution resolution)
 {
-    AudioOutput audio = audio_output.playing.load(std::memory_order_relaxed);
-    audio_output_select(AUDIO_OUTPUT_HDMI); // stops I2S or PWM
     output_resolution = resolution;
     output_restarting.store(true, std::memory_order_release);
     while (output_restarting.load(std::memory_order_acquire)) {
-        __wfe();
+        audio_output_hold();
     }
-    audio_output_select(audio);
+    audio_output_timing_changed();
 }
 #endif
 
