@@ -62,8 +62,6 @@ MITE_COLD static void pwm_start()
         pwm_init(PWM_SLICES[i], &config, false);
         pwm_hw->slice[PWM_SLICES[i]].cc = a.period << 16;
     }
-    gpio_set_function(PWM_LEFT_GPIO, GPIO_FUNC_PWM);
-    gpio_set_function(PWM_RIGHT_GPIO, GPIO_FUNC_PWM);
 
     // Per slice, a data channel sends the words and chains to a control channel, which restarts it.
     // The slices start together, so that their data channels stay in step.
@@ -79,6 +77,10 @@ MITE_COLD static void pwm_start()
         dma_channel_configure(control_channel, &control, &dma_hw->ch[data_channel].al3_read_addr_trig, &a.words_start, 1, true);
     }
     hw_set_bits(&pwm_hw->en, 1u << PWM_SLICES[0] | 1u << PWM_SLICES[1]);
+    // The pins once the slices run: until a slice has counted, it holds its outputs as they were, low
+    // after a reset, which the inversion turns high on the right pin
+    gpio_set_function(PWM_LEFT_GPIO, GPIO_FUNC_PWM);
+    gpio_set_function(PWM_RIGHT_GPIO, GPIO_FUNC_PWM);
 }
 
 // While PWM plays, waits as the level ramps down to low (after any ramp up, which the feed counts down)

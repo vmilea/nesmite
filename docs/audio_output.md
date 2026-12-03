@@ -109,6 +109,8 @@ What the output needs to stay quiet:
 * **Opposed pulses.** Pulses on the right pin end where those on the left begin. Near silence, one
   output is then always high, so the current drawn from the buffer's supply stays level, rather than
   switching at the carrier and reaching the shared ground.
+* **Pins connected once the PWM runs.** Until a slice has counted, its outputs stay low, which the
+  inversion turns high on the right pin: connected before, it popped.
 
 Powering the board on or off still makes noise, which only a mute circuit on the output would hide.
 The capacitor charges as the buffer's supply comes up, before the firmware runs, and drains as it
