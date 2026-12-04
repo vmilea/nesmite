@@ -3,7 +3,7 @@
 
 namespace mite {
 
-AudioQueue audio_queue;
+MITE_HOT_BSS_ALONE AudioQueue audio_queue;
 
 void audio_queue_push(Span<const s16> samples)
 {

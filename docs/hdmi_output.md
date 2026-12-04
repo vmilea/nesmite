@@ -42,7 +42,7 @@ clock (252 MHz). From the HSTX, it's 288 MHz at either resolution.
 
 A PIO state machine per lane shifts out one bit per system clock cycle. That ties the system clock
 to the bit rate, 252 MHz at 480p, so it can't send 720p. A fourth state machine makes the clock, a
-tenth as fast.
+tenth as fast. On the RP2040, PWM makes it instead, leaving room for I2S.
 
 Per lane, a DMA data channel feeds the state machine. It is chained to a control channel, which
 loads it with the line's next segment: porch, sync, packet or picture. Each kind of line (a picture
@@ -249,9 +249,8 @@ audio clock packets follow it.
 
 ## Signal quality
 
-* **From the PIO, the clock phase** against the data is the same in every build: the clock state
-  machine starts with the lanes, and a delay in its first lap sets the phase. A clock made by PWM,
-  started a few cycles after the lanes, left the phase to depend on the code's layout.
+* **From the PIO, the clock phase** against the data varies by build on the RP2040, as PWM starts a
+  few cycles after the lanes. DVI allows it: receivers align each lane themselves.
 * **The DMA must not read flash** while the output runs. Its reads go out one at a time, so the
   lanes' reads wait behind each flash cache miss. A lane that runs dry stays a few pixels behind the
   others: garbled colors, or no signal if it's lane 0. Polling a DMA channel in a tight loop also

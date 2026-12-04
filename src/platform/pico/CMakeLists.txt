@@ -31,8 +31,7 @@ if (MITE_PIO_USB AND NOT DEFINED MITE_PIO_USB_GPIO)
 endif ()
 
 # The audio outputs offered: HDMI with HDMI video, I2S and PWM if the board wires them. Not with HDMI
-# video on MITE_HDMI_AUDIO_ONLY boards, nor I2S with HDMI video when PIO-USB takes the second PIO
-# of the RP2040.
+# video on MITE_HDMI_AUDIO_ONLY boards.
 set(hdmi_video OFF)
 if (MITE_VIDEO_OUTPUT STREQUAL "hdmi")
     set(hdmi_video ON)
@@ -40,7 +39,7 @@ endif ()
 set(audio_i2s OFF)
 set(audio_pwm OFF)
 if (NOT (hdmi_video AND MITE_HDMI_AUDIO_ONLY))
-    if (DEFINED MITE_I2S_DATA_GPIO AND NOT (hdmi_video AND MITE_PIO_USB AND PICO_RP2040))
+    if (DEFINED MITE_I2S_DATA_GPIO)
         set(audio_i2s ON)
     endif ()
     if (DEFINED MITE_PWM_AUDIO_GPIOS)

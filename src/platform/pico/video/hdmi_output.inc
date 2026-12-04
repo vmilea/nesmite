@@ -100,6 +100,8 @@ static void MITE_NEVER_INLINE __scratch_x("hdmi") encode_audio(IslandSymbols& is
     }
 }
 
+static constexpr MITE_HOT_RODATA_ALONE Island INFOFRAME_ISLANDS[] = {ISLAND_AVI, ISLAND_ALLM, ISLAND_AUDIO_INFO};
+
 // What the DMA IRQ does at the start of each line's active part, once the DMA is in it: has
 // point(kind, island) point the DMA to the next line, which carries the infoframes in the vertical
 // blank and, while HDMI plays the audio, the clock about every millisecond and the audio samples once
@@ -126,12 +128,8 @@ MITE_ALWAYS_INLINE static void start_next_line(auto point)
     }
     o.audio_due += SAMPLES_PER_FRAME;
     Island island = ISLAND_NULL;
-    if (row == m.v_active) {
-        island = ISLAND_AVI;
-    } else if (row == m.v_active + 1) {
-        island = ISLAND_ALLM;
-    } else if (row == m.v_active + 2) {
-        island = ISLAND_AUDIO_INFO;
+    if (row - m.v_active < std::size(INFOFRAME_ISLANDS)) {
+        island = INFOFRAME_ISLANDS[row - m.v_active];
     } else if (kind == LINE_VSYNC) {
         island = ISLAND_NULL_VSYNC;
     } else if (row % m.clock_packet_rows == m.clock_packet_rows / 2) {

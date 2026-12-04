@@ -4,10 +4,10 @@ namespace mite {
 
 // I2S to a DAC that makes its own clock from the bit clock (UDA1334A, PCM5102A): 16 bits per channel,
 // the same samples on both, at the output's rate. In pio1, as HDMI fills pio0 and composite video sets
-// pio0's window of GPIOs. On the RP2040, it goes beside composite in pio0, leaving pio1 to PIO-USB.
-#if MITE_FEATURE_COMPOSITE_VIDEO && NUM_PIOS == 2
+// pio0's window of GPIOs. On the RP2040, in pio0, leaving pio1 to PIO-USB.
+#if NUM_PIOS == 2
 static pio_hw_t* const I2S_PIO = pio0;
-static constexpr u32 I2S_SM = 1;
+static constexpr u32 I2S_SM = MITE_FEATURE_COMPOSITE_VIDEO ? 1 : 3;
 #else
 static pio_hw_t* const I2S_PIO = pio1;
 static constexpr u32 I2S_SM = 0;
@@ -32,7 +32,7 @@ MITE_COLD static u32 i2s_divider()
 // Releases the clocks (audio_output_select() holds the data low)
 MITE_COLD static void i2s_stop()
 {
-    pio_sm_set_enabled(I2S_PIO, I2S_SM, false);
+    hw_clear_bits(&I2S_PIO->ctrl, 1u << I2S_SM);
     pio_remove_program(I2S_PIO, &audio_i2s_program, i2s.offset);
     gpio_deinit(I2S_CLOCK_GPIO);
     gpio_deinit(I2S_CLOCK_GPIO + 1);
@@ -61,7 +61,7 @@ MITE_COLD static bool i2s_start()
     u32 divider = i2s_divider();
     sm_config_set_clkdiv_int_frac8(&config, (u16)(divider >> 8), (u8)divider);
     pio_sm_init(pio, I2S_SM, offset + audio_i2s_offset_entry_point, &config);
-    pio_sm_set_enabled(pio, I2S_SM, true);
+    hw_set_bits(&pio->ctrl, 1u << I2S_SM); // atomic: the video shares the register
 #ifdef MITE_TLV320_GPIOS
     if (!tlv320_start()) {
         tlv320_stop();

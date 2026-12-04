@@ -8,6 +8,7 @@
 #include <hardware/gpio.h>
 #include <hardware/irq.h>
 #include <hardware/pio.h>
+#include <hardware/pwm.h>
 #include <hardware/structs/dma_debug.h>
 #include <hardware/structs/pads_bank0.h>
 #include <hardware/sync.h>
@@ -51,6 +52,14 @@ static_assert(std::size(HDMI_LANE_GPIOS) == LANES);
 static constexpr u32 PIO_GPIO_BASE = max(max(HDMI_LANE_GPIOS[0], HDMI_LANE_GPIOS[1]), HDMI_LANE_GPIOS[2]) + 1 < 32 ? 0 : 16;
 static_assert(min(min(HDMI_LANE_GPIOS[0], HDMI_LANE_GPIOS[1]), HDMI_LANE_GPIOS[2]) >= PIO_GPIO_BASE);
 static_assert(PICO_PIO_VERSION > 0 || PIO_GPIO_BASE == 0);
+// On the RP2040, the clock comes from PWM, leaving room for I2S. Its phase against the data then
+// varies by build, which DVI allows.
+static constexpr bool PWM_CLOCK = NUM_PIOS == 2;
+static constexpr u32 CLOCK_SLICE = HDMI_CLOCK_GPIO / 2 % 8;
+static_assert(!PWM_CLOCK || HDMI_CLOCK_GPIO % 2 == 0, "On the RP2040, the HDMI clock's P GPIO must be even (a PWM channel A)");
+#if MITE_FEATURE_AUDIO_PWM
+static_assert(!PWM_CLOCK || (CLOCK_SLICE != PWM_AUDIO_GPIOS[0] / 2 % 8 && CLOCK_SLICE != PWM_AUDIO_GPIOS[1] / 2 % 8), "PWM audio can't share the HDMI clock's PWM slice");
+#endif
 
 // TERC4_SYMBOLS as the first and as the second of a word's two
 struct Terc4Words final
@@ -543,7 +552,7 @@ MITE_COLD static void start_signal()
         control_words[i] = pair(CONTROL_SYMBOLS[i]);
     }
 
-    // serializers, and the clock from a fourth state machine
+    // serializers, then the clock
     PIO pio = pio0;
 #if PICO_PIO_VERSION > 0
     pio_set_gpio_base(pio, PIO_GPIO_BASE);
@@ -572,7 +581,17 @@ MITE_COLD static void start_signal()
         sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_TX);
         pio_sm_init(pio, lane, offset, &c);
     }
-    {
+    if constexpr (PWM_CLOCK) {
+        pwm_config c = pwm_get_default_config();
+        pwm_config_set_wrap(&c, 9);
+        pwm_config_set_output_polarity(&c, false, true); // N, the inverse of P
+        pwm_init(CLOCK_SLICE, &c, false);
+        pwm_set_both_levels(CLOCK_SLICE, 5, 5);
+        for (u32 gpio = HDMI_CLOCK_GPIO; gpio <= HDMI_CLOCK_GPIO + 1; gpio++) {
+            gpio_set_function(gpio, GPIO_FUNC_PWM);
+            configure_pad(gpio);
+        }
+    } else {
         u32 clock_offset = pio_add_program(pio, &tmds_clock_program);
         pio_sm_set_pins_with_mask64(pio, LANES, 2ull << HDMI_CLOCK_GPIO, 3ull << HDMI_CLOCK_GPIO);
         pio_sm_set_pindirs_with_mask64(pio, LANES, 3ull << HDMI_CLOCK_GPIO, 3ull << HDMI_CLOCK_GPIO);
@@ -652,7 +671,10 @@ MITE_COLD static void start_signal()
             tight_loop_contents();
         }
     }
-    pio_enable_sm_mask_in_sync(pio, (1u << (LANES + 1)) - 1);
+    pio_enable_sm_mask_in_sync(pio, (1u << (PWM_CLOCK ? LANES : LANES + 1)) - 1);
+    if constexpr (PWM_CLOCK) {
+        pwm_set_enabled(CLOCK_SLICE, true);
+    }
 }
 
 } // namespace mite

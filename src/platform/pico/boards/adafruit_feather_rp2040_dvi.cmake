@@ -1,7 +1,8 @@
 # Adafruit Feather RP2040 DVI: a Feather RP2040 with an HDMI port on GP16-23, which aren't on its
 # header, and its DDC lines on SDA and SCL. No SD slot. Wired as the Feather RP2040 (SPI1 for the SD
-# card), and its HDMI builds also play sound over HDMI only. GP13 also drives the red LED, which stays
-# on because the controllers' clock idles high.
+# card). Its HDMI builds also play sound over HDMI only, though I2S and PWM have free pins, so that
+# all Feathers behave alike. GP13 also drives the red LED, which stays on because the controllers'
+# clock idles high.
 set(PICO_BOARD adafruit_feather_rp2040_dvi)
 set(MITE_DEFAULT_VIDEO_OUTPUT hdmi)
 

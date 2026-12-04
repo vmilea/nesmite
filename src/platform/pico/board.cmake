@@ -13,7 +13,7 @@
 #
 #   MITE_HDMI_LANE_GPIOS          HDMI: the TMDS data lanes (blue, also carrying the syncs; green;
 #   MITE_HDMI_CLOCK_GPIO          red) and the clock, each a differential pair (P, then N on the
-#                                 next GPIO)
+#                                 next GPIO; the clock's P even on the RP2040)
 #   MITE_HDMI_SWAPPED_PAIRS       1 if each HDMI pair is wired the other way round, N then P
 #   MITE_HDMI_DDC_GPIOS           HDMI DDC (SCL, SDA), if the board's port has it: idled, not used
 #   MITE_HDMI_AUDIO_ONLY          1 if HDMI builds play sound over HDMI only: I2S and PWM audio may

@@ -99,7 +99,6 @@ combination works:
 * Composite video and PIO-USB need pins in the board file: the PicoNES boards have none for
   composite, the Feathers none for PIO-USB.
 * On the Feathers, HDMI rules out I2S and PWM audio: the sound goes over HDMI.
-* On the RP2040, HDMI and PIO-USB together rule out I2S: they take both PIOs.
 
 The build also checks that two functions share a GPIO only if no build uses them at once: two video
 outputs, two audio outputs, HDMI and the light gun test LED, and, on the Feathers, HDMI and I2S or

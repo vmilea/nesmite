@@ -24,9 +24,9 @@ inline constexpr s32 AUDIO_RANGE = 48; // from the target, for the largest nudge
 // Samples from core 0 to core 1, counted since the start
 struct AudioQueue final
 {
-    s16 samples[AUDIO_QUEUE_SIZE];
     std::atomic<u32> written;
     std::atomic<u32> read;
+    s16 samples[AUDIO_QUEUE_SIZE];
 };
 
 extern AudioQueue audio_queue;

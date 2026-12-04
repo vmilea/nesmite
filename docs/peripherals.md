@@ -66,8 +66,7 @@ its driver. This has costs:
   core 0, and waits until each transfer ends. A DualShock 4, which sends 64 bytes every 2 ms, takes
   about 4% of core 0's time. That's why the option is off by default.
 * **A PIO block.** On the RP2040, PIO-USB takes the second of its two PIO blocks. I2S audio then
-  moves into the first, next to composite video. HDMI fills the first block, so CMake refuses a
-  build with HDMI, I2S and PIO-USB.
+  moves into the first, beside the video.
 
 On a Pico, with a USB socket on the PIO-USB GPIOs, every gamepad works, directly or through a hub,
 and can be plugged in and unplugged at any time. Two things get in the way on other boards:

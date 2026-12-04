@@ -67,6 +67,7 @@ When writing them:
 * Files, folders, CMake targets and presets use underscores (`nes_gamepad.hpp`, `mite_headless`,
   `../mite_build_release`). Dashes only where an external tool requires them.
 * Format the code with `scripts/clang_format.sh` and the docs with `scripts/format_docs.py`.
+* Wrap commit messages at 100 characters.
 * `scripts/` holds what a person runs, with the Python modules the scripts share in `scripts/lib/`,
   and `tools/` what the build runs and what the scripts compile or source.
 

@@ -407,7 +407,7 @@ MITE_COLD static void start_signal()
     while (!pio_sm_is_tx_fifo_full(pio, SM)) {
         tight_loop_contents();
     }
-    pio_sm_set_enabled(pio, SM, true);
+    pio_enable_sm_mask_in_sync(pio, 1u << SM); // atomic: I2S shares the register
 }
 
 static void core1_main()
