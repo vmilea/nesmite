@@ -205,10 +205,10 @@ RP2040-PiZero's does over HDMI.
   scrolled far more steadily but hurt static detail. 227.5 with the phase flipped every frame was
   sharp on static shots, and flickered as the NES's does when scrolling. Flipping only the rows
   whose scroll hadn't changed came closest, but distorted sprites over per-line scrolling.
-* **The Pico's regulator.** Its 3.3 V regulator is a switching one. On a Pico, GP23
-  (`PICO_SMPS_MODE_PIN`) can put it in PWM mode, for less ripple on the ladder's reference, but on
-  the W boards it powers the wireless chip instead. The regulator stays in its default mode, so that
-  one firmware serves both.
+* **The Pico's regulator.** Its 3.3 V regulator is a switching one, and its default power-save mode
+  added noise to the ladder's reference under some conditions. At startup, the firmware drives GP23
+  (`PICO_SMPS_MODE_PIN`) high to take it out of that mode, except on the W boards, where that GPIO
+  powers the wireless chip instead.
 * **No capacitor, default slew.** The scope shows no noise or ringing to remove. 100-220 pF from the
   RCA center to GND would round the DAC's steps, with a cutoff of about 15-33 MHz against the ladder
   and the load. The pins drive at 12 mA, as other strengths change the 35 Ω that `dac_table()`
