@@ -1,10 +1,12 @@
 # Raspberry Pi Pico
 
-![Raspberry Pi Pico 2 W with SD card, composite video, and PWM audio](photos/pico.jpeg)
+![Raspberry Pi Pico 2 with SD card, composite video, and PWM audio](photos/pico_composite_pwm.jpeg)
 
-The regular Raspberry Pi Pico boards are great for experimentation. The Pico above (left side) uses
-a resistor ladder to generate composite video, and PWM into an RC filter for audio. The one on the
-right serves as a debug probe.
+The regular Raspberry Pi Pico boards are great for experimentation. The Pico in the picture is
+powered from the top rail. It has an SD card and a USB gamepad connected, and PWM generates the
+audio through an RC filter. For composite video, the Pico produces variable voltage through a
+resistor ladder. Note that the rail on the bottom is _not_ powered. It's just a convenient way to
+join the resistors before the video signal leaves for the TV.
 
 
 ## Which file to flash
@@ -84,12 +86,12 @@ Controller 1 OUT † --- GP08 | 11     30 | RUN
 Controller 2 CLK † --- GP09 | 12     29 | GP22
                         GND | 13     28 | GND
  Controller 2 D0 † --- GP10 | 14     27 | GP21
-Controller 2 OUT † --- GP11 | 15     26 | GP20     --- C5
-                       GP12 | 16     25 | GP19     --- C4
-                       GP13 | 17     24 | GP18     --- C3
+Controller 2 OUT † --- GP11 | 15     26 | GP20     --- C5 (220 Ω)
+                       GP12 | 16     25 | GP19     --- C4 (470 Ω)
+                       GP13 | 17     24 | GP18     --- C3 (1 kΩ)
                         GND | 18     23 | GND
-                       GP14 | 19     22 | GP17     --- C2
-                       GP15 | 20     21 | GP16     --- C1
+                       GP14 | 19     22 | GP17     --- C2 (2.2 kΩ)
+                       GP15 | 20     21 | GP16     --- C1 (4.7 kΩ)
                             +-----------+
 
 † Optional: classic NES controllers and light gun.
