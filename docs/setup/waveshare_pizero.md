@@ -49,6 +49,9 @@ Light gun D4 (trigger) † --- GP15 | 29   30 | GND
 
 ### HDMI
 
+**WARNING:** PiZero boards may not boot properly if powered on while connected to a display. Press
+the RUN button on the board to reset.
+
 Mini-HDMI adapters can be fiddly. If there is no image, or it appears garbled, try a short mini-HDMI
 to HDMI cable instead.
 

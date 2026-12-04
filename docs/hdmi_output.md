@@ -266,6 +266,9 @@ audio clock packets follow it.
 
 * **Rule out the cable first.** A poor mini-HDMI cable or adapter drops the picture or the sound now
   and then, on any board, which looks like a fault in the signal.
+* **No signal after power-up, until the reset button is pressed**, on the PiZero boards: a display
+  that's on feeds the unpowered board through the HDMI cable, holding 3V3 near 1.3 V, and the chip
+  then starts in BOOTSEL, before any firmware runs. A Pico's regulator keeps 3V3 near 0 V.
 * The signal only lasts while `device.py` runs, as a run ends with a rescue reset. So test with runs
   of 10 to 30 s (`--frames 600` to `1800`).
 * **When the HSTX shows nothing**, run pico_hdmi's example on the same board, then compare its
