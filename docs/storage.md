@@ -131,8 +131,8 @@ flash write each time a game starts.
 
 ### PSRAM
 
-On a board with a PSRAM chip ([boards.md](boards.md#boards)), Home copies the ROM there instead,
-while it reads the file for its CRC. Loading then takes one read of the file instead of two, and
-wears no flash. The chip loses its contents at power-off, so each load copies the ROM again, which
-costs nothing beyond that one read. A ROM too large for the chip goes to the flash's cache, which
-`device.py` always uses.
+On a board with a PSRAM chip ([boards.md](boards.md#supported-boards)), Home copies the ROM there
+instead, while it reads the file for its CRC. Loading then takes one read of the file instead of
+two, and wears no flash. The chip loses its contents at power-off, so each load copies the ROM
+again, which costs nothing beyond that one read. A ROM too large for the chip goes to the flash's
+cache, which `device.py` always uses.
