@@ -77,6 +77,7 @@ All-in-one boards:
 
 * [Waveshare RP2040-PiZero / RP2350-PiZero](docs/setup/waveshare_pizero.md)
 * [Adafruit Fruit Jam](docs/setup/adafruit_fruit_jam.md)
+* [Olimex RP2350pc](docs/setup/olimex_rp2350pc.md)
 
 PCB kits:
 

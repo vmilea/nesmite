@@ -134,6 +134,12 @@ static constexpr u64 BOARD_GPIOS = [] {
 #ifdef RESET_GPIO
     use(ALWAYS, {RESET_GPIO});
 #endif
+#ifdef MITE_HELD_LOW_GPIOS
+    use(ALWAYS, {MITE_HELD_LOW_GPIOS});
+#endif
+#ifdef MITE_HELD_HIGH_GPIOS
+    use(ALWAYS, {MITE_HELD_HIGH_GPIOS});
+#endif
     return fine ? all : ~0ull;
 }();
 static_assert(BOARD_GPIOS != ~0ull, "two functions share a GPIO, or one the chip doesn't have");
@@ -143,6 +149,19 @@ MITE_COLD void board_start()
 #ifdef RESET_GPIO
     gpio_init(RESET_GPIO); // low
     gpio_set_dir(RESET_GPIO, GPIO_OUT);
+#endif
+#ifdef MITE_HELD_LOW_GPIOS
+    for (u32 gpio : {MITE_HELD_LOW_GPIOS}) {
+        gpio_init(gpio); // low
+        gpio_set_dir(gpio, GPIO_OUT);
+    }
+#endif
+#ifdef MITE_HELD_HIGH_GPIOS
+    for (u32 gpio : {MITE_HELD_HIGH_GPIOS}) {
+        gpio_init(gpio);
+        gpio_put(gpio, true);
+        gpio_set_dir(gpio, GPIO_OUT);
+    }
 #endif
 #ifdef PICO_SMPS_MODE_PIN
     // High takes the 3.3 V regulator out of power-save mode, so that its output ripples less. Some SDK

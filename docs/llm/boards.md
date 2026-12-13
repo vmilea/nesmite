@@ -21,6 +21,7 @@ see [device.md](device.md).
 | Adafruit Metro RP2040 | RP2040, 16 MiB | SD slot | Untested |
 | Adafruit Feather RP2040 DVI | RP2040, 8 MiB | HDMI | Untested |
 | Adafruit Fruit Jam | RP2350B, 16 MiB | HDMI, SD slot, USB-A ports, headphone jack, PSRAM | Untested |
+| Olimex RP2350pc | RP2350B, 16 MiB | HDMI, SD slot, USB-A ports, headphone jack, PSRAM | Tested |
 | Waveshare RP2350-Tiny | RP2350A, 4 MiB | | Tested occasionally, outside the regular runs |
 | [PicoNES PCBs](https://github.com/PicoPlus-devel/pico_shared/tree/main/PCB) | By the board they carry | HDMI, SD slot | Untested |
 
@@ -35,8 +36,8 @@ see [device.md](device.md).
 * **Flash size** limits the games: a ROM runs from a cache in flash
   ([storage.md](storage.md#rom-cache)), which on a Pico can't hold the largest ROMs.
 * **PSRAM** lifts that limit: the firmware finds the chip at startup and runs ROMs from it
-  ([storage.md](storage.md#psram)). The Fruit Jam has 8 MiB built in. The Waveshare RP2350-PiZero,
-  Feather RP2350 and Metro RP2350 may have one.
+  ([storage.md](storage.md#psram)). The Fruit Jam and the Olimex RP2350pc have 8 MiB built in. The
+  Waveshare RP2350-PiZero, Feather RP2350 and Metro RP2350 may have one.
 * **Composite video needs an accurate clock**, so boards with a ceramic resonator instead of a
   crystal aren't supported ([composite_output.md](composite_output.md#design-decisions)).
 
@@ -277,6 +278,24 @@ speaker are its I2S output, on a TLV320DAC3100 codec
 | SD card | Built in: GP34 clock, GP35 MOSI, GP36 MISO, GP39 CS |
 | PIO-USB | Built in, to the USB-A ports' hub: GP1 D+, GP2 D-, GP11 turns on their 5 V |
 | I2S | Built in, to the codec: GP24 data, GP26 bit clock, GP27 word select, GP20-21 I2C, GP22 reset |
+
+
+### Olimex RP2350pc
+
+The chip's own USB port feeds a hub with four USB-A ports, so USB gamepads need no PIO-USB. While a
+cable is in the USB-C port for programming, the hub is held in reset and that port takes over.
+
+The headphone jack and the speaker amplifier are wired both to the PWM filter and to an ES8311
+codec, which plays mono. The firmware plays PWM and turns off the codec (GP22 low) and the amplifier
+(GP35 high), so sound plays on headphones only. The PWM pins drive the filter directly, without the
+buffer that [PWM audio](../setup/pwm_audio.md) recommends, so some of the chip's noise reaches the
+headphones: audible as a whine at 720p, not at 480p. HDMI audio avoids it.
+
+| Function | GPIO |
+| --- | --- |
+| HDMI | Built in: GP12-19, DDC on GP32-33 |
+| SD card | Built in: GP10 clock, GP11 MOSI, GP24 MISO, GP9 CS |
+| PWM audio | Built in: GP26 left, GP27 right |
 
 
 ## Wiring

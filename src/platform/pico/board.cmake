@@ -47,6 +47,8 @@
 #                                 not I2S's data
 #   MITE_PSRAM_CS_GPIO            the chip select of a PSRAM chip, which the board may lack: looked
 #                                 for at startup (RP2350, on a GPIO with the XIP_CS1 function)
+#   MITE_HELD_LOW_GPIOS           GPIOs held low, or high, from startup, which turn off parts that the
+#   MITE_HELD_HIGH_GPIOS          firmware doesn't use (an audio codec, an amplifier)
 #
 # and, optionally, the bytes at the flash's end that another program keeps, in whole sectors, which
 # the ROM cache leaves alone:
@@ -73,6 +75,7 @@ set(_mite_board_variables
     MITE_I2S_DATA_GPIO 1 MITE_I2S_CLOCK_GPIO 1 MITE_TLV320_GPIOS 3
     MITE_PWM_AUDIO_GPIOS 2
     MITE_PSRAM_CS_GPIO 1
+    MITE_HELD_LOW_GPIOS 0 MITE_HELD_HIGH_GPIOS 0
     MITE_FLASH_RESERVED_END 1)
 # The functions whose variables go together
 set(_mite_board_groups

@@ -16,7 +16,8 @@ builds="waveshare_rp2040_pizero_hdmi waveshare_rp2350_pizero_hdmi
     pico2_w_composite
     picones_mini_rp2040_hdmi picones_mini_rp2350_hdmi picones_micro_hdmi_piousb
     adafruit_feather_rp2040_hdmi adafruit_feather_rp2040_dvi_hdmi adafruit_feather_rp2350_hdmi
-    adafruit_metro_rp2040_hdmi adafruit_metro_rp2350_hdmi adafruit_fruit_jam_hdmi_piousb"
+    adafruit_metro_rp2040_hdmi adafruit_metro_rp2350_hdmi adafruit_fruit_jam_hdmi_piousb
+    olimex_rp2350pc_hdmi"
 
 if [ -n "$(git status --porcelain)" ]; then
     echo "Commit or stash the changes first." >&2
