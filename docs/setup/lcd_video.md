@@ -57,7 +57,6 @@ The firmware can't detect which module you have, so there's no ready-made file. 
 For example, a Pico 2 with a 240x320 ST7789:
 
 ```sh
-cmake -S . -B ../mite_build_pico2_lcd -G Ninja -DMITE_BUILD=pico2_lcd -DMITE_LCD_CONTROLLER=st7789 \
-    -DMITE_LCD_OFFSET_TOP=40
+cmake -S . -B ../mite_build_pico2_lcd -G Ninja -DMITE_BUILD=pico2_lcd -DMITE_LCD_CONTROLLER=st7789 -DMITE_LCD_OFFSET_TOP=40
 cmake --build ../mite_build_pico2_lcd --target mite_uf2
 ```

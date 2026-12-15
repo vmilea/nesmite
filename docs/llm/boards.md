@@ -43,12 +43,13 @@ see [device.md](device.md).
 
 ## Building for a board
 
-The firmware needs CMake, Ninja, Python 3, and the Pico SDK with its toolchains, at the versions in
-`src/platform/pico/sdk.cmake`. The build looks for them where the Pico VS Code extension installs
-them (`.pico-sdk` in the user's folder): it downloads an SDK version, its toolchains, CMake and
-Ninja when it creates or imports a project that uses that version. To use other folders, pass
-`-DPICO_SDK_PATH` and `-DPICO_TOOLCHAIN_PATH`. On Linux and macOS, the SDK's picotool needs libusb
-1.0 for the RP2350.
+The firmware needs CMake 3.25 or newer, Ninja, Python 3, and the Pico SDK with its toolchains at the
+versions in `src/platform/pico/sdk.cmake`. The Pico VS Code extension downloads an SDK version, its
+toolchains, CMake and Ninja into `.pico-sdk` in the home folder when it creates or imports a project
+that uses that version. The build looks for the SDK and the toolchains there, and for Ninja when
+none is on the PATH: to use other folders, pass `-DPICO_SDK_PATH` and `-DPICO_TOOLCHAIN_PATH`. CMake
+has to be on the PATH, so if it came only with the extension, add `.pico-sdk/cmake/<version>/bin`.
+On Linux and macOS, picotool from the SDK needs libusb 1.0 for the RP2350.
 
 Each build is for one board and one set of outputs, and is named after them: the board file in
 `src/platform/pico/boards/`, then a word for each option, in this order:
@@ -75,13 +76,7 @@ cmake --build ../mite_build_pico2_composite --target mite_uf2
 ```
 
 The `mite_uf2` target makes a `mite.uf2` file to copy to the board
-([firmware.md](firmware.md#standalone-start)). On Windows, run the commands in PowerShell, each on
-one line, after putting the extension's CMake on the PATH (with the version in your `.pico-sdk`
-folder):
-
-```powershell
-$env:Path = "$HOME\.pico-sdk\cmake\v4.3.4\bin;$env:Path"
-```
+([firmware.md](firmware.md#standalone-start)).
 
 Not every combination works:
 
@@ -114,8 +109,7 @@ output. Instead of a name, the build then takes the options that a name sets:
 | `PICO_PLATFORM` | `rp2350-riscv` builds for an RP2350's RISC-V cores |
 
 ```sh
-cmake -S . -B ../mite_build_my_board -G Ninja -DMITE_BOARD=path/to/my_board.cmake \
-    -DMITE_VIDEO_OUTPUT=hdmi
+cmake -S . -B ../mite_build_my_board -G Ninja -DMITE_BOARD=path/to/my_board.cmake -DMITE_VIDEO_OUTPUT=hdmi
 cmake --build ../mite_build_my_board --target mite_uf2
 ```
 
