@@ -76,11 +76,11 @@ cmake --build ../mite_build_pico2_composite --target mite_uf2
 
 The `mite_uf2` target makes a `mite.uf2` file to copy to the board
 ([firmware.md](firmware.md#standalone-start)). On Windows, run the commands in PowerShell, each on
-one line, after putting the extension's CMake and Ninja on the PATH (with the versions in your
-`.pico-sdk` folder):
+one line, after putting the extension's CMake on the PATH (with the version in your `.pico-sdk`
+folder):
 
 ```powershell
-$env:Path = "$HOME\.pico-sdk\cmake\v4.3.4\bin;$HOME\.pico-sdk\ninja\v1.13.2;$env:Path"
+$env:Path = "$HOME\.pico-sdk\cmake\v4.3.4\bin;$env:Path"
 ```
 
 Not every combination works:

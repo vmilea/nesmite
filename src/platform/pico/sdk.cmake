@@ -19,6 +19,11 @@ else ()
 endif ()
 set(picotool_DIR ${_mite_pico_tools}/picotool/${_mite_pico_sdk_version}/picotool CACHE PATH "picotool")
 set(pioasm_DIR ${_mite_pico_tools}/tools/${_mite_pico_sdk_version}/pioasm CACHE PATH "pioasm")
+# Ninja from the PATH, else the one in .pico-sdk
+if (CMAKE_GENERATOR MATCHES "Ninja")
+    file(GLOB _mite_ninja_dirs ${_mite_pico_tools}/ninja/*)
+    find_program(CMAKE_MAKE_PROGRAM ninja PATHS ${_mite_ninja_dirs})
+endif ()
 foreach (_mite_path IN ITEMS PICO_SDK_PATH PICO_TOOLCHAIN_PATH)
     if (NOT IS_DIRECTORY ${${_mite_path}})
         message(FATAL_ERROR "No ${_mite_path} ${${_mite_path}}: install it with the Pico VS Code extension, "
