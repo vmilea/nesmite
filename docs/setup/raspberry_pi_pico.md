@@ -106,8 +106,8 @@ An SPI LCD module also works, with a firmware you build yourself: see [LCD video
 ### Audio
 
 Sound goes to HDMI by default. Alternatively, wire an [I2S breakout](i2s_audio.md) or a
-[PWM filter](pwm_audio.md) and pick it from Settings / Audio Out. Composite video carries no sound,
-so it needs one of them.
+[PWM filter](pwm_audio.md) and pick it from **Settings > Audio Out**. Composite video carries no
+sound, so it needs one of them.
 
 Power the PWM filter from VSYS, and connect its ground to AGND.
 
@@ -135,8 +135,8 @@ For two-player games, plug a USB hub through the OTG adapter.
 
 Needs the W firmware installed on a Pico W or Pico 2 W.
 
-For first time pairing, plug the controller over USB, then open Settings > BT pairing. Unplug the
-controller, then start the pairing sequence. The pairing is stored on SD card, so next time the
+For first time pairing, plug the controller over USB, then open **Settings > BT Pairing**. Unplug
+the controller, then start the pairing sequence. The pairing is stored on SD card, so next time the
 controller will connect automatically.
 
 ### NES controllers and light gun

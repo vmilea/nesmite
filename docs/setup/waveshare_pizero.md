@@ -60,7 +60,7 @@ The RP2350-PiZero's built-in HDMI cannot output a 720p signal because it isn't w
 ### Audio
 
 Sound goes to HDMI by default. Alternatively, wire an [I2S breakout](i2s_audio.md) or a
-[PWM filter](pwm_audio.md) and pick it from Settings / Audio Out.
+[PWM filter](pwm_audio.md) and pick it from **Settings > Audio Out**.
 
 ### USB gamepads
 
