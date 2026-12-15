@@ -5,11 +5,13 @@ The scripts in ld/ place SDK, PIO-USB, Bluetooth and FatFs functions by name. Af
 split or newly inlined function would silently stay where the default puts it: this fails when a
 named section matches nothing in an object that's linked, or lands outside the output section that
 lists it (taken by an earlier rule). It also fails when an SDK file that ld/sdk_overrides/ copies
-no longer matches the copy, outside the one change made to it.
+no longer matches the copy, outside the one change made to it, and when a pattern names the object
+of a compiled source as .o: Windows names it .obj, so the pattern must end in .o*.
 """
 
 import argparse
 import fnmatch
+import glob
 import os
 import re
 import sys
@@ -22,10 +24,11 @@ COPIES = {
     ),
 }
 CODE = (".text.", ".time_critical.")  # the section of a function
-COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
+COMMENT_RE = re.compile(r"(?<!\S)/\*.*?\*/", re.DOTALL)  # not the /* of a path pattern (*/lib/*)
 OUTPUT_RE = re.compile(r"^\s*(\.\w+)[^\n{}]*:\s*$", re.MULTILINE)  # the header of an output section
 INPUT_RE = re.compile(r"(\S+)\(([^()]*)\)")  # an object pattern and its sections
 WRAPPED_RE = re.compile(r"^( ?\.\S+)\n\s+(0x)", re.MULTILINE)  # a long section name, alone on its line
+SOURCE_OBJECT_RE = re.compile(r"[^\s(]+\.(?:c|cpp|S)\.o(?![*\w])")  # an object named without .obj
 MAP_OUTPUT_RE = re.compile(r"^(\.\S+)")
 MAP_INPUT_RE = re.compile(r"^ (\.\S+)\s+0x[0-9a-f]+\s+0x[0-9a-f]+ (\S+)")  # section, address, size, object
 
@@ -86,6 +89,10 @@ def main():
                     errors.append(f"{name}: {m[1]}({pattern}) matches nothing")
                 elif elsewhere:
                     errors.append(f"{name}: {m[1]}({pattern}) is in {', '.join(elsewhere)}, not {expected}")
+
+    for name in sorted(glob.glob("**/*.incl", root_dir=args.ld, recursive=True)):
+        for pattern in SOURCE_OBJECT_RE.findall(strip(read(os.path.join(args.ld, name)))):
+            errors.append(f"{name}: {pattern} misses .obj, end it in .o*")
 
     def tokens(text):
         return " ".join(strip(text).split())

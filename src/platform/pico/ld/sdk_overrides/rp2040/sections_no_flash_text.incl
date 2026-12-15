@@ -19,9 +19,9 @@ SECTIONS
         __output_bss_start__ = .;
         *(.bss.output)
         *(.bss.cold.output)
-        *btstack_memory.c.o(.bss .bss.*)
-        */btstack/src/hci.c.o(.bss .bss.*)
-        */btstack/src/ble/sm.c.o(.bss .bss.*)
+        *btstack_memory.c.o*(.bss .bss.*)
+        */btstack/src/hci.c.o*(.bss .bss.*)
+        */btstack/src/ble/sm.c.o*(.bss .bss.*)
         __output_bss_end__ = .;
         . = ORIGIN(RAM) + 0x10000;
     } > RAM
