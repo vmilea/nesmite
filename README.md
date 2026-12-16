@@ -3,7 +3,7 @@
 **NESmite** is a fast, accurate, low-latency NES emulator for microcontrollers. It currently
 supports boards in the Raspberry Pi Pico (RP2040) / Pico 2 (RP2350) family.
 
-![Games running in NESmite](docs/images/collage.png)
+![Games running in NESmite](docs/images/screenshots.png)
 
 
 ## Features
@@ -72,6 +72,8 @@ NESmite is designed to work well on both RP2040 and RP2350 based boards:
   for composite.
 
 ### Instructions
+
+![Some of the supported boards](docs/images/boards.jpeg)
 
 All-in-one boards:
 
