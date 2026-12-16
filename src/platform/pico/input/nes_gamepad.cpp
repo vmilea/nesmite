@@ -1,4 +1,5 @@
 #include <platform/pico/input/nes_gamepad.hpp>
+#include <platform/common/input/gamepad_input.hpp>
 #include <platform/pico/board.hpp>
 #include <hardware/clocks.h>
 #include <hardware/gpio.h>
@@ -9,6 +10,13 @@ namespace mite {
 // each clock pulse, after which the next button is on the data line
 static constexpr u32 LATCH_NS = 2000;
 static constexpr u32 CLOCK_HALF_NS = 1000;
+
+// A NES gamepad sends A, B, Select, Start, Up, Down, Left and Right, then reads pressed (released on
+// some clones). A SNES gamepad sends B, Y, Select, Start, the directions, A, X, L and R, then its ID
+// (4 released bits), then reads pressed.
+static constexpr u32 READ_BITS = 17;
+static constexpr u32 SNES_ID_MASK = 0x1F000;
+static constexpr u32 SNES_ID = 0x10000;
 
 // The gamepads may share GPIOs
 static constexpr u64 gamepads_mask(u32 NesGamepadGpios::* gpio)
@@ -51,7 +59,7 @@ MITE_COLD void nes_gamepads_start()
 
 // A gamepad's shift register loads the buttons while the latch is high, then shifts the next one
 // out on each rising edge of the clock. The data line is low for a pressed button.
-u16 nes_gamepads_read()
+u32 nes_gamepads_read()
 {
     if (NES_GAMEPADS.empty()) {
         return 0;
@@ -60,17 +68,28 @@ u16 nes_gamepads_read()
     busy_wait_at_least_cycles(latch_cycles);
     gpio_clr_mask64(LATCH_MASK);
     busy_wait_at_least_cycles(clock_half_cycles);
-    u32 pressed = 0;
-    for (u32 i = 0; i < 8; i++) {
+    std::array<u32, NES_GAMEPADS.size()> pressed = {};
+    for (u32 i = 0; i < READ_BITS; i++) {
         for (u32 gamepad = 0; gamepad < NES_GAMEPADS.size(); gamepad++) {
-            pressed |= (u32)!gpio_get(NES_GAMEPADS[gamepad].data) << (8 * gamepad + i);
+            pressed[gamepad] |= (u32)!gpio_get(NES_GAMEPADS[gamepad].data) << i;
         }
         gpio_clr_mask64(CLOCK_MASK);
         busy_wait_at_least_cycles(clock_half_cycles);
         gpio_set_mask64(CLOCK_MASK);
         busy_wait_at_least_cycles(clock_half_cycles);
     }
-    return (u16)pressed;
+    u32 buttons = 0;
+    for (u32 gamepad = 0; gamepad < NES_GAMEPADS.size(); gamepad++) {
+        u32 bits = pressed[gamepad];
+        u32 gamepad_buttons = bits & 0xFF; // a NES gamepad, laid out as GamepadState
+        if ((bits & SNES_ID_MASK) == SNES_ID) {
+            gamepad_buttons = (bits & 0xFC) | (bits & 1 ? GAMEPAD_SOUTH : 0) | (bits & 2 ? GAMEPAD_WEST : 0) |
+                (bits & 0x100 ? GAMEPAD_EAST : 0) | (bits & 0x200 ? GAMEPAD_NORTH : 0) |
+                (bits & 0x400 ? GAMEPAD_L1 : 0) | (bits & 0x800 ? GAMEPAD_R1 : 0);
+        }
+        buttons |= gamepad_buttons << (16 * gamepad);
+    }
+    return buttons;
 }
 
 } // namespace mite

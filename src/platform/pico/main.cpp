@@ -156,20 +156,20 @@ Span<const byte> frontend_get_fds_bios()
     return fds_bios_known(bios) ? bios : Span<const byte>{};
 }
 
-// Each controller from its NES gamepad and its slot's USB gamepad, if connected (see
-// gamepad_controller_buttons()), or controller 1 from the host's input
+// Each controller from its NES / SNES gamepad and its player's USB or Bluetooth gamepad, as one
+// (see gamepad_controller_buttons()), or controller 1 from the host's input
 static u16 controller_states()
 {
     if (!app.gamepad) {
         return app.controller1_state;
     }
     gamepad_update(true);
-    u32 states = nes_gamepads_read();
+    u32 nes_buttons = nes_gamepads_read();
+    u32 states = 0;
     for (u32 player = 0; player < GAMEPAD_SLOTS; player++) {
-        if (gamepad_connected(player)) {
-            u32 state = gamepad_controller_buttons(gamepad_state(player), app.frame, app.stick_buttons[player]);
-            states |= state << (8 * player);
-        }
+        GamepadState gamepad = gamepad_state(player);
+        gamepad.buttons |= (nes_buttons >> (16 * player)) & 0xFFFF;
+        states |= gamepad_controller_buttons(gamepad, app.frame, app.stick_buttons[player]) << (8 * player);
     }
     return (u16)states;
 }

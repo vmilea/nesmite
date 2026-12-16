@@ -1,8 +1,8 @@
 # Peripherals on the board
 
 What plugs into the board to play: up to two USB or [Bluetooth](#bluetooth-gamepads) gamepads, two
-NES gamepads, and the [light gun](#light-gun) on port 2. A player's NES gamepad and USB or Bluetooth
-gamepad act as one controller. Their wiring is in the setup pages
+NES / SNES gamepads, and the [light gun](#light-gun) on port 2. A player's gamepads act as one
+controller. Their wiring is in the setup pages
 ([PiZero](../setup/waveshare_pizero.md#nes-controllers-and-light-gun),
 [Pico](../setup/raspberry_pi_pico.md#nes-controllers-and-light-gun),
 [Feather](../setup/adafruit_feather.md#nes-controllers-and-light-gun),
@@ -179,12 +179,19 @@ The Bluetooth stack is pared down to save RAM, which is scarce on the RP2040 (`b
   since the firmware has no heap, and then the report descriptors, which have been under 400 bytes
   each so far.
 
-## NES gamepads
+## NES / SNES gamepads
 
-Two NES gamepads, or clones, go on the board's NES gamepad GPIOs (some boards wire only one),
-powered at 3.3 V.
+The board reads up to two NES / SNES gamepads, originals or clones, wired to its GPIOs and powered
+at 3.3 V. Some boards wire only one.
 
-`nes_gamepads_read()` reads both whenever the game latches the controllers. A read takes about 18
+Both kinds shift out their buttons one per clock pulse. A NES gamepad sends A, B, Select, Start and
+the directions. A SNES gamepad sends B, Y, Select, Start, the directions, A, X, L and R, then a
+4-bit ID. Read like a NES gamepad, its B and Y would act as A and B. So the board reads 17 bits and
+recognizes a SNES gamepad by its ID: 4 released bits, then a pressed one. A NES gamepad never sends
+that: past its 8 buttons, it reads all pressed, or all released on some clones. A SNES gamepad's
+buttons then map as on a USB gamepad.
+
+`nes_gamepads_read()` reads both whenever the game latches the controllers. A read takes about 37
 µs, close to the NES's timing. At normal speed, the emulator runs at most 8 lines ahead of the
 picture ([firmware.md](firmware.md#two-cores-one-frame-buffer)), so the read happens at most half a
 millisecond earlier than on a NES. Clones could handle a faster read, but the CD4021B chip in
@@ -192,7 +199,6 @@ official gamepads is slower at 3.3 V than at its rated 5 V, so the read keeps th
 
 A pull-up on the data line makes an empty port read as no buttons pressed. As on a NES, nothing
 tells whether a gamepad is plugged in.
-
 
 ## Light gun
 

@@ -114,8 +114,8 @@ NESmite polls USB devices at 500 Hz, but the actual latency depends on your game
 The Xbox One controller (Bluetooth version), DualShock 4, and DualSense can also be used wirelessly
 on the Raspberry Pi Pico W and Pico 2 W (needs the W-firmware).
 
-Up to two classic NES controllers are supported over GPIO. Input latency is indistinguishable from a
-real NES when using the classic controllers.
+Up to two classic NES / SNES controllers are supported over GPIO. Input latency is indistinguishable
+from a real NES when using the classic controllers.
 
 ### Light gun
 

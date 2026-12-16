@@ -141,8 +141,10 @@ controller will connect automatically.
 
 ### NES controllers and light gun
 
-You can also use classic NES peripherals. See NESdev's
-[controller port pinout](https://www.nesdev.org/wiki/Controller_port_pinout#Pinout).
+You can also use classic NES / SNES controllers, and the NES light gun: see the
+[NES](https://www.nesdev.org/wiki/Controller_port_pinout#Pinout) and
+[SNES](https://snes.nesdev.org/wiki/Controller_connector#Pinout) pinouts. The latter calls CLK /OE
+and OUT OUT0.
 
 Connect GND and power them from 3V3, which should be enough for modern clones. 5 V can damage the
 board.

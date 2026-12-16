@@ -50,9 +50,10 @@ Plug up to two gamepads into the USB-A ports and power the board through its USB
 
 ### NES controllers and light gun
 
-You can also use classic NES peripherals. See NESdev's
-[controller port pinout](https://www.nesdev.org/wiki/Controller_port_pinout#Pinout). Both
-controllers share the CLK and OUT pins.
+You can also use classic NES / SNES controllers, and the NES light gun: see the
+[NES](https://www.nesdev.org/wiki/Controller_port_pinout#Pinout) and
+[SNES](https://snes.nesdev.org/wiki/Controller_connector#Pinout) pinouts. The latter calls CLK /OE
+and OUT OUT0. Both controllers share the CLK and OUT pins.
 
 Connect GND and power them from 3.3V, which should be enough for modern clones. 5 V can damage the
 board.
