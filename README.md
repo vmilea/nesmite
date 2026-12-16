@@ -215,6 +215,8 @@ will be ignored.
 * [Pico-PIO-USB](https://github.com/sekigon-gonnoc/Pico-PIO-USB) - PIO-based USB host / device
   implementation
 * [FatFs](http://elm-chan.org/fsw/ff/) - filesystem library
+* [xpad](https://github.com/torvalds/linux/blob/master/drivers/input/joystick/xpad.c) - reference
+  for the Xbox 360 gamepad protocol
 
 The licenses of the code compiled into the firmware are in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

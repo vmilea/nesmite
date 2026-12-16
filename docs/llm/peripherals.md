@@ -41,8 +41,13 @@ two drivers reads their buttons and sticks (`GamepadState`):
   report descriptor, so any generic HID gamepad works, as do the DualShock 4 and the DualSense. It
   assumes the buttons are numbered as on SNES-style gamepads, or as on Sony or Microsoft ones (by
   USB vendor), so on other gamepads some buttons may be in other places.
-* **Xbox gamepads** (`gamepad_xbox.cpp`). NESmite's own TinyUSB driver, modeled on `xpad` in Linux.
-  It handles Xbox 360 and other XInput gamepads, and Xbox One and Series gamepads.
+* **Xbox gamepads** (`gamepad_xbox.cpp`), through our own TinyUSB driver. It speaks two protocols:
+  * XInput, used by Xbox 360 and compatible gamepads. Microsoft never documented it: the Linux
+    `xpad` driver is the reference.
+  * GIP, used by Xbox One and Series gamepads and specified by Microsoft in MS-GIPUSB. The gamepad
+    sends Hello messages until the host answers. The driver then requests its metadata, starts it,
+    turns on its LED and stops its motors, since some gamepads send no input until they get a motor
+    command. It skips the security handshake that Windows performs.
 
 The chip's USB controller polls each gamepad by itself, every 2 ms. The interval that the gamepad
 asks for (10 ms on the test gamepad) is only the longest it accepts. Core 0 handles the answers on
