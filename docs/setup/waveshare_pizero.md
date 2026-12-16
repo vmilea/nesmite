@@ -50,7 +50,7 @@ Light gun D4 (trigger) † --- GP15 | 29   30 | GND
 ### HDMI
 
 **WARNING:** PiZero boards may not boot properly if powered on while connected to a display. Press
-the RUN button on the board to reset.
+the **RUN** button on the board to reset.
 
 Mini-HDMI adapters can be fiddly. If there is no image, or it appears garbled, try a short mini-HDMI
 to HDMI cable instead.
@@ -64,8 +64,8 @@ Sound goes to HDMI by default. Alternatively, wire an [I2S breakout](i2s_audio.m
 
 ### USB gamepads
 
-PiZero boards have two USB-C ports, labeled USB and PIO-USB. NESmite supports gamepads only on the
-main USB port. The PIO-USB port may be used to power the board.
+PiZero boards have two USB-C ports, labeled **USB** and **PIO-USB**. NESmite supports gamepads only
+on the **USB** port. The **PIO-USB** port may be used to power the board.
 
 For two-player games, plug a USB-A hub through a USB-C OTG adapter. A USB-C hub is unlikely to work:
 the boards pull their CC pins low, which tells the hub that it's plugged into a device rather than a

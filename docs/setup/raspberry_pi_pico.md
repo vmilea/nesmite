@@ -135,7 +135,7 @@ For two-player games, plug a USB hub through the OTG adapter.
 
 Needs the W firmware installed on a Pico W or Pico 2 W.
 
-For first time pairing, plug the controller over USB, then open **Settings > BT Pairing**. Unplug
+For first-time pairing, plug the controller over USB, then open **Settings > BT Pairing**. Unplug
 the controller, then start the pairing sequence. The pairing is stored on SD card, so next time the
 controller will connect automatically.
 

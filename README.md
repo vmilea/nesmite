@@ -40,18 +40,18 @@ PAL games are not currently supported and Dendy games run at 60 FPS.
    `/mite/bios/disksys.rom`.
 3. Download the UF2 file for [your board](#instructions) from the
    [Releases page](https://github.com/vmilea/nesmite/releases/latest).
-4. Connect the board to a PC while holding the BOOTSEL button, then copy the UF2 file.
+4. Connect the board to a PC while holding the **BOOTSEL** button, then copy the UF2 file.
 5. Hook up the peripherals and display. On a modern TV, make sure to enable game mode for minimal
    latency.
 6. Power it up and load your favorite game.
 
 In-game shortcuts:
 
-* START + SELECT: quick menu
-* START + LEFT: slow down
-* START + RIGHT: speed up
-* START + UP: load state
-* START + DOWN: save state
+* **START** + **SELECT**: quick menu
+* **START** + **LEFT**: slow down
+* **START** + **RIGHT**: speed up
+* **START** + **UP**: load state
+* **START** + **DOWN**: save state
 
 
 ## Supported boards
@@ -165,7 +165,7 @@ Please continue supporting the [PicoPlus-devel](https://github.com/PicoPlus-deve
 
 I started this emulator back in August 2025, using [smolnes](https://github.com/binji/smolnes) to
 bootstrap, transplanting the [chips](https://github.com/floooh/chips) M6502 emulator onto it, and
-gradually rewriting based on the NESDev docs until it became its own thing. A few months in it was
+gradually rewriting based on the NESdev docs until it became its own thing. A few months in it was
 passing most CPU / PPU tests and playing many
 [tricky-to-emulate](https://www.nesdev.org/wiki/Tricky-to-emulate_games) games. It still had no
 sound, just a dummy APU.
@@ -197,11 +197,11 @@ will be ignored.
 
 ## Credits
 
-* [NESDev](https://www.nesdev.org/wiki/Nesdev_Wiki) - essential hardware documentation
+* [NESdev](https://www.nesdev.org/wiki/Nesdev_Wiki) - essential hardware documentation
 * [pico-infonesPlus](https://github.com/PicoPlus-devel/pico-infonesPlus) - feature-rich NES emulator
   for Pico / Pico 2. It showed what was possible and spawned numerous offshoots.
 * [Mesen](https://github.com/nesdev-org/MesenCE) - debugging tools, color palette, good reference
-  next to NESDev
+  next to NESdev
 * [smolnes](https://github.com/binji/smolnes) and [chips](https://github.com/floooh/chips) -
   emulator bootstrapping
 * [emu2413](https://github.com/digital-sound-antiques/emu2413) - adapted for VRC7 sound

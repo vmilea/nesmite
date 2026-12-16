@@ -7,6 +7,7 @@
 The board has HDMI, a microSD card slot, two USB-A ports, a headphone jack, and PSRAM built in.
 **Settings > Audio Out** picks **HDMI** or **I2S** (the headphone jack and speaker).
 
+
 ## Which file to flash
 
 `nesmite_adafruit_fruit_jam_hdmi_piousb.uf2`
