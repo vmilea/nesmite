@@ -16,13 +16,13 @@ inline constexpr u32 GAMEPAD_SLOTS = 2;
 // With storage, Bluetooth gamepads may pair (bluetooth_start())
 void gamepad_start(bool storage);
 
-// Handles the pending USB events, taking the gamepads' reports and asking for the next ones: call it
-// often, as the gamepads aren't polled in between. With latch, when the game latches the controllers:
-// the Bluetooth gamepad reports are then taken at once.
-void gamepad_update(bool latch);
+// Handles the pending USB events. Call it often, as a USB gamepad's next report waits for it. Polling
+// Bluetooth can take several scanlines.
+void gamepad_update(bool poll_bluetooth);
 
-// Runs TinyUSB's timed work (the waits while a device connects, timeouts): call it once per frame.
-void gamepad_update_timers();
+// The slow work, once per frame, after the picture: TinyUSB's timed work (the waits while a device
+// connects, timeouts) and a Bluetooth poll
+void gamepad_end_frame();
 
 bool gamepad_connected(u32 player);
 

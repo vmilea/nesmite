@@ -12,7 +12,7 @@ namespace mite {
 // transport.
 bool cyw43_hci_start();
 const hci_transport_t* cyw43_hci_transport();
-// Hands BTstack all the packets the chip has sent
+// Passes the packets from the chip to BTstack, except outdated input reports
 void cyw43_hci_poll();
 // Driver memory that is free once the transport opens and the chip runs
 inline constexpr u32 CYW43_HCI_SPARE_SIZE = 1984;

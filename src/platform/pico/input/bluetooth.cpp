@@ -17,13 +17,8 @@ namespace mite {
 
 static constexpr u16 VENDOR_ID_SOURCE_USB = 2; // in a Device ID record or a PnP ID
 static constexpr u32 PAIRINGS = 8;
-// The chip is polled every 8 ms for connection traffic, and when the game latches the
-// controllers for the reports, but at most every 1 ms, as games may latch several times in a row.
-// With nothing connected and no pairing under way, polls only wait for a gamepad to connect: every
-// 100 ms is enough, and play loses almost nothing.
-static constexpr u32 POLL_INTERVAL_US = 8000;
-static constexpr u32 LATCH_POLL_INTERVAL_US = 1000;
-static constexpr u32 IDLE_POLL_INTERVAL_US = 100'000;
+static constexpr u32 POLL_INTERVAL_US = 1000; // at least, as games may latch the controllers repeatedly
+static constexpr u32 IDLE_POLL_INTERVAL_US = 100'000; // with nothing connected and no pairing under way
 static constexpr u8 INQUIRY_DURATION = 8; // in 1.28 s units
 // Pairing may stall with a gamepad that kept a key the board lost: it then starts over. A DualShock 4
 // paired after a few such tries, and not with 2 s ones. Pairing takes a few seconds.
@@ -1043,18 +1038,6 @@ static void handle_packet(u8 type, u16, u8* packet, u16)
     }
 }
 
-static u32 poll_interval(bool latch)
-{
-    return bt.links == 0 && !bt.pairing_wanted ? IDLE_POLL_INTERVAL_US : latch ? LATCH_POLL_INTERVAL_US
-                                                                               : POLL_INTERVAL_US;
-}
-
-MITE_IRQ_ON_CORE0 static void wake(uint alarm)
-{
-    hardware_alarm_set_target(alarm, delayed_by_us(get_absolute_time(), poll_interval(false)));
-    gamepad_wake();
-}
-
 // A pairing that stalls starts over: the connection ending (or an LE connection canceled) fails it,
 // and searching resumes
 MITE_COLD static void restart_pairing()
@@ -1069,10 +1052,11 @@ MITE_COLD static void restart_pairing()
     bt.connecting_since_us = time_us_32();
 }
 
-MITE_NEVER_INLINE void bluetooth_update(bool latch)
+MITE_NEVER_INLINE void bluetooth_update()
 {
     u32 now = time_us_32();
-    if (!bt.working || now - bt.last_poll_us < poll_interval(latch)) {
+    u32 interval = bt.links == 0 && !bt.pairing_wanted ? IDLE_POLL_INTERVAL_US : POLL_INTERVAL_US;
+    if (!bt.working || now - bt.last_poll_us < interval) {
         return;
     }
     bt.last_poll_us = now;
@@ -1157,10 +1141,6 @@ MITE_COLD void bluetooth_start(bool storage)
         bt.auto_connect_due = true;
     }
     MITE_LOGI("Bluetooth started in %u ms: %s", (uint)((time_us_32() - start) / 1000), bd_addr_to_str(bt.address));
-    // signals gamepad_update() when a poll is due, so scanlines don't have to read the slow timer
-    u32 alarm = (u32)hardware_alarm_claim_unused(true);
-    hardware_alarm_set_callback(alarm, wake);
-    hardware_alarm_force_irq(alarm);
 }
 
 MITE_COLD void bluetooth_drop(u32 slot)

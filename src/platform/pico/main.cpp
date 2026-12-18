@@ -76,7 +76,7 @@ struct App final
     bool gamepad;
     bool light_gun_seen; // its sensor line low this frame
     u8 light_gun_frames; // left until the light gun counts as unplugged
-    bool light_gun_fired; // trigger pulled since plugged in
+    bool light_gun_fired; // trigger pulled since plugged in or the game started
     const Nes20DbHeader* nes20_db; // with storage, in flash if valid: for the card's ROMs
 };
 
@@ -163,7 +163,8 @@ static u16 controller_states()
     if (!app.gamepad) {
         return app.controller1_state;
     }
-    gamepad_update(true);
+    // No time to poll Bluetooth while the game reads the gun state: gamepad_end_frame() still does
+    gamepad_update(!app.light_gun_fired);
     u32 nes_buttons = nes_gamepads_read();
     u32 states = 0;
     for (u32 player = 0; player < GAMEPAD_SLOTS; player++) {
@@ -263,7 +264,7 @@ static void end_frame()
 {
     finish_scanline();
     if (app.gamepad) {
-        gamepad_update_timers();
+        gamepad_end_frame();
 #ifdef MITE_LIGHT_GUN_SENSOR_GPIO
         // A light gun holds its sensor line low but for flashes, and the pull-up holds it high
         // without one: plugged in once seen low, unplugged after a second without. Only when
@@ -279,8 +280,7 @@ static void end_frame()
 MITE_NEVER_INLINE Scanline* frontend_get_scanline(u8 y)
 {
     if (app.live && y % AUDIO_LINES == 0) {
-        // Rendered up to now at half speed, where the batches would double, and once the light gun
-        // has fired, as its reads leave no time for a whole batch.
+        // Batches would double at half speed, and a full one takes too long while the game reads the gun state
         bool render = app.speed == 0 || app.light_gun_fired;
         audio_stream_queue(render ? emu_audio_samples() : emu_mixed_audio_samples(), app.speed);
     }
@@ -356,6 +356,7 @@ MITE_COLD const char* BoardFrontend::start_game()
 {
     const char* error = Frontend::start_game();
     if (error == nullptr) {
+        app.light_gun_fired = false;
         set_speed(1);
     }
     return error;
@@ -821,7 +822,7 @@ static void run()
         if (frontend.menu.is_open()) {
             frames_paused++;
             if (app.gamepad) {
-                gamepad_update_timers();
+                gamepad_end_frame();
             }
         } else {
             if (frontend.in_home) {

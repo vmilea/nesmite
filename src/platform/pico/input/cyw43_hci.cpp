@@ -122,11 +122,19 @@ void cyw43_hci_poll()
             hci.signaled = end;
             cybt_toggle_bt_intr();
         }
+        // BTstack is slow, so skip a Classic input report if the next packet is a newer one, with the same
+        // headers (packet, ACL, L2CAP, 0xA1 for input) and report ID
+        auto is_outdated_report = [&](u32 at, u32 next) {
+            static constexpr u32 REPORT = HEADER_SIZE + 4 + 4;
+            static constexpr u32 START_SIZE = REPORT + 2;
+            return next + START_SIZE <= used && data[at + 3] == HCI_ACL_DATA_PACKET && data[at + REPORT] == 0xA1 &&
+                memcmp(&data[at], &data[next], START_SIZE) == 0;
+        };
         // the length first: BTstack may write events over the header
         for (u32 at = 0; at + HEADER_SIZE <= used;) {
             u32 length = length_at(at);
             u32 next = at + packet_size(at);
-            if (length <= HCI_INCOMING_PACKET_BUFFER_SIZE) {
+            if (length <= HCI_INCOMING_PACKET_BUFFER_SIZE && !is_outdated_report(at, next)) {
                 hci.handler(data[at + 3], &data[at + HEADER_SIZE], (u16)length);
             }
             at = next;

@@ -52,7 +52,8 @@ two drivers reads their buttons and sticks (`GamepadState`):
 The chip's USB controller polls each gamepad by itself, every 2 ms. The interval that the gamepad
 asks for (10 ms on the test gamepad) is only the longest it accepts. Core 0 handles the answers on
 every scanline, and when the game reads the controller. Slow work, such as the waits while a device
-connects, runs once per frame (`gamepad_update_timers()`), so that it can't stall the game.
+connects, runs once per frame, after the picture (`gamepad_end_frame()`), so that it can't stall the
+game.
 
 TinyUSB is kept in `third_party/tinyusb/`, so that SDK updates don't change it. Its README there
 says how to update it.
@@ -151,18 +152,19 @@ shortest that the chip supports.
 ### Cost on core 0
 
 Through the SDK driver, each report took about 80 small SPI transfers with the chip, and its bus
-sleep stalled core 0 for milliseconds: in all, about a third of the time on core 0. Three changes
+sleep stalled core 0 for milliseconds: in all, about a third of the time on core 0. Four changes
 bring it to about 1%:
 
 * **A transport of our own** (`cyw43_hci.cpp`) reads all the packets waiting at once, and keeps the
   chip's address window on its buffers, where the SDK moved it away and back around each access. It
   also replaces the SDK interrupt and async context glue, so the bus never sleeps.
 * **No controller-to-host flow control**, which sent the chip a command for each packet received.
-* **Polls when they count:** when the game latches the controllers, and every 8 ms for the
-  connection traffic. With nothing connected and no pairing under way, every 100 ms: a gamepad
-  connects up to that much later, and play loses almost nothing. A timer interrupt signals when a
-  poll is due, because reading the timer on every scanline (a slow peripheral access) cost more than
-  the idle polls themselves.
+* **Polls at the right time:** when the game latches the controllers, and once after each picture to
+  keep the connections going. A poll can take several scanlines, so polls on a timer made lines late
+  while a game was reading the [light gun](#light-gun) state. With nothing connected and no pairing
+  under way, the board polls every 100 ms, so a gamepad may take that much longer to connect.
+* **Outdated reports skipped** (over Bluetooth Classic). A DualSense sends about six reports per
+  frame, but only the newest matters.
 
 ### RAM
 
@@ -213,8 +215,8 @@ gun's lines at that moment (`frontend_get_light_gun_state()`), because games tim
 frame.
 
 Each read first waits until the output is within a few lines of the emulator (`LIGHT_GUN_LEAD`), as
-a larger lead adds to the display's delay. Core 0 then has little slack, so once the trigger has
-been pulled, the sound is rendered in smaller batches.
+a larger lead adds to the display's delay. This leaves core 0 little time, so once the trigger has
+been pulled, it renders the sound in smaller batches and polls Bluetooth only after each picture.
 
 The board looks for a gun only when it reads the gamepads (in `device.py play`, or when running
 standalone). Scripted runs then match the PC's headless runs, which have no gun. On the PC, the

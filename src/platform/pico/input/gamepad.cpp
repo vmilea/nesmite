@@ -38,14 +38,9 @@ static Gamepad gamepads[GAMEPAD_SLOTS];
 // The slots of the players, in the order their gamepads connected
 static u8 players[GAMEPAD_SLOTS];
 static u32 player_count;
-static volatile bool events_pending; // set from the USB IRQ, and when a Bluetooth poll is due
+static volatile bool events_pending; // set by the USB IRQ
 
 extern "C" MITE_EXPORT void tuh_event_hook_cb(u8, u32, bool)
-{
-    events_pending = true;
-}
-
-void gamepad_wake()
 {
     events_pending = true;
 }
@@ -92,25 +87,27 @@ MITE_COLD void gamepad_start([[maybe_unused]] bool storage)
 #endif
 }
 
-MITE_NEVER_INLINE void gamepad_update([[maybe_unused]] bool latch)
+MITE_NEVER_INLINE void gamepad_update([[maybe_unused]] bool poll_bluetooth)
 {
-    bool pending = events_pending;
-    if (pending) {
+    if (events_pending) {
         events_pending = false;
         tuh_task();
     }
 #if MITE_FEATURE_BLUETOOTH
-    if (pending || latch) {
-        bluetooth_update(latch);
+    if (poll_bluetooth) {
+        bluetooth_update();
     }
 #endif
 }
 
-void gamepad_update_timers()
+void gamepad_end_frame()
 {
     if (tuh_task_event_ready()) {
         tuh_task();
     }
+#if MITE_FEATURE_BLUETOOTH
+    bluetooth_update();
+#endif
 }
 
 bool gamepad_connected(u32 player)
