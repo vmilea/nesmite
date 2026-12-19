@@ -68,6 +68,8 @@ depend on it. The menus' selections aren't saved.
 [Pico's setup page](../setup/raspberry_pi_pico.md#sd-card) shows how to wire an SD card module.
 
 * **SPI mode 3.** In mode 0, the chip's SPI controller pauses after each byte.
+* **The clock adapts to the module.** Some modules return the data too late at 24 MHz, so the driver
+  tests a few reads at startup, and slows down until they work.
 * **CRCs are checked both ways**, as a flipped bit could otherwise corrupt the filesystem.
 * **8 clocks follow each response**, as the spec requires. Without them, some older cards refuse
   most commands.

@@ -16,7 +16,8 @@
 namespace mite {
 
 static constexpr u32 INIT_BAUD = 400'000;
-static constexpr u32 BAUD = 24'000'000; // the SD default speed is up to 25 MHz
+// Fastest first. SD cards allow 25 MHz by default, but some modules return the data too late for it.
+static constexpr u32 BAUDS[] MITE_COLD_RODATA = {24'000'000, 16'000'000, 8'000'000, 4'000'000, 1'000'000};
 static constexpr u32 BLOCK_SIZE = 512;
 
 static constexpr u32 READY_TIMEOUT_US = 500'000; // also for a write to finish
@@ -233,10 +234,23 @@ MITE_COLD void sd_card_end_stream()
     }
 }
 
+// Whether blocks arrive intact at the current clock
+MITE_COLD static bool test_read()
+{
+    u8 block[BLOCK_SIZE];
+    bool ok = true;
+    for (u32 i = 0; ok && i < 8; i++) {
+        ok = select() && command(CMD17, 0) == 0 && receive_block(block);
+        deselect();
+    }
+    return ok;
+}
+
 // Resets the card, whatever its state, and gets it ready for transfers: SPI mode with CRCs, then
 // the voltage check and the address mode.
 MITE_COLD static bool initialize_card()
 {
+    spi_set_baudrate(card_spi(), INIT_BAUD);
     // The card may miss the first commands after power-up, or if a reset interrupted a transfer.
     // Don't wait for a high data line, as some modules hold it low until the first command. A
     // response of 0 can also mean that the card is finishing a write, which takes longer.
@@ -276,9 +290,6 @@ MITE_COLD static bool initialize_card()
         ok = command(CMD16, BLOCK_SIZE) == 0;
     }
     deselect();
-    if (ok) {
-        spi_set_baudrate(card_spi(), BAUD);
-    }
     return ok;
 }
 
@@ -292,6 +303,7 @@ extern "C" MITE_EXPORT MITE_COLD DSTATUS disk_initialize(BYTE)
     stream_open = false;
     next_sector = 0;
     write_pending = false;
+    initialized = false;
     spi_init(card_spi(), INIT_BAUD);
     // Cards sample on the rising edge in modes 0 and 3 alike, but mode 0 makes the SPI block pause
     // after each byte, for a sixth of a transfer.
@@ -308,7 +320,18 @@ extern "C" MITE_EXPORT MITE_COLD DSTATUS disk_initialize(BYTE)
             gpio_pull_up(gpio);
         }
     }
-    initialized = initialize_card();
+    for (u32 baud : BAUDS) {
+        // A failed read can leave the card stuck, so reset it before trying the next clock.
+        if (!initialize_card()) {
+            break;
+        }
+        u32 actual = spi_set_baudrate(card_spi(), baud);
+        initialized = test_read();
+        if (initialized) {
+            break;
+        }
+        MITE_LOGW("SD card: can't read at %u kHz", (uint)(actual / 1000));
+    }
     return initialized ? 0 : STA_NOINIT;
 }
 
