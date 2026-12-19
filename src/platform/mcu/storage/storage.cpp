@@ -10,17 +10,16 @@
 
 namespace mite {
 
-// FatFs's objects, too large for the stack, set up before use: one file and one folder are open at a
-// time. FatFs takes paths from the root (FF_FS_RPATH 0), as storage.hpp does.
+// FatFs objects, too large for the stack. Only one file and one folder are open at a time.
 static MITE_COLD_BSS FATFS volume;
 static MITE_COLD_BSS FIL file;
 static MITE_COLD_BSS DIR dir;
 static MITE_COLD_BSS FILINFO info;
 static MITE_COLD_BSS bool file_open; // by a FileReader or a FileWriter
 
-// The card has no clock: files are written dated 2026-01-01, unless FileWriter::date_after() says
-// otherwise. A FAT date and time packs the date in the high half, the time in the low half (ordered as
-// numbers).
+// The board has no clock, so files are dated 2026-01-01 unless FileWriter::date_after() says
+// otherwise. A FAT timestamp has the date in its high half and the time in its low half, so later
+// ones compare as greater.
 static constexpr u32 DEFAULT_FAT_TIME = (2026 - 1980) << 25 | 1 << 21 | 1 << 16;
 
 // the date of the file being written, set as it's created (get_fattime())
@@ -136,11 +135,11 @@ MITE_COLD void FileReader::close()
     }
 }
 
-// The FAT date and time a tick (2 seconds) after fat_time, its days kept within each month's
+// The FAT timestamp one tick (2 seconds) after fat_time. Months end on day 28, to stay valid.
 MITE_COLD static u32 next_fat_time(u32 fat_time)
 {
-    // from the lowest: seconds / 2, minutes, hours, day, month and years from 1980, each wrapping to
-    // its first value past its last (out of range ones too) and carrying into the next
+    // From the lowest: seconds / 2, minutes, hours, day, month, years since 1980. Past its last
+    // value, a field wraps to its first and carries into the next.
     struct Field final
     {
         u8 shift, bits, first, last;

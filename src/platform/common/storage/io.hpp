@@ -129,9 +129,9 @@ private:
     MITE_NOT_COPYABLE(FileWriter);
 };
 
-// Around what only reads, a little at a time (going through a folder, loading a state): the board's
-// card then streams consecutive sectors, sparing its latency on each. They may nest. Not for saves
-// or large reads, which gain nothing from it.
+// Speeds up an operation that reads a little at a time, such as listing a folder or loading a state:
+// the board then reads consecutive sectors in one go, without paying the latency of the card each
+// time. Can be nested. Not for saves, and large reads gain little from it.
 class SectorStream final
 {
 public:

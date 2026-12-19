@@ -68,16 +68,14 @@ depend on it. The menus' selections aren't saved.
 [Pico's setup page](../setup/raspberry_pi_pico.md#sd-card) shows how to wire an SD card module.
 
 * **SPI mode 3.** In mode 0, the chip's SPI controller pauses after each byte.
-* **CRCs are checked both ways**, so that a bit flipped on the wire can't corrupt the filesystem's
-  own structures, which no file's check covers.
-* **8 clocks after each response**, as the spec requires. Without them, some older cards refuse most
-  commands.
-* **Reads are batched.** During an operation that only reads, consecutive sectors are read as one
-  multi-block read, which stays open between FatFs's calls (`sd_card.hpp`). This avoids paying the
-  card's latency on each sector.
-* **Writes aren't waited for.** The card stores a sector while the CPU prepares the next one,
-  instead of the CPU waiting. The card's status is checked before the next transfer or sync, so a
-  failed write still makes the file's close fail.
+* **CRCs are checked both ways**, as a flipped bit could otherwise corrupt the filesystem.
+* **8 clocks follow each response**, as the spec requires. Without them, some older cards refuse
+  most commands.
+* **Reads are batched.** During an operation that only reads, a multi-block read stays open between
+  FatFs calls (`sd_card.hpp`). Reading consecutive sectors then avoids the latency of the card.
+* **Writes finish in the background.** The card stores a sector while the CPU prepares the next one.
+  Its status is checked before the next transfer or sync, so closing the file still reports a failed
+  write.
 
 
 ## Filesystem

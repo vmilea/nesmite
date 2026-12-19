@@ -1,6 +1,6 @@
-// The FatFs disk driver (diskio.h) for the SD card on the board's SD_CARD GPIOs (board.hpp): SPI
-// mode, polled, with CRCs checked both ways. Blocking, with timeouts, so that a missing card (MISO
-// pulled up, reading 0xFF) fails at once.
+// The FatFs disk driver (diskio.h) for an SD card in SPI mode, on the GPIOs given by board.hpp.
+// Transfers block, and CRCs are checked both ways. A missing card fails at once, as the pull-up on
+// the data line makes it read as 0xFF.
 
 #include <platform/mcu/storage/sd_card.hpp>
 #include <base/log.hpp>
@@ -45,18 +45,17 @@ static constexpr u8 TOKEN_BLOCK = 0xFE; // a block read, or written with CMD24
 static constexpr u8 TOKEN_MULTI_BLOCK = 0xFC; // written with CMD25
 static constexpr u8 TOKEN_STOP = 0xFD; // ends CMD25
 
-// set by disk_initialize(), which FatFs calls first, the stream's also by sd_card_begin_stream()
+// Set by disk_initialize(), which FatFs calls first
 static MITE_COLD_BSS bool initialized;
-static MITE_COLD_BSS bool byte_addressed; // SDSC cards, as opposed to SDHC and SDXC's block addresses
+static MITE_COLD_BSS bool byte_addressed; // SDSC cards (SDHC and SDXC count in blocks)
 static MITE_COLD_BSS bool stream_allowed;
 static MITE_COLD_BSS u8 stream_depth; // sd_card_begin_stream() calls not yet ended
-// A multi-block read left open between disk_read() calls, the card selected, which sends next_sector
-// next. The clock stops in between, as the card allows, so it waits for us.
+// A multi-block read is open between disk_read() calls. The card stays selected, and waits for the
+// clock to send next_sector.
 static MITE_COLD_BSS bool stream_open;
-static MITE_COLD_BSS u32 next_sector; // past the last read
-// After a write: the card stores the data once it has accepted it, which we don't wait for, so as to
-// prepare the next meanwhile. Its status then tells if that worked, checked before the next transfer
-// or sync.
+static MITE_COLD_BSS u32 next_sector; // the one after the last read
+// The card may still be storing the last write, while we prepare the next one. Its status is checked
+// before the next transfer or sync.
 static MITE_COLD_BSS bool write_pending;
 
 MITE_ALWAYS_INLINE static spi_inst_t* card_spi()
@@ -100,7 +99,7 @@ MITE_COLD static u16 block_crc(const u8* data)
     return (u16)crc;
 }
 
-// Waits until the card no longer holds the data line low (busy), or the timeout.
+// Waits while the card is busy, holding the data line low. Returns false if it takes too long.
 MITE_COLD static bool wait_ready()
 {
     u32 start = time_us_32();
@@ -112,8 +111,7 @@ MITE_COLD static bool wait_ready()
     return false;
 }
 
-// A clock's worth of bytes around the select line, which the card needs to take or release the data
-// line
+// After each change of the select line, the card needs 8 clocks to take or release the data line.
 MITE_COLD static void deselect()
 {
     gpio_put(SD_CARD->select, true);
@@ -131,7 +129,7 @@ MITE_COLD static bool select()
     return false;
 }
 
-// Sends a command to the selected card, returning its R1 response, R1_NONE's bit set if none came
+// Sends a command to the selected card. Returns its R1 response, with R1_NONE set if none came.
 MITE_COLD static u8 command(u8 index, u32 arg)
 {
     if ((index & 0x80) != 0) {
@@ -143,7 +141,7 @@ MITE_COLD static u8 command(u8 index, u32 arg)
     }
     u8 frame[6] = {(u8)(0x40 | index), (u8)(arg >> 24), (u8)(arg >> 16), (u8)(arg >> 8), (u8)arg, 0};
     frame[5] = command_crc(frame, 5);
-    exchange(0xFF); // the 8 clocks that must follow the last response, which older cards rely on
+    exchange(0xFF); // older cards need 8 clocks after the last response
     spi_write_blocking(card_spi(), frame, sizeof(frame));
     if (index == CMD12) {
         exchange(0xFF); // a stuff byte
@@ -235,8 +233,8 @@ MITE_COLD void sd_card_end_stream()
     }
 }
 
-// Brings the card from power-up (or whatever state a reset left it in) to transfers at full speed:
-// SPI mode with CRCs, then for SD 2.0 cards, the voltage check and the address mode.
+// Resets the card, whatever its state, and gets it ready for transfers: SPI mode with CRCs, then
+// the voltage check and the address mode.
 MITE_COLD static bool initialize_card()
 {
     // A card just powered up, or left mid-transfer by the firmware, may miss the first ones.
@@ -391,7 +389,7 @@ extern "C" MITE_EXPORT MITE_COLD DRESULT disk_write(BYTE, const BYTE* buffer, LB
     return ok ? RES_OK : RES_ERROR;
 }
 
-// Only CTRL_SYNC, as FatFs needs nothing else here: waits for the last write to finish and checks it.
+// FatFs only needs CTRL_SYNC here, which waits for the last write and checks it.
 extern "C" MITE_EXPORT MITE_COLD DRESULT disk_ioctl(BYTE, BYTE code, void*)
 {
     if (code != CTRL_SYNC) {
