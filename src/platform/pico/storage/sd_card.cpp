@@ -178,16 +178,25 @@ MITE_COLD static bool receive_block(u8* data)
     return block_crc(data) == ((crc[0] << 8) | crc[1]);
 }
 
-// A block after its token, or the token alone for TOKEN_STOP
+// Selects the card and sends it a command for a sector
+MITE_COLD static bool start_transfer(u8 index, u32 sector)
+{
+    return select() && command(index, byte_addressed ? sector * BLOCK_SIZE : sector) == 0;
+}
+
+MITE_COLD static bool send_token(u8 token)
+{
+    bool ready = wait_ready();
+    if (ready) {
+        exchange(token);
+    }
+    return ready;
+}
+
 MITE_COLD static bool send_block(const u8* data, u8 token)
 {
-    if (!wait_ready()) {
+    if (!send_token(token)) {
         return false;
-    }
-    exchange(token);
-    if (token == TOKEN_STOP) {
-        exchange(0xFF); // a stuff byte, before the card signals that it's busy
-        return true;
     }
     u16 crc = block_crc(data);
     u8 crc_bytes[2] = {(u8)(crc >> 8), (u8)crc};
@@ -234,13 +243,41 @@ MITE_COLD void sd_card_end_stream()
     }
 }
 
+// Reads consecutive sectors, continuing the open stream if they come next in it
+MITE_COLD static bool read_sectors(u8* buffer, u32 sector, u32 count)
+{
+    bool streaming = stream_allowed && sector == next_sector;
+    next_sector = sector + count;
+    if (!streaming) {
+        end_stream();
+    }
+    bool ok = true;
+    if (!stream_open) {
+        stream_open = streaming || count > 1;
+        ok = start_transfer(stream_open ? CMD18 : CMD17, sector);
+    }
+    for (u32 i = 0; ok && i < count; i++) {
+        ok = receive_block(buffer + i * BLOCK_SIZE);
+    }
+    // After a failure, the card may be about to send a block. A command sent first can get it stuck.
+    for (u32 i = 0; !ok && i < 4 * BLOCK_SIZE; i++) {
+        exchange(0xFF);
+    }
+    if (!stream_open) {
+        deselect();
+    } else if (!streaming || !ok) {
+        end_stream();
+    }
+    return ok;
+}
+
 // Whether blocks arrive intact at the current clock
 MITE_COLD static bool test_read()
 {
     u8 block[BLOCK_SIZE];
     bool ok = true;
     for (u32 i = 0; ok && i < 8; i++) {
-        ok = select() && command(CMD17, 0) == 0 && receive_block(block);
+        ok = start_transfer(CMD17, 0) && receive_block(block);
         deselect();
     }
     return ok;
@@ -348,39 +385,12 @@ extern "C" MITE_EXPORT MITE_COLD DRESULT disk_read(BYTE, BYTE* buffer, LBA_t sec
     if (!finish_write()) {
         return RES_ERROR;
     }
-    u32 addr = byte_addressed ? sector * BLOCK_SIZE : sector;
-    bool consecutive = sector == next_sector;
-    next_sector = sector + count;
-    auto read_from_stream = [&] {
-        if (!stream_open) {
-            stream_open = select();
-            if (!stream_open || command(CMD18, addr) != 0) {
-                return false;
-            }
-        }
-        return receive_block(buffer);
-    };
-    // A lone read stays a single-block one. Should a stream fail, single reads take over, so that a
-    // card it doesn't suit still works.
-    if (stream_allowed && consecutive && count == 1) {
-        if (read_from_stream()) {
-            return RES_OK;
-        }
-        MITE_LOGW("SD card: couldn't stream sector %u, reading it alone", (uint)sector);
-        stream_allowed = false;
+    bool ok = read_sectors(buffer, sector, count);
+    if (!ok) {
+        MITE_LOGW("SD card: couldn't read %u sectors at %u, trying again", (uint)count, (uint)sector);
+        stream_allowed = false; // in case streaming is the problem
+        ok = read_sectors(buffer, sector, count);
     }
-    end_stream();
-    bool ok = select();
-    if (ok && count == 1) {
-        ok = command(CMD17, addr) == 0 && receive_block(buffer);
-    } else if (ok) {
-        ok = command(CMD18, addr) == 0;
-        for (u32 i = 0; ok && i < count; i++) {
-            ok = receive_block(buffer + i * BLOCK_SIZE);
-        }
-        command(CMD12, 0);
-    }
-    deselect();
     if (!ok) {
         MITE_LOGE("SD card: couldn't read %u sectors at %u", (uint)count, (uint)sector);
     }
@@ -396,17 +406,15 @@ extern "C" MITE_EXPORT MITE_COLD DRESULT disk_write(BYTE, const BYTE* buffer, LB
     if (!finish_write()) {
         return RES_ERROR;
     }
-    u32 addr = byte_addressed ? sector * BLOCK_SIZE : sector;
-    bool ok = select();
+    bool ok = start_transfer(count == 1 ? CMD24 : CMD25, sector);
     if (ok && count == 1) {
-        ok = command(CMD24, addr) == 0 && send_block(buffer, TOKEN_BLOCK);
-    } else if (ok && command(CMD25, addr) == 0) {
+        ok = send_block(buffer, TOKEN_BLOCK);
+    } else if (ok) {
         for (u32 i = 0; ok && i < count; i++) {
             ok = send_block(buffer + i * BLOCK_SIZE, TOKEN_MULTI_BLOCK);
         }
-        ok = send_block(nullptr, TOKEN_STOP) && ok;
-    } else {
-        ok = false;
+        ok = send_token(TOKEN_STOP) && ok;
+        exchange(0xFF); // a stuff byte, before the card signals that it's busy
     }
     deselect();
     write_pending = ok;

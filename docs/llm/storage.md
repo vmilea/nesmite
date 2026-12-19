@@ -73,6 +73,8 @@ depend on it. The menus' selections aren't saved.
 * **CRCs are checked both ways**, as a flipped bit could otherwise corrupt the filesystem.
 * **8 clocks follow each response**, as the spec requires. Without them, some older cards refuse
   most commands.
+* **A failed read is tried once more**, after enough clocks for the card to send the block it may be
+  preparing. A command sent too early can leave the card stuck until it's reset.
 * **Reads are batched.** During an operation that only reads, a multi-block read stays open between
   FatFs calls (`sd_card.hpp`). Reading consecutive sectors then avoids the latency of the card.
 * **Writes finish in the background.** The card stores a sector while the CPU prepares the next one.
