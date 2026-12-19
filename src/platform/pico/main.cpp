@@ -104,6 +104,7 @@ struct BoardFrontend final : Frontend
 #endif
 
     bool standalone; // started at power-up, without the host
+    bool sd_card_unreadable; // there's an SD card, but no storage
 };
 
 static BoardFrontend frontend;
@@ -366,7 +367,7 @@ MITE_COLD void BoardFrontend::show_home()
 {
     Frontend::show_home();
     if (!storage) {
-        home.show_error("NO SD CARD");
+        home.show_error(sd_card_unreadable ? "COULDN'T READ SD CARD" : "NO SD CARD");
     }
 }
 
@@ -550,7 +551,9 @@ static void run()
     // them. Returns false if the card's couldn't be read.
     auto load_settings = [&]() MITE_COLD {
         // the SD card, mounted with FLAG_SD
-        frontend.storage = SD_CARD.has_value() && (ctl.flags & FLAG_SD) != 0 && storage_mount();
+        IOResult mounted = SD_CARD.has_value() && (ctl.flags & FLAG_SD) != 0 ? storage_mount() : IO_NOT_FOUND;
+        frontend.storage = mounted == IO_OK;
+        frontend.sd_card_unreadable = read_failed(mounted);
         if (frontend.storage) {
             auto db = reinterpret_cast<const Nes20DbHeader*>(NES20_DB_BASE);
             if (db->valid(NES20_DB_SIZE)) {

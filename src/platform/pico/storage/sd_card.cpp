@@ -48,6 +48,7 @@ static constexpr u8 TOKEN_STOP = 0xFD; // ends CMD25
 
 // Set by disk_initialize(), which FatFs calls first
 static MITE_COLD_BSS bool initialized;
+static MITE_COLD_BSS bool card_found; // it answered, even if it couldn't be initialized
 static MITE_COLD_BSS bool byte_addressed; // SDSC cards (SDHC and SDXC count in blocks)
 static MITE_COLD_BSS bool stream_allowed;
 static MITE_COLD_BSS u8 stream_depth; // sd_card_begin_stream() calls not yet ended
@@ -228,6 +229,11 @@ MITE_COLD static bool finish_write()
     return ok;
 }
 
+MITE_COLD bool sd_card_found()
+{
+    return card_found;
+}
+
 MITE_COLD void sd_card_begin_stream()
 {
     if (stream_depth++ == 0) {
@@ -304,6 +310,7 @@ MITE_COLD static bool initialize_card()
         r1 = command(CMD0, 0);
         attempts++;
     } while (r1 != R1_IDLE && (attempts < 8 || (r1 == 0 && time_us_32() - start < READY_TIMEOUT_US)));
+    card_found = card_found || r1 == R1_IDLE;
     bool ok = r1 == R1_IDLE && command(CMD59, 1) == R1_IDLE;
     u32 op_cond = 0;
     if (ok) {
@@ -341,6 +348,7 @@ extern "C" MITE_EXPORT MITE_COLD DSTATUS disk_initialize(BYTE)
     next_sector = 0;
     write_pending = false;
     initialized = false;
+    card_found = false;
     spi_init(card_spi(), INIT_BAUD);
     // Cards sample on the rising edge in modes 0 and 3 alike, but mode 0 makes the SPI block pause
     // after each byte, for a sixth of a transfer.

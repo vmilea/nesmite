@@ -60,18 +60,19 @@ MITE_COLD SectorStream::~SectorStream()
     sd_card_end_stream();
 }
 
-MITE_COLD bool storage_mount()
+MITE_COLD IOResult storage_mount()
 {
     FRESULT result = f_mount(&volume, "", 1);
     if (result == FR_OK) {
         static constexpr const char* TYPES[] = {"FAT12", "FAT16", "FAT32", "exFAT"};
         MITE_LOGI("SD card mounted (%s)", TYPES[volume.fs_type - FS_FAT12]);
-    } else if (result == FR_NOT_READY) {
+    } else if (!sd_card_found()) {
         MITE_LOGI("No SD card");
+        return IO_NOT_FOUND;
     } else {
         MITE_LOGE("Couldn't mount the SD card: %s", io_error_text(to_result(result)));
     }
-    return result == FR_OK;
+    return to_result(result);
 }
 
 MITE_COLD IOResult list_folder(const char* folder, void (*visit)(void* context, const FolderEntry& entry), void* context, bool with_timestamps)
