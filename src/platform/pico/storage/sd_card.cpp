@@ -237,18 +237,22 @@ MITE_COLD void sd_card_end_stream()
 // the voltage check and the address mode.
 MITE_COLD static bool initialize_card()
 {
-    // A card just powered up, or left mid-transfer by the firmware, may miss the first ones.
-    u8 r1 = R1_NONE;
-    for (u32 attempt = 0; attempt < 8 && r1 != R1_IDLE; attempt++) {
+    // The card may miss the first commands after power-up, or if a reset interrupted a transfer.
+    // Don't wait for a high data line, as some modules hold it low until the first command. A
+    // response of 0 can also mean that the card is finishing a write, which takes longer.
+    u32 start = time_us_32();
+    u32 attempts = 0;
+    u8 r1;
+    do {
         gpio_put(SD_CARD->select, true);
         for (u32 i = 0; i < 50; i++) {
             exchange(0xFF); // 1 ms of clocks deselected, over the 74 required
         }
-        if (!select()) {
-            return false;
-        }
+        gpio_put(SD_CARD->select, false);
+        exchange(0xFF);
         r1 = command(CMD0, 0);
-    }
+        attempts++;
+    } while (r1 != R1_IDLE && (attempts < 8 || (r1 == 0 && time_us_32() - start < READY_TIMEOUT_US)));
     bool ok = r1 == R1_IDLE && command(CMD59, 1) == R1_IDLE;
     u32 op_cond = 0;
     if (ok) {
@@ -258,7 +262,7 @@ MITE_COLD static bool initialize_card()
             op_cond = 1u << 30; // high capacity supported
         }
     }
-    u32 start = time_us_32();
+    start = time_us_32();
     while (ok && (r1 = command(ACMD41, op_cond)) == R1_IDLE) {
         ok = time_us_32() - start < INIT_TIMEOUT_US;
     }
