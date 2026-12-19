@@ -197,6 +197,11 @@ PRs are not currently accepted. Use the issue tracker for bug reports and featur
 will be ignored.
 
 
+## Special thanks
+
+* [true-citizen](https://github.com/true-citizen) - bug reports and testing on CRT TV
+
+
 ## Credits
 
 * [NESdev](https://www.nesdev.org/wiki/Nesdev_Wiki) - essential hardware documentation
