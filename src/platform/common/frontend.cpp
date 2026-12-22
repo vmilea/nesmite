@@ -24,6 +24,13 @@ MITE_COLD void Frontend::save_settings()
     }
 }
 
+MITE_COLD void Frontend::save_changed_settings()
+{
+    if (in_home ? home.in_settings_tab() : settings_changed_) {
+        save_settings();
+    }
+}
+
 MITE_COLD void Frontend::use_settings()
 {
     apply_settings(settings);
@@ -53,6 +60,7 @@ MITE_COLD const char* Frontend::start_game()
 
 MITE_COLD void Frontend::show_home()
 {
+    save_changed_settings();
     if (!in_home) {
         battery.save();
         emu_deinitialize();
@@ -90,7 +98,6 @@ MITE_COLD bool Frontend::run_home(u8 buttons)
     if (action != HOME_START_ROM) {
         return false;
     }
-    save_settings(); // the quick menu's notice was seen
     const char* error = load_entry(home.entry());
     if (error == nullptr) {
         error = start_game();
@@ -154,9 +161,7 @@ MITE_COLD MenuAction Frontend::run_menu(u8 buttons)
 MITE_COLD void Frontend::menu_closed(u8 buttons)
 {
     shortcuts.hide_held(buttons);
-    if (settings_changed_) {
-        save_settings();
-    }
+    save_changed_settings();
 }
 
 MITE_COLD void Frontend::quick_save()

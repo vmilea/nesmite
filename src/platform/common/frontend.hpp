@@ -36,6 +36,9 @@ public:
     // To the file, if they differ from its own
     void save_settings();
 
+    // Saves them on leaving Home's Settings tab, or the quick menu if it changed them.
+    void save_changed_settings();
+
     // Applies the settings to the emulator.
     virtual void use_settings();
 

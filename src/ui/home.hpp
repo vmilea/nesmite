@@ -12,7 +12,7 @@ namespace mite {
 enum HomeAction : u8
 {
     HOME_NONE,
-    HOME_SAVE_SETTINGS, // the Settings tab was left, or the resolution kept: save them if they changed
+    HOME_SAVE_SETTINGS,
     HOME_CHANGE_RESOLUTION, // switch the output to Home::output_resolution
     HOME_START_ROM, // Home::entry()
     HOME_OPEN_FOLDER, // Home::entry()
@@ -133,6 +133,11 @@ public:
     // Once per frame, with controller 1's buttons (as the NES reads them, before the flip). Changes the
     // settings as the Settings tab does.
     HomeAction update(u8 raw_buttons, Settings& settings);
+
+    bool in_settings_tab() const
+    {
+        return tab_ == TAB_SETTINGS;
+    }
 
     // The ROM to start or the folder to open
     u32 entry() const

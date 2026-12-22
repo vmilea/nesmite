@@ -1057,10 +1057,7 @@ static void run()
             sleep_until(deadline - INPUT_LEAD_NS);
         }
         if (!process_events()) {
-            // as if leaving Home's Settings tab
-            if (frontend.in_home) {
-                frontend.save_settings();
-            }
+            frontend.save_changed_settings();
             return;
         }
         crt_picture = crt_shown();

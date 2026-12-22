@@ -455,9 +455,7 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
             notice_ = NOTICE_NONE;
             return HOME_SAVE_SETTINGS;
         }
-        // the notice stays while the game loads, until open()
-        settings.quick_menu_notice_seen = true;
-        return HOME_START_ROM;
+        return HOME_START_ROM; // the notice stays while the game loads, until open()
     }
     // the resolution changes on A, or once the setting loses the focus
     bool resolution_changed = tab_ == TAB_SETTINGS && focusable_setting(settings, settings_focus_, false) == SETTING_RESOLUTION && settings.resolution != output_resolution;
@@ -491,9 +489,10 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
                 return HOME_OPEN_FOLDER;
             }
             if (!settings.quick_menu_notice_seen) {
+                settings.quick_menu_notice_seen = true;
                 notice_ = NOTICE_QUICK_MENU;
                 notice_frames_ = 0;
-                return HOME_NONE;
+                return HOME_SAVE_SETTINGS;
             }
             return HOME_START_ROM;
         }
