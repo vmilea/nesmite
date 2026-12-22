@@ -498,7 +498,7 @@ static void report_palettes()
     printf("\n");
     for (const auto& palette : PALETTES) {
         select_nes_palette(palette.id);
-        row(palette.name, nes_palette);
+        row(palette.name, nes_palette.data());
     }
     row("NESdev 2C02G", NESDEV_2C02G);
 }

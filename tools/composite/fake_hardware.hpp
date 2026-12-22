@@ -159,7 +159,7 @@ inline bool pio_sm_is_tx_fifo_full(PIO, uint)
 {
     return true;
 }
-inline void pio_sm_set_enabled(PIO, uint, bool)
+inline void pio_enable_sm_mask_in_sync(PIO, uint32_t)
 {
 }
 
