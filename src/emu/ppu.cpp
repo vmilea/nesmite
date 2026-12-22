@@ -2554,6 +2554,23 @@ bool ppu_oam_write_run(const u8* data, u32 count)
 // emu interface
 //
 
+// Rebuilds the state that save states leave out, on a hard reset or a load. The mapper must be set
+// up first: the CHR latch comes from it.
+MITE_COLD static void reset_unsaved_state()
+{
+    memset(&scanline, 0, sizeof(scanline));
+    memset(&scanline_buffer, 0, sizeof(scanline_buffer));
+    frame_hidden = false;
+    secondary_oam_pending = SECONDARY_OAM_PENDING_NONE;
+    invalidate_oam_caches();
+    oam_cache_count = 0;
+    reset_tile_cache();
+    palette_decoder_has_stale_map = true;
+    chr_latch = mapper->has_chr_latch();
+    ppu_tick_handler = ppu_tick_default;
+    first_relevant_dot_for_tick = 0;
+}
+
 MITE_COLD void ppu_hard_reset()
 {
     // as blargg's palette test expects
@@ -2564,58 +2581,17 @@ MITE_COLD void ppu_hard_reset()
     };
     // clang-format on
 
-    memcpy(ppu.palette_ram, PALETTE_RAM_BOOT_VALUES, sizeof(ppu.palette_ram));
-    memset(&ppu.oam, 0x00, sizeof(ppu.oam));
-    mem_fill_aligned4(ppu.secondary_oam, 0xFF);
-    secondary_oam_pending = SECONDARY_OAM_PENDING_NONE;
-
+    memset(&ppu, 0, sizeof(ppu));
     ppu.ctrl.set(0);
     ppu.mask.set(0);
-    ppu.status = 0;
-    ppu.prevent_v_blank = false;
-    ppu.rendering_enabled = false;
-    ppu.prev_rendering_enabled = false;
-    ppu.needs_state_update = false;
-    ppu.need_video_ram_increment = false;
-
-    ppu.io_bus = 0;
-    ppu.buf = 0;
-    ppu.data_read_time = 0;
-    ppu.data_read_value = 0;
-
-    ppu.t = 0;
-    ppu.v = 0;
-    ppu.pending_v = 0;
-    ppu.pending_v_delay = 0;
-    memset(ppu.padding_, 0, sizeof(ppu.padding_));
-    ppu.w = 0;
-    ppu.background_fine_x = 0;
-
-    ppu.oam_addr = 0;
-    ppu.secondary_oam_has_sprite0 = false;
-
     ppu.sprite0_hit_dot = UINT16_MAX;
-    ppu.sprite0_hit_dot_is_viable = false;
-
-    memset(&ppu.pipeline, 0, sizeof(ppu.pipeline));
-    ppu.pipeline.mode = PIPELINE_STOPPED;
-
     ppu.scanline_counter_dot = UINT16_MAX;
     ppu.prerender_counter_dot = UINT16_MAX;
-
-    memset(&scanline, 0, sizeof(scanline));
-    memset(&scanline_buffer, 0, sizeof(scanline_buffer));
-    frame_hidden = false;
+    ppu.pipeline.mode = PIPELINE_STOPPED;
+    memcpy(ppu.palette_ram, PALETTE_RAM_BOOT_VALUES, sizeof(ppu.palette_ram));
+    mem_fill_aligned4(ppu.secondary_oam, 0xFF);
     odd_frames_skip_dot = false; // power-on starts just past where it's set, without rendering
-
-    invalidate_oam_caches();
-    oam_cache_count = 0;
-    reset_tile_cache();
-    palette_decoder_has_stale_map = true;
-    chr_latch = mapper->has_chr_latch();
-
-    ppu_tick_handler = ppu_tick_default;
-    first_relevant_dot_for_tick = 0;
+    reset_unsaved_state();
 }
 
 MITE_COLD void ppu_soft_reset()
@@ -2671,16 +2647,7 @@ MITE_COLD void ppu_serialize(Serializer& s)
     s(ppu);
 
     if constexpr (std::is_same_v<Serializer, Deserializer>) {
-        memset(&scanline, 0, sizeof(scanline));
-        memset(&scanline_buffer, 0, sizeof(scanline_buffer));
-        frame_hidden = false;
-        secondary_oam_pending = SECONDARY_OAM_PENDING_NONE;
-        invalidate_oam_caches();
-        reset_tile_cache();
-        palette_decoder_has_stale_map = true;
-        chr_latch = mapper->has_chr_latch(); // the mapper's state is loaded first
-        ppu_tick_handler = ppu_tick_default;
-        first_relevant_dot_for_tick = 0;
+        reset_unsaved_state();
     }
 }
 
