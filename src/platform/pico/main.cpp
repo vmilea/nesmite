@@ -732,7 +732,7 @@ static void run()
         if (!settings_read) {
             frontend.home.show_error("COULDN'T READ SD CARD");
         }
-        if (!output_tear_free() && !frontend.home.has_message()) {
+        if (app.live && !output_tear_free() && !frontend.home.has_message()) {
             frontend.home.show_error("LCD CAN'T SYNC: MAY TEAR");
         }
     } else {
