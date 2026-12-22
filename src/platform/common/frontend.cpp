@@ -60,6 +60,7 @@ MITE_COLD const char* Frontend::start_game()
 
 MITE_COLD void Frontend::show_home()
 {
+    menu.close(); // still open if a dropped ROM replaced the game (PC)
     save_changed_settings();
     if (!in_home) {
         battery.save();
