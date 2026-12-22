@@ -110,11 +110,6 @@ void gamepad_end_frame()
 #endif
 }
 
-bool gamepad_connected(u32 player)
-{
-    return player < player_count;
-}
-
 const GamepadState& gamepad_state(u32 player)
 {
     static constexpr GamepadState NONE = {};

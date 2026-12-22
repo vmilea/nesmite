@@ -24,8 +24,6 @@ void gamepad_update(bool poll_bluetooth);
 // connects, timeouts) and a Bluetooth poll
 void gamepad_end_frame();
 
-bool gamepad_connected(u32 player);
-
 // All 0 without a gamepad
 const GamepadState& gamepad_state(u32 player);
 

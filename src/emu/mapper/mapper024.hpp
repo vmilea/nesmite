@@ -270,6 +270,4 @@ private:
     u8 saw_accumulator_ = 0;
 };
 
-using Mapper26 = Mapper24;
-
 } // namespace mite

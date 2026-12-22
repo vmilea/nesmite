@@ -20,6 +20,7 @@ MITE_ALWAYS_INLINE u8 open_bus_read(u16 addr)
 #endif
 }
 
+// Reads RAM, PRG RAM or ROM without side effects (I/O registers read as 0)
 MITE_MAPPER_API u8 mem_peek(u16 addr);
 
 u8 mem_read(u16 addr);

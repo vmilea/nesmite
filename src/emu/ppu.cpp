@@ -2319,26 +2319,6 @@ MITE_ALWAYS_INLINE static void set_io_bus(u8 val)
     ppu.status = (ppu.status & 0xE0) | (val & 0x1F);
 }
 
-u8 ppu_mem_peek(u16 addr)
-{
-    switch (addr & 7) {
-    case 2:
-        // $2002 ppu_status
-        return ppu.status;
-
-    case 4:
-        // $2004 oamdata
-        return read_oam_data();
-
-    case 7:
-        // $2007 ppudata
-        return ppu.buf;
-
-    default:
-        return ppu.io_bus;
-    }
-}
-
 u8 ppu_nametable_peek(u16 addr)
 {
     return get_nametable_byte(addr, emu.nametable_layout);

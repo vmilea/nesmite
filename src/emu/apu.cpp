@@ -677,7 +677,7 @@ static void dmc_advance(u32 time)
     }
 }
 
-static u8 read_status(bool peek)
+static u8 read_status()
 {
     u8 status = 0;
     for (u8 i = 0; i < 4; i++) {
@@ -692,14 +692,12 @@ static u8 read_status(bool peek)
         // a read clears the flag at the start of the next APU cycle (seen by later reads)
         u32 time = emu_device_time();
         if (!(apu.pending & APU_PENDING_FRAME_IRQ_CLEAR)) {
-            if (!peek) {
-                apu.pending |= APU_PENDING_FRAME_IRQ_CLEAR;
-                apu.frame_irq_read_time = time;
-            }
+            apu.pending |= APU_PENDING_FRAME_IRQ_CLEAR;
+            apu.frame_irq_read_time = time;
             status |= 0x40;
         } else if (time - apu.frame_irq_read_time < 1u + (apu.frame_irq_read_time & 0x01)) {
             status |= 0x40;
-        } else if (!peek) {
+        } else {
             apu.pending &= ~APU_PENDING_FRAME_IRQ_CLEAR;
             apu.frame_irq_flag = false;
         }
@@ -886,18 +884,11 @@ void apu_pause(u32 cycles)
     update_deadline();
 }
 
-u8 apu_mem_peek(u16 addr)
-{
-    MITE_ASSERT(addr == 0x4015);
-
-    return read_status(true);
-}
-
 u8 apu_mem_read(u16 addr)
 {
     MITE_ASSERT(addr == 0x4015);
 
-    u8 status = read_status(false);
+    u8 status = read_status();
     emu_remove_irq_source(IRQ_SOURCE_APU_FRAME_COUNTER);
     return status;
 }

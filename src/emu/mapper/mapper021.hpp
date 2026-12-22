@@ -133,8 +133,4 @@ private:
     bool is_vrc2_ = false;
 };
 
-using Mapper22 = Mapper21;
-using Mapper23 = Mapper21;
-using Mapper25 = Mapper21;
-
 } // namespace mite

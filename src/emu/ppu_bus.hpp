@@ -5,8 +5,6 @@
 
 namespace mite {
 
-u8 ppu_mem_peek(u16 addr);
-
 u8 ppu_nametable_peek(u16 addr); // $2000-$2FFF (PPU address space)
 
 u8 ppu_mem_read(u16 addr);

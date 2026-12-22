@@ -128,8 +128,8 @@ Each of these was measured to help, and the code depends on it.
 Hidden frames skip drawing, and the work that only drawing needs: the deferred evaluation of
 secondary OAM, the overflow rebuild, the line setup for drawing, and most of the sprite loading.
 
-Smaller wins: OAM DMA from RAM in chunks, `mem_copy_aligned4()` for the palette copy, and pattern
-table selections filled only when they switch in the middle of a line.
+Smaller wins: OAM DMA from RAM in chunks, and pattern table selections filled only when they switch
+in the middle of a line.
 
 The audio is still mixed while fast-forwarding. It costs under 3%, which isn't worth a risk to the
 APU's exactness.

@@ -455,8 +455,4 @@ private:
     State state_ = {};
 };
 
-using Mapper35 = Mapper90;
-using Mapper209 = Mapper90;
-using Mapper211 = Mapper90;
-
 } // namespace mite

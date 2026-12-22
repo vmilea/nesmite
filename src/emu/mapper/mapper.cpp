@@ -8,7 +8,6 @@
 #include <emu/mapper/mapper005.hpp>
 #include <emu/mapper/mapper007.hpp>
 #include <emu/mapper/mapper009.hpp>
-#include <emu/mapper/mapper010.hpp>
 #include <emu/mapper/mapper011.hpp>
 #include <emu/mapper/mapper013.hpp>
 #include <emu/mapper/mapper015.hpp>
@@ -69,7 +68,6 @@
 #include <emu/mapper/mapper148.hpp>
 #include <emu/mapper/mapper149.hpp>
 #include <emu/mapper/mapper150.hpp>
-#include <emu/mapper/mapper155.hpp>
 #include <emu/mapper/mapper156.hpp>
 #include <emu/mapper/mapper176.hpp>
 #include <emu/mapper/mapper177.hpp>
@@ -122,7 +120,7 @@ static constexpr MapperType MAPPER_TYPES[] = {
     {5, 8, 1, construct<Mapper5>},
     {7, 32, 8, construct<Mapper7>},
     {9, 8, 4, construct<Mapper9>},
-    {10, 16, 4, construct<Mapper10>},
+    {10, 16, 4, construct<Mapper9>},
     {11, 32, 8, construct<Mapper11>},
     {13, 32, 4, construct<Mapper13>},
     {15, 8, 8, construct<Mapper15>},
@@ -131,17 +129,17 @@ static constexpr MapperType MAPPER_TYPES[] = {
     {19, 8, 1, construct<Mapper19>},
     {20, 8, 8, construct<Mapper20>},
     {21, 8, 1, construct<Mapper21>},
-    {22, 8, 1, construct<Mapper22>},
-    {23, 8, 1, construct<Mapper23>},
+    {22, 8, 1, construct<Mapper21>},
+    {23, 8, 1, construct<Mapper21>},
     {24, 8, 1, construct<Mapper24>},
-    {25, 8, 1, construct<Mapper25>},
-    {26, 8, 1, construct<Mapper26>},
+    {25, 8, 1, construct<Mapper21>},
+    {26, 8, 1, construct<Mapper24>},
     {28, 16, 8, construct<Mapper28>},
     {30, 16, 8, construct<Mapper30>},
     {32, 8, 1, construct<Mapper32>},
     {33, 8, 1, construct<Mapper33>},
     {34, 32, 4, construct<Mapper34>},
-    {35, 8, 1, construct<Mapper35>},
+    {35, 8, 1, construct<Mapper90>},
     {36, 32, 8, construct<Mapper132>},
     {41, 32, 8, construct<Mapper41>},
     {46, 32, 8, construct<Mapper46>},
@@ -203,7 +201,7 @@ static constexpr MapperType MAPPER_TYPES[] = {
     {152, 16, 8, construct<Mapper70, true>},
     {153, 16, 1, construct<Mapper16>},
     {154, 8, 1, construct<Mapper154>},
-    {155, 16, 4, construct<Mapper155>},
+    {155, 16, 4, construct<Mapper1>},
     {156, 16, 1, construct<Mapper156>},
     {157, 16, 1, construct<Mapper16>},
     {158, 8, 1, construct<Mapper64, true>},
@@ -225,9 +223,9 @@ static constexpr MapperType MAPPER_TYPES[] = {
     {197, 8, 1, construct<Mmc3Mapper<MAPPER_FAMILY_MMC3>, MMC3_BOARD_197>},
     {206, 8, 1, construct<Mapper206>},
     {207, 8, 1, construct<Mapper80, true>},
-    {209, 8, 1, construct<Mapper209>},
+    {209, 8, 1, construct<Mapper90>},
     {210, 8, 1, construct<Mapper210>},
-    {211, 8, 1, construct<Mapper211>},
+    {211, 8, 1, construct<Mapper90>},
     {212, 16, 8, construct<Mapper212>},
     {215, 8, 1, construct<Mapper215>},
     {227, 16, 8, construct<Mapper227, true>},

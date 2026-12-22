@@ -67,7 +67,6 @@ them.
   doesn't run as real cycles. A soft reset clears the APU IRQs, and keeps the triangle length
   counter, the frame counter mode and the DMC sample address and length. It restarts the triangle
   sequence at level 15.
-* **Peeking.** `apu_mem_peek()` has no side effects.
 
 ### Save states
 
