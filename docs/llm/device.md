@@ -9,7 +9,7 @@ speed, to play, or to install it. For the boards, their builds and their wiring,
 
 `device.py` looks for the Pico SDK, its toolchains and openocd where the Pico VS Code extension
 installs them (`~/.pico-sdk`). Build the firmware (`scripts/build.sh NAME`, see
-[boards.md](boards.md#building-for-a-board)), and for `--verify` the `release` build too.
+[boards.md](boards.md#building-for-a-board)).
 
 The debug probe is a Raspberry Pi Pico running the
 [debugprobe](https://github.com/raspberrypi/debugprobe/releases) firmware

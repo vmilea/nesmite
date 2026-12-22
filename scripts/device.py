@@ -57,7 +57,7 @@ import time
 import zlib
 from collections import Counter
 
-from lib import nes20_db, paths, test_plan
+from lib import headless, nes20_db, paths, test_plan
 from lib.common import fail, read_file, write_file
 from lib.flash_image import (
     COLD_TEXT_BASE, COLD_TEXT_MAGIC, Elf, FDS_BIOS_BASE, FDS_BIOS_SIZE, FLASH_BASE, IMAGE_BASE, IMAGE_SIZE,
@@ -293,11 +293,8 @@ class RttReader:
             print(f"  Device: {line}")
 
 
-HEADLESS = paths.build("release") / "mite_headless"
-
-
 def run_headless(args, frames):
-    command = [HEADLESS, os.path.abspath(args.rom), "--frames", str(frames), "--output-hash", "--state-hash"]
+    command = [args.headless, os.path.abspath(args.rom), "--frames", str(frames), "--output-hash", "--state-hash"]
     if args.input:
         command += ["--input", args.input]
     if args.overclock:
@@ -731,8 +728,8 @@ def main():
         parser.error("--verify compares with the default settings, not the SD card's")
     if args.command == "run" and args.rom and args.input is None:
         args.input = test_plan.input_of(test_plan.load_games(), args.rom)
-    if args.command == "run" and args.verify and not os.path.exists(HEADLESS):
-        fail(f"{HEADLESS} not found (build release)")
+    if args.command == "run" and args.verify:
+        args.headless = headless.runner()
     # a closed terminal or a stopped task ends it as Ctrl+C does: the board parked, openocd closed
     for sig in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(sig, signal.default_int_handler)
