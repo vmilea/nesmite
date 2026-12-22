@@ -8,10 +8,7 @@ configure_build() {
     shift 2
     if grep -q "\"name\": \"$_name\"" CMakePresets.json; then
         cmake --preset "$_name" -B "$_dir" "$@"
-    elif [ -f src/platform/pico/build_name.cmake ]; then
-        cmake -S . -B "$_dir" -G Ninja -DMITE_BUILD="$_name" "$@"
     else
-        echo "No preset $_name (an older commit's firmware builds were presets)" >&2
-        return 1
+        cmake -S . -B "$_dir" -G Ninja -DMITE_BUILD="$_name" "$@"
     fi
 }

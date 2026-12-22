@@ -4,12 +4,11 @@
 #include <base/min_max.hpp>
 #include <emu/cart.hpp>
 #include <emu/common.hpp>
+#include <emu/emu_internal.hpp>
 #include <emu/ppu_mapper.hpp>
 #include <emu/serializer.hpp>
 
 namespace mite {
-
-extern Cart cart;
 
 alignas(1024) static u8 ram[2_KiB];
 alignas(1024) static u8 pool[MEM_POOL_SIZE]; // PRG RAM, CHR RAM and nametable RAM, sized for the cart

@@ -2,7 +2,7 @@
 
 #include <emu/common.hpp>
 #include <emu/emu_internal.hpp>
-#include <emu/mapper/basic_mapper.hpp>
+#include <emu/mapper/mapper.hpp>
 
 namespace mite {
 

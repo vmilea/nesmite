@@ -44,6 +44,12 @@ void audio_output_hold();
 // Once core 1 runs its output at another timing: I2S and PWM follow its rate.
 void audio_output_timing_changed();
 
+// The output's gain, times 65536 (volume_gain())
+void audio_output_set_gain(u32 gain);
+
+// Times the audio ran dry while playing, since the output started
+u32 audio_underruns();
+
 // Whether the HDMI islands carry the audio
 MITE_ALWAYS_INLINE bool hdmi_audio_playing()
 {

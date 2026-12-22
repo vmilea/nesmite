@@ -8,11 +8,11 @@
 
 namespace mite {
 
-// Sunsoft FME-7, 5A and 5B. Of the 5B's sound chip, only what Gimmick! (the only game using it) needs:
-// the tones at a fixed volume, without the noise and the envelope.
 // 3 dB steps, with volume 12 at 1.3 dB below another chip's full-volume square (NESdev's NSFe page)
 static constexpr MITE_HOT_RODATA_ALONE u16 VOLUME_LEVELS[16] = {0, 9, 13, 18, 26, 37, 52, 73, 104, 147, 207, 293, 413, 584, 825, 1165};
 
+// Sunsoft FME-7, 5A and 5B. Of the 5B's sound chip, only what Gimmick! (the only game using it) needs:
+// the tones at a fixed volume, without the noise and the envelope.
 class Mapper69 final : public Mapper
 {
 public:

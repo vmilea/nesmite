@@ -25,7 +25,7 @@ static constexpr u32 DEFAULT_FAT_TIME = (2026 - 1980) << 25 | 1 << 21 | 1 << 16;
 // the date of the file being written, set as it's created (get_fattime())
 static u32 write_fat_time = DEFAULT_FAT_TIME;
 
-// The FAT date and time of a file's info, as storage.hpp packs them
+// The FAT date and time of a file's info, as FolderEntry::timestamp packs them
 MITE_COLD static u32 fat_time_of(const FILINFO& file_info)
 {
     return (u32)file_info.fdate << 16 | file_info.ftime;

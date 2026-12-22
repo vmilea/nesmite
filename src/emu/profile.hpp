@@ -37,7 +37,7 @@ MITE_ALWAYS_INLINE u32 profile_cycle_count()
 #else
     asm volatile("" ::: "memory");
 #ifdef __ARM_ARCH_6M__ // Cortex-M0+
-    // SysTick (see main.cpp), counting down 24 bits, in the top bits for differences to wrap
+    // SysTick (see cycle_counter.cpp), counting down 24 bits, in the top bits for differences to wrap
     cycles = ~*reinterpret_cast<volatile u32*>(0xE000E018) << 8; // SYST_CVR
 #else
     cycles = *reinterpret_cast<volatile u32*>(0xE0001004); // DWT_CYCCNT

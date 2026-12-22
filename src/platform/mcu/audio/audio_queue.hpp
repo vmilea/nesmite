@@ -57,10 +57,4 @@ inline constexpr u32 OUTPUT_AUDIO_RATE = (u32)((59561ull << 16) / 1600);
 // of each frame, with the samples up to it queued.
 u32 audio_queue_rate();
 
-// Times the audio ran dry while playing, since the output started
-u32 audio_underruns();
-
-// The output's gain, times 65536 (volume_gain())
-void audio_output_set_gain(u32 gain);
-
 } // namespace mite

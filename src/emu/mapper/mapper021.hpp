@@ -9,7 +9,7 @@ namespace mite {
 
 // Konami VRC2 and VRC4 (mappers 21, 22, 23 and 25). The boards differ in the address lines that
 // select a register; without a submapper, both of a mapper's wirings are decoded and the chip is
-// taken for a VRC4. VRC2's microwire latch at $6000 is served by PRG RAM (see Cart::load).
+// taken for a VRC4. VRC2's microwire latch at $6000 is served by PRG RAM (see CartConfig::parse()).
 class Mapper21 final : public Mapper
 {
 public:

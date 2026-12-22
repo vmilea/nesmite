@@ -116,7 +116,7 @@ public:
         date_after_ = timestamp;
     }
 
-    // Returns whether all was written.
+    // IO_OK if all was written
     IOResult close();
 
 private:

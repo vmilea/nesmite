@@ -1,4 +1,4 @@
-# The boards' firmware (see CMakePresets.json): installed in flash, where mite_loader starts it at
+# The boards' firmware (see build_name.cmake): installed in flash, where mite_loader starts it at
 # power-up, or driven over SWD by scripts/device.py to measure and test it.
 
 # The C sources (Pico SDK, TinyUSB, FatFs) don't run in the emulation loop: optimize them for size.

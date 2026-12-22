@@ -3,14 +3,14 @@
 #include <emu/bus.hpp>
 #include <emu/common.hpp>
 #include <emu/emu_internal.hpp>
-#include <emu/mapper/basic_mapper.hpp>
+#include <emu/mapper/mapper.hpp>
 
 namespace mite {
 
 // The TXC protection chip and the Sachen JV001: a register that games set and read back at
 // $4100-$4103, whose value reaches the banks on a write to $8000-$FFFF. The boards wire it to
 // different data lines and banks.
-class Mapper132 final : public BasicMapper
+class Mapper132 final : public Mapper
 {
 public:
     static constexpr MapperFamily FAMILY = MAPPER_FAMILY_SACHEN;

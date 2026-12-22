@@ -1069,7 +1069,7 @@ private:
 };
 
 template <bool ExtAttributes>
-MITE_NEVER_INLINE void draw_scanline_background_t()
+MITE_NEVER_INLINE static void draw_scanline_background_t()
 {
     // the first tile, partly hidden by the fine X scroll or the clip, starts at x
     s32 x = scanline.background_clip - scanline.background_fine_x;

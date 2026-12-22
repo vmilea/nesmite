@@ -2,12 +2,12 @@
 
 #include <emu/common.hpp>
 #include <emu/emu_internal.hpp>
-#include <emu/mapper/basic_mapper.hpp>
+#include <emu/mapper/mapper.hpp>
 
 namespace mite {
 
 // Sachen's boards with eight 3-bit registers, one selected at $4100 and written at $4101
-class SachenRegsMapper : public BasicMapper
+class SachenRegsMapper : public Mapper
 {
 public:
     static constexpr MapperFamily FAMILY = MAPPER_FAMILY_SACHEN;

@@ -752,15 +752,12 @@ MITE_COLD void Home::draw_line(u32 y, u8* pixels, const Settings& settings) cons
             {9, RAMP_DIM, "ANY KIND. NESMITE IS NOT AFFILIATED"},
             {10, RAMP_DIM, "WITH OR ENDORSED BY NINTENDO."},
         };
-        auto centered = [&](u32 row, const char* text, Ramp ramp) {
-            c.text((WIDTH - CELL_WIDTH * (u32)strlen(text)) / 2, ABOUT_TOP + CELL_HEIGHT * row, text, ramp);
-        };
         c.logo((WIDTH - LOGO_WIDTH) / 2, ABOUT_TOP - 28);
         for (const auto& line : LINES) {
-            centered(line.row, line.text, line.ramp);
+            centered(ABOUT_TOP + CELL_HEIGHT * line.row, line.text, line.ramp);
         }
         if (build_info != nullptr) {
-            centered(1, build_info, RAMP_TEXT);
+            centered(ABOUT_TOP + CELL_HEIGHT, build_info);
         }
         break;
     }
