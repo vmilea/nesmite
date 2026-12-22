@@ -876,6 +876,7 @@ void apu_pause(u32 cycles)
     apu.frame_tick_time += cycles;
     apu.frame_irq_read_time += cycles;
     apu.dmc_bit_time += cycles;
+    dmc_last_bit_time += cycles;
     apu.dmc_start_time += cycles;
     apu.dmc_disable_time += cycles;
     synth.base_time += cycles;
